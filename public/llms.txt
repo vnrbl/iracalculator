@@ -1,0 +1,26 @@
+# IRACALCULATOR (iracalculator.online)
+
+> Free, privacy-first, client-side 2026 IRA calculator suite built directly from official IRS tax brackets, contribution limits, and Publication 590-B life expectancy tables.
+
+## Key 2026 IRS Constants Used
+- 2026 IRA contribution limit: $7,500 under age 50; $8,600 age 50+ ($1,100 indexed catch-up)
+- 2026 Standard deductions: $16,100 Single, $32,200 Married filing jointly, $24,150 Head of household
+- Inherited IRA annual RMD factors: IRS Publication 590-B Table I (Single Life Expectancy)
+- Owner RMD factors (age 73+): IRS Publication 590-B Table III (Uniform Lifetime Table)
+
+## Core Interactive Calculators
+- [Inherited IRA 10-Year Rule Optimizer](https://iracalculator.online/): Multi-bracket tax-smoothing optimizer comparing Wait for Year 10, Equal Annual, and Bracket Smoothing across all 50 states + DC.
+- [Roth vs. Traditional IRA Calculator (2026)](https://iracalculator.online/roth-vs-traditional-ira-calculator.html): Apples-to-apples after-tax retirement growth comparison with reinvested Traditional tax savings (15% LTCG drag).
+- [RMD Calculator (Age 73+)](https://iracalculator.online/rmd-calculator.html): Official IRS Table III required minimum distribution calculator with 10-year forecast.
+
+## Methodology & Authoritative Hubs
+- [2026 Methodology & IRS Sources](https://iracalculator.online/methodology.html): Exact tax brackets, formulas, limitations, and direct IRS.gov citations.
+- [Inherited IRA Tax by State (2026 Hub)](https://iracalculator.online/states/index.html): Computed 2026 worked examples ($100k–$1M) across 15 major U.S. states.
+- [IRS RMD Table by Age (73–85)](https://iracalculator.online/rmd-table/index.html): Pre-computed RMD tables ($50k–$2M) by age.
+
+## In-Depth Guides
+- [SECURE Act 10-Year Rule Guide](https://iracalculator.online/guides/secure-act-10-year-rule.html)
+- [How to Avoid the Year 10 Tax Bomb](https://iracalculator.online/guides/how-to-avoid-year-10-tax-bomb.html)
+- [Before vs. After RBD Rules](https://iracalculator.online/guides/before-vs-after-rbd-rules.html)
+- [Eligible vs. Non-Eligible Beneficiaries](https://iracalculator.online/guides/eligible-vs-non-eligible-beneficiaries.html)
+- [State-by-State Inherited IRA Taxation](https://iracalculator.online/guides/state-tax-inherited-ira.html)

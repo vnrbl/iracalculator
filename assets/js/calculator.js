@@ -1,297 +1,111 @@
 /**
- * INHERITED IRA 10-YEAR OPTIMIZER ENGINE (ENTERPRISE EDITION)
- * Compliant with SECURE Act 2.0 & IRS Final Regulations (TD 10001, IRC §§ 401(a)(9), 408)
- * Features: Paired Range Sliders, Executive KPI Dashboard, Interactive SVG Chart with Tooltips,
- * Segmented Table / Card View Toggle, and CPA Advisory Print Memo
+ * IRACALCULATOR — 3-in-1 Interactive Suite Controller
+ * 1. Inherited IRA (10-Year Rule Bracket-Smoothing Optimizer)
+ * 2. Roth vs. Traditional IRA Growth (2026 IRS Limits: $7,500 / $8,600)
+ * 3. RMD Calculator (Age 73+, IRS Pub 590-B Table III)
+ *
+ * Pure tax math & IRS tables live in ./tax-data.js (unit-tested in Node).
  */
+
+import {
+  STATE_TAX_LIST,
+  STATE_TAX_LABELS,
+  FILING_STATUS_LABELS,
+  STANDARD_DEDUCTION_2026,
+  IRA_LIMITS_2026,
+  parseFinite,
+  resolveStateRate,
+  getIraLimit2026,
+  runInheritedSimulation,
+  runRothVsTradSimulation,
+  runRmdSimulation
+} from './tax-data.js';
 
 (function () {
   'use strict';
 
-  // 2026 Projected Federal Tax Brackets (Ordinary Income)
-  const TAX_BRACKETS_2026 = {
-    single: [
-      { max: 12000, rate: 0.10 },
-      { max: 48700, rate: 0.12 },
-      { max: 103350, rate: 0.22 },
-      { max: 197300, rate: 0.24 },
-      { max: 250525, rate: 0.32 },
-      { max: 626350, rate: 0.35 },
-      { max: Infinity, rate: 0.37 }
-    ],
-    married: [
-      { max: 24000, rate: 0.10 },
-      { max: 97400, rate: 0.12 },
-      { max: 206700, rate: 0.22 },
-      { max: 394600, rate: 0.24 },
-      { max: 501050, rate: 0.32 },
-      { max: 751600, rate: 0.35 },
-      { max: Infinity, rate: 0.37 }
-    ],
-    hoh: [
-      { max: 17100, rate: 0.10 },
-      { max: 65150, rate: 0.12 },
-      { max: 103350, rate: 0.22 },
-      { max: 197300, rate: 0.24 },
-      { max: 250500, rate: 0.32 },
-      { max: 626350, rate: 0.35 },
-      { max: Infinity, rate: 0.37 }
-    ]
-  };
-
-  // State Tax Rates Map
-  const STATE_TAX_RATES = {
-    'NONE': 0.0,   // AK, FL, NV, NH, SD, TN, TX, WA, WY
-    'LOW': 0.035,  // AZ, CO, IN, MI, ND, PA, etc.
-    'MED': 0.055,  // GA, IL, MA, NC, OH, VA, etc.
-    'HIGH': 0.090  // CA, NY, NJ, HI, OR, MN
-  };
-
-  // Default parameters
-  const DEFAULTS = {
+  // Default state for each calculator
+  const INH_DEFAULTS = {
     balance: 250000,
-    growth: 6.0,
     income: 95000,
+    incomeType: 'gross',
     status: 'married',
+    rbdStatus: 'after',
+    growth: 6.0,
     state: 'MED',
+    customState: 5.0,
     age: 45,
-    incomeGrowth: 2.5,
-    rbdStatus: 'after'
+    incomeGrowth: 2.5
   };
 
-  // Last computed inputs/results, snapshot for the print report.
-  let lastParams = null;
-  let lastResults = null;
+  const RVT_DEFAULTS = {
+    balance: 25000,
+    contribution: 7500,
+    age: 35,
+    retAge: 65,
+    returnRate: 7.0,
+    currentRate: 22,
+    retRate: 15,
+    stateRate: 5.0
+  };
+
+  const RMD_DEFAULTS = {
+    balance: 500000,
+    age: 73,
+    returnRate: 5.0,
+    taxRate: 22
+  };
+
+  let activeSuite = 'inherited'; // 'inherited' | 'roth-vs-trad' | 'rmd'
+  let inspectedScenarioKey = null; // null => follow best scenario
+  let activeMobileTab = 'inputs';
+  let lastInheritedResult = null;
+  let lastRvtResult = null;
+  let lastRmdResult = null;
   let printReportHost = null;
-
-  // IRS Single Life Expectancy Divisors (IRS Pub 590-B Table I)
-  function getLifeExpectancyDivisor(age) {
-    if (age <= 30) return 55.3;
-    if (age <= 40) return 45.7;
-    if (age <= 50) return 36.2;
-    if (age <= 60) return 27.1;
-    if (age <= 70) return 18.8;
-    return 14.0;
-  }
-
-  // Calculate Federal Tax on Ordinary Taxable Income
-  function calculateFederalTax(taxableIncome, status) {
-    const brackets = TAX_BRACKETS_2026[status] || TAX_BRACKETS_2026.single;
-    let tax = 0;
-    let prevMax = 0;
-
-    for (let i = 0; i < brackets.length; i++) {
-      const b = brackets[i];
-      if (taxableIncome > prevMax) {
-        const taxableInBracket = Math.min(taxableIncome - prevMax, b.max - prevMax);
-        tax += taxableInBracket * b.rate;
-        prevMax = b.max;
-      } else {
-        break;
-      }
-    }
-    return tax;
-  }
-
-  // Calculate Marginal Tax on incremental withdrawal
-  function calculateIncrementalTax(baseIncome, withdrawal, status, stateRate) {
-    const fedTaxWithout = calculateFederalTax(baseIncome, status);
-    const fedTaxWith = calculateFederalTax(baseIncome + withdrawal, status);
-    const incrementalFed = fedTaxWith - fedTaxWithout;
-    const incrementalState = withdrawal * stateRate;
-    return {
-      federal: incrementalFed,
-      state: incrementalState,
-      total: incrementalFed + incrementalState
-    };
-  }
-
-  // Top marginal bracket that a given taxable income reaches (used to explain
-  // which bracket a withdrawal lands in).
-  function getTopBracketRate(taxableIncome, status) {
-    const brackets = TAX_BRACKETS_2026[status] || TAX_BRACKETS_2026.single;
-    for (let i = 0; i < brackets.length; i++) {
-      if (taxableIncome <= brackets[i].max) return Math.round(brackets[i].rate * 100);
-    }
-    return 37;
-  }
-
-  // Find the top bracket ceiling for the current income to smooth brackets
-  function getBracketCeiling(baseIncome, status) {
-    const brackets = TAX_BRACKETS_2026[status] || TAX_BRACKETS_2026.single;
-    for (let i = 0; i < brackets.length; i++) {
-      if (baseIncome < brackets[i].max) {
-        return brackets[i].max;
-      }
-    }
-    return baseIncome * 1.5;
-  }
-
-  // Simulation Algorithm
-  function runSimulation(params) {
-    const {
-      balance,
-      annualGrowthRate,
-      baseIncome,
-      incomeGrowthRate,
-      filingStatus,
-      stateRateKey,
-      diedAfterRBD,
-      beneficiaryAge
-    } = params;
-
-    const stateRate = STATE_TAX_RATES[stateRateKey] || 0.055;
-    const years = 10;
-
-    // SCENARIO 1: The Year 10 Procrastination Bomb
-    const s1Schedule = [];
-    let s1Bal = balance;
-    let s1TotalTax = 0;
-    let s1TotalWithdrawn = 0;
-    let currentAge = beneficiaryAge;
-
-    for (let y = 1; y <= years; y++) {
-      const growth = s1Bal * (annualGrowthRate / 100);
-      const balanceBefore = s1Bal + growth;
-      const curBaseIncome = baseIncome * Math.pow(1 + incomeGrowthRate / 100, y - 1);
-
-      let withdrawal = 0;
-      if (y === 10) {
-        withdrawal = balanceBefore; // Drain remaining balance
-      } else if (diedAfterRBD) {
-        const divisor = Math.max(1, getLifeExpectancyDivisor(currentAge) - (y - 1));
-        withdrawal = Math.min(balanceBefore, balanceBefore / divisor);
-      } else {
-        withdrawal = 0;
-      }
-
-      const taxes = calculateIncrementalTax(curBaseIncome, withdrawal, filingStatus, stateRate);
-      s1Bal = Math.max(0, balanceBefore - withdrawal);
-      s1TotalTax += taxes.total;
-      s1TotalWithdrawn += withdrawal;
-
-      s1Schedule.push({
-        year: y,
-        age: currentAge + y - 1,
-        beginningBalance: s1Bal + withdrawal,
-        growth,
-        withdrawal,
-        taxes: taxes.total,
-        endingBalance: s1Bal,
-        taxableIncome: curBaseIncome + withdrawal
-      });
-    }
-
-    // SCENARIO 2: Equal Annual Withdrawals
-    const s2Schedule = [];
-    let s2Bal = balance;
-    let s2TotalTax = 0;
-    let s2TotalWithdrawn = 0;
-
-    for (let y = 1; y <= years; y++) {
-      const growth = s2Bal * (annualGrowthRate / 100);
-      const balanceBefore = s2Bal + growth;
-      const curBaseIncome = baseIncome * Math.pow(1 + incomeGrowthRate / 100, y - 1);
-      const remainingYears = years - y + 1;
-      const withdrawal = balanceBefore / remainingYears;
-
-      const taxes = calculateIncrementalTax(curBaseIncome, withdrawal, filingStatus, stateRate);
-      s2Bal = Math.max(0, balanceBefore - withdrawal);
-      s2TotalTax += taxes.total;
-      s2TotalWithdrawn += withdrawal;
-
-      s2Schedule.push({
-        year: y,
-        age: currentAge + y - 1,
-        beginningBalance: s2Bal + withdrawal,
-        growth,
-        withdrawal,
-        taxes: taxes.total,
-        endingBalance: s2Bal,
-        taxableIncome: curBaseIncome + withdrawal
-      });
-    }
-
-    // SCENARIO 3: Bracket-Smoothing Optimization
-    const s3Schedule = [];
-    let s3Bal = balance;
-    let s3TotalTax = 0;
-    let s3TotalWithdrawn = 0;
-
-    for (let y = 1; y <= years; y++) {
-      const growth = s3Bal * (annualGrowthRate / 100);
-      const balanceBefore = s3Bal + growth;
-      const curBaseIncome = baseIncome * Math.pow(1 + incomeGrowthRate / 100, y - 1);
-      const remainingYears = years - y + 1;
-
-      const ceiling = getBracketCeiling(curBaseIncome, filingStatus);
-      const bracketRoom = Math.max(0, ceiling - curBaseIncome);
-      const proRataNeeded = balanceBefore / remainingYears;
-
-      let withdrawal = Math.max(proRataNeeded * 0.85, Math.min(bracketRoom, proRataNeeded * 1.25));
-
-      if (diedAfterRBD && y < 10) {
-        const divisor = Math.max(1, getLifeExpectancyDivisor(currentAge) - (y - 1));
-        const minRMD = balanceBefore / divisor;
-        withdrawal = Math.max(withdrawal, minRMD);
-      }
-
-      if (y === 10) {
-        withdrawal = balanceBefore;
-      } else {
-        withdrawal = Math.min(balanceBefore, withdrawal);
-      }
-
-      const taxes = calculateIncrementalTax(curBaseIncome, withdrawal, filingStatus, stateRate);
-      s3Bal = Math.max(0, balanceBefore - withdrawal);
-      s3TotalTax += taxes.total;
-      s3TotalWithdrawn += withdrawal;
-
-      s3Schedule.push({
-        year: y,
-        age: currentAge + y - 1,
-        beginningBalance: s3Bal + withdrawal,
-        growth,
-        withdrawal,
-        taxes: taxes.total,
-        endingBalance: s3Bal,
-        taxableIncome: curBaseIncome + withdrawal
-      });
-    }
-
-    const taxSavings = Math.max(0, s1TotalTax - s3TotalTax);
-
-    return {
-      scenario1: { schedule: s1Schedule, totalTax: s1TotalTax, totalWithdrawn: s1TotalWithdrawn },
-      scenario2: { schedule: s2Schedule, totalTax: s2TotalTax, totalWithdrawn: s2TotalWithdrawn },
-      scenario3: { schedule: s3Schedule, totalTax: s3TotalTax, totalWithdrawn: s3TotalWithdrawn },
-      taxSavings,
-      beneficiaryAge
-    };
-  }
-
-  // Format currency
-  function fmt(num) {
-    return '$' + Math.round(num).toLocaleString('en-US');
-  }
-
-  // Format compact currency ($45k, $1.2M)
-  function fmtCompact(num) {
-    if (num >= 1000000) return '$' + (num / 1000000).toFixed(1) + 'M';
-    if (num >= 1000) return '$' + Math.round(num / 1000) + 'k';
-    return '$' + Math.round(num);
-  }
-
-  // Smooth Count-Up Animation (presentation only)
   let lastAnimatedSavings = 0;
   let savingsAnimFrame = null;
+  let pendingUpdate = false;
+
+  // Helpers
+  function fmt(num) {
+    const val = Math.round(num);
+    return (val < 0 ? '-$' : '$') + Math.abs(val).toLocaleString('en-US');
+  }
+
+  function fmtCompact(num) {
+    const abs = Math.abs(num);
+    const sign = num < 0 ? '-' : '';
+    if (abs >= 1000000) return `${sign}$${(abs / 1000000).toFixed(1)}M`;
+    if (abs >= 1000) return `${sign}$${Math.round(abs / 1000)}k`;
+    return `${sign}$${Math.round(abs)}`;
+  }
+
+  function fmtPct(num, digits = 1) {
+    return `${Number(num).toFixed(digits)}%`;
+  }
+
+  function setText(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
+
+  function setHTML(id, html) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+  }
+
+  function getElValue(id, fallback) {
+    const el = document.getElementById(id);
+    return el ? el.value : fallback;
+  }
 
   function prefersReducedMotion() {
     return !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  function animateSavingsNumber(targetValue) {
-    const el = document.getElementById('display-savings');
+  function animateValue(elId, targetValue) {
+    const el = document.getElementById(elId);
     if (!el) return;
 
     if (savingsAnimFrame) {
@@ -303,21 +117,18 @@
     const diff = targetValue - startValue;
     lastAnimatedSavings = targetValue;
 
-    // Reduced-motion users (and any environment where rAF is throttled) get the
-    // final figure immediately — results must never appear stale or count up.
     if (prefersReducedMotion() || diff === 0 || typeof requestAnimationFrame !== 'function') {
       el.textContent = fmt(targetValue);
       return;
     }
 
-    const duration = 400;
+    const duration = 320;
     const startTime = performance.now();
 
     function step(now) {
       const progress = Math.min(1, (now - startTime) / duration);
       const ease = 1 - Math.pow(1 - progress, 3);
       el.textContent = fmt(Math.round(startValue + diff * ease));
-
       if (progress < 1) {
         savingsAnimFrame = requestAnimationFrame(step);
       } else {
@@ -325,505 +136,788 @@
         savingsAnimFrame = null;
       }
     }
-
     savingsAnimFrame = requestAnimationFrame(step);
   }
 
-  // Render Modern Responsive SVG Chart
-  // `idSuffix` keeps duplicate gradient IDs apart when a second chart is
-  // embedded in the print report.
-  function renderSvgChart(results, idSuffix) {
-    const s1 = results.scenario1.schedule;
-    const s3 = results.scenario3.schedule;
+  // -----------------------------------------------------------------
+  // POPULATE 50-STATE + DC SELECTOR
+  // -----------------------------------------------------------------
+  function populateStateSelect() {
+    const select = document.getElementById('input-state');
+    if (!select) return;
+
+    const noTax = STATE_TAX_LIST.filter(s => s.group === 'no-tax');
+    const taxed = STATE_TAX_LIST.filter(s => s.group === 'state');
+
+    const opt = (val, label, selected = false) =>
+      `<option value="${val}"${selected ? ' selected' : ''}>${label}</option>`;
+
+    select.innerHTML = [
+      `<optgroup label="Quick tiers">`,
+      opt('NONE', 'No state tax — 0% (TX, FL, WA, NV…)'),
+      opt('LOW', 'Low average — 3.5%'),
+      opt('MED', 'U.S. average — 5.5%', true),
+      opt('HIGH', 'High average — 9.0%'),
+      opt('CUSTOM', 'Custom rate (%)…'),
+      `</optgroup>`,
+      `<optgroup label="No state income tax (0%)">`,
+      ...noTax.map(s => opt(s.code, `${s.name} — 0%`)),
+      `</optgroup>`,
+      `<optgroup label="States with income tax">`,
+      ...taxed.map(s => opt(s.code, `${s.name} — ${(s.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%`)),
+      `</optgroup>`
+    ].join('');
+  }
+
+  function syncCustomStateVisibility() {
+    const select = document.getElementById('input-state');
+    const wrap = document.getElementById('custom-state-wrap');
+    if (!select || !wrap) return;
+    wrap.hidden = select.value !== 'CUSTOM';
+  }
+
+  // -----------------------------------------------------------------
+  // READ CURRENT INPUTS (using safe parseFinite — never breaks on 0)
+  // -----------------------------------------------------------------
+  function readInheritedParams() {
+    const statusRadio = document.querySelector('input[name="filing_status"]:checked');
+    const incomeTypeRadio = document.querySelector('input[name="income_type"]:checked');
+    const rbdAfter = document.getElementById('rbd-after');
+
+    return {
+      balance: Math.max(0, parseFinite(getElValue('input-balance'), INH_DEFAULTS.balance)),
+      baseIncome: Math.max(0, parseFinite(getElValue('input-income'), INH_DEFAULTS.income)),
+      incomeType: incomeTypeRadio ? incomeTypeRadio.value : INH_DEFAULTS.incomeType,
+      filingStatus: statusRadio ? statusRadio.value : INH_DEFAULTS.status,
+      diedAfterRBD: rbdAfter ? rbdAfter.checked : true,
+      annualGrowthRate: Math.max(0, Math.min(20, parseFinite(getElValue('input-growth'), INH_DEFAULTS.growth))),
+      stateRateKey: getElValue('input-state', INH_DEFAULTS.state),
+      customStateRate: Math.max(0, Math.min(20, parseFinite(getElValue('input-custom-state'), INH_DEFAULTS.customState))),
+      beneficiaryAge: Math.max(18, Math.min(100, Math.round(parseFinite(getElValue('input-age'), INH_DEFAULTS.age)))),
+      incomeGrowthRate: Math.max(0, Math.min(15, parseFinite(getElValue('input-income-growth'), INH_DEFAULTS.incomeGrowth)))
+    };
+  }
+
+  function readRvtParams() {
+    return {
+      currentBalance: Math.max(0, parseFinite(getElValue('rvt-balance'), RVT_DEFAULTS.balance)),
+      annualContribution: Math.max(0, parseFinite(getElValue('rvt-contribution'), RVT_DEFAULTS.contribution)),
+      currentAge: Math.max(18, Math.min(80, Math.round(parseFinite(getElValue('rvt-age'), RVT_DEFAULTS.age)))),
+      retirementAge: Math.max(20, Math.min(90, Math.round(parseFinite(getElValue('rvt-ret-age'), RVT_DEFAULTS.retAge)))),
+      annualReturn: Math.max(0, Math.min(15, parseFinite(getElValue('rvt-return'), RVT_DEFAULTS.returnRate))),
+      currentTaxRate: Math.max(0, Math.min(50, parseFinite(getElValue('rvt-cur-rate'), RVT_DEFAULTS.currentRate))),
+      retirementTaxRate: Math.max(0, Math.min(50, parseFinite(getElValue('rvt-ret-rate'), RVT_DEFAULTS.retRate))),
+      stateTaxRate: Math.max(0, Math.min(20, parseFinite(getElValue('rvt-state-rate'), RVT_DEFAULTS.stateRate)))
+    };
+  }
+
+  function readRmdParams() {
+    return {
+      priorBalance: Math.max(0, parseFinite(getElValue('rmd-balance'), RMD_DEFAULTS.balance)),
+      currentAge: Math.max(72, Math.min(105, Math.round(parseFinite(getElValue('rmd-age'), RMD_DEFAULTS.age)))),
+      annualReturn: Math.max(0, Math.min(15, parseFinite(getElValue('rmd-return'), RMD_DEFAULTS.returnRate))),
+      taxRate: Math.max(0, Math.min(55, parseFinite(getElValue('rmd-tax-rate'), RMD_DEFAULTS.taxRate)))
+    };
+  }
+
+  // -----------------------------------------------------------------
+  // SHARE URL SERIALIZATION & HYDRATION (exposed globally for main.js)
+  // -----------------------------------------------------------------
+  function buildShareUrl() {
+    const url = new URL(window.location.href);
+    const params = new URLSearchParams();
+    params.set('tab', activeSuite);
+
+    if (activeSuite === 'inherited') {
+      const p = readInheritedParams();
+      params.set('bal', String(p.balance));
+      params.set('inc', String(p.baseIncome));
+      params.set('inctype', p.incomeType);
+      params.set('status', p.filingStatus);
+      params.set('rbd', p.diedAfterRBD ? 'after' : 'before');
+      params.set('growth', String(p.annualGrowthRate));
+      params.set('state', p.stateRateKey);
+      if (p.stateRateKey === 'CUSTOM') params.set('cstate', String(p.customStateRate));
+      params.set('age', String(p.beneficiaryAge));
+      params.set('incg', String(p.incomeGrowthRate));
+    } else if (activeSuite === 'roth-vs-trad') {
+      const p = readRvtParams();
+      params.set('bal', String(p.currentBalance));
+      params.set('contrib', String(p.annualContribution));
+      params.set('age', String(p.currentAge));
+      params.set('ret', String(p.retirementAge));
+      params.set('growth', String(p.annualReturn));
+      params.set('curtax', String(p.currentTaxRate));
+      params.set('rettax', String(p.retirementTaxRate));
+      params.set('stax', String(p.stateTaxRate));
+    } else if (activeSuite === 'rmd') {
+      const p = readRmdParams();
+      params.set('bal', String(p.priorBalance));
+      params.set('age', String(p.currentAge));
+      params.set('growth', String(p.annualReturn));
+      params.set('tax', String(p.taxRate));
+    }
+
+    url.search = params.toString();
+    url.hash = 'calculator';
+    return url.toString();
+  }
+
+  window.iraBuildShareUrl = buildShareUrl;
+
+  function hydrateFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const hash = window.location.hash.replace('#', '').toLowerCase();
+    const calcRoot = document.getElementById('calculator');
+    const defaultSuite = (calcRoot && calcRoot.dataset.defaultSuite) || 'inherited';
+
+    let tab = params.get('tab');
+    if (!tab) {
+      if (hash === 'roth-vs-traditional' || hash === 'roth-vs-trad') tab = 'roth-vs-trad';
+      else if (hash === 'rmd' || hash === 'rmd-calculator') tab = 'rmd';
+      else tab = defaultSuite;
+    }
+    if (!['inherited', 'roth-vs-trad', 'rmd'].includes(tab)) tab = defaultSuite;
+
+    // On dedicated single-calculator pages without that tab's DOM panel, lock to defaultSuite
+    if (!document.querySelector(`.suite-panel[data-suite-panel="${tab}"]`) &&
+        document.querySelector(`.suite-panel[data-suite-panel="${defaultSuite}"]`)) {
+      tab = defaultSuite;
+    }
+
+    if (params.size === 0) {
+      activeSuite = tab;
+      return;
+    }
+
+    activeSuite = tab;
+
+    if (tab === 'inherited') {
+      setInputAndSlider('input-balance', 'slider-balance', params.get('bal'));
+      setInputAndSlider('input-income', 'slider-income', params.get('inc'));
+      setInputAndSlider('input-growth', 'slider-growth', params.get('growth'));
+      if (params.has('age')) setVal('input-age', params.get('age'));
+      if (params.has('incg')) setVal('input-income-growth', params.get('incg'));
+      if (params.has('state')) {
+        const st = params.get('state').toUpperCase();
+        const select = document.getElementById('input-state');
+        if (select && [...select.options].some(o => o.value === st)) select.value = st;
+      }
+      if (params.has('cstate')) setVal('input-custom-state', params.get('cstate'));
+      if (params.has('status')) setRadioGroup('filing_status', params.get('status'));
+      if (params.has('inctype')) setRadioGroup('income_type', params.get('inctype'));
+      if (params.has('rbd')) setRadioGroup('rbd_status', params.get('rbd') === 'before' ? 'before' : 'after');
+      syncCustomStateVisibility();
+    } else if (tab === 'roth-vs-trad') {
+      setVal('rvt-balance', params.get('bal'));
+      setVal('rvt-contribution', params.get('contrib'));
+      setVal('rvt-age', params.get('age'));
+      setVal('rvt-ret-age', params.get('ret'));
+      setVal('rvt-return', params.get('growth'));
+      setVal('rvt-cur-rate', params.get('curtax'));
+      setVal('rvt-ret-rate', params.get('rettax'));
+      setVal('rvt-state-rate', params.get('stax'));
+    } else if (tab === 'rmd') {
+      setVal('rmd-balance', params.get('bal'));
+      setVal('rmd-age', params.get('age'));
+      setVal('rmd-return', params.get('growth'));
+      setVal('rmd-tax-rate', params.get('tax'));
+    }
+  }
+
+  function setVal(id, raw) {
+    if (raw === null || raw === undefined || raw === '') return;
+    const el = document.getElementById(id);
+    if (el) el.value = raw;
+  }
+
+  function setInputAndSlider(inputId, sliderId, raw) {
+    if (raw === null || raw === undefined || raw === '') return;
+    const input = document.getElementById(inputId);
+    const slider = document.getElementById(sliderId);
+    if (input) input.value = raw;
+    const num = parseFinite(raw, NaN);
+    if (slider && Number.isFinite(num)) {
+      slider.value = Math.min(parseFloat(slider.max), Math.max(parseFloat(slider.min), num));
+    }
+  }
+
+  function setRadioGroup(name, value) {
+    if (!value) return;
+    const radios = document.querySelectorAll(`input[name="${name}"]`);
+    radios.forEach(r => {
+      const checked = r.value === value;
+      r.checked = checked;
+      const tile = r.closest('.radio-tile, .seg-pill');
+      if (tile) tile.classList.toggle('active', checked);
+    });
+  }
+
+  // -----------------------------------------------------------------
+  // SUITE TAB SWITCHING (Inherited | Roth vs. Traditional | RMD)
+  // -----------------------------------------------------------------
+  function switchSuite(suiteKey) {
+    if (!['inherited', 'roth-vs-trad', 'rmd'].includes(suiteKey)) return;
+    activeSuite = suiteKey;
+
+    document.querySelectorAll('.suite-tab-btn').forEach(btn => {
+      const isMatch = btn.dataset.suite === suiteKey;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      btn.setAttribute('tabindex', isMatch ? '0' : '-1');
+    });
+
+    document.querySelectorAll('.suite-panel').forEach(panel => {
+      const isMatch = panel.dataset.suitePanel === suiteKey;
+      panel.hidden = !isMatch;
+      panel.classList.toggle('active', isMatch);
+    });
+
+    // Mobile sub-tabs only apply to Inherited IRA (two-column dense view)
+    const mobileTabsWrap = document.getElementById('calc-tabs-bar');
+    if (mobileTabsWrap) {
+      mobileTabsWrap.classList.toggle('suite-hidden', suiteKey !== 'inherited');
+    }
+
+    if (suiteKey === 'inherited') {
+      applyMobileTab(activeMobileTab, false);
+      renderInherited();
+    } else if (suiteKey === 'roth-vs-trad') {
+      renderRothVsTrad();
+    } else if (suiteKey === 'rmd') {
+      renderRmd();
+    }
+  }
+
+  // -----------------------------------------------------------------
+  // RENDER 1: INHERITED IRA 10-YEAR RULE
+  // -----------------------------------------------------------------
+  function getScenarioByKey(res, key) {
+    if (key === 1) return res.scenario1;
+    if (key === 2) return res.scenario2;
+    return res.scenario3;
+  }
+
+  function renderInheritedChartSvg(waitSchedule, compareSchedule, compareLabel, idSuffix = '') {
     const maxVal = Math.max(
-      ...s1.map(d => d.withdrawal),
-      ...s3.map(d => d.withdrawal),
+      ...waitSchedule.map(d => d.withdrawal),
+      ...compareSchedule.map(d => d.withdrawal),
       10000
     );
-    const gradBomb = 'barGradRed' + (idSuffix || '');
-    const gradOpt = 'barGradGreen' + (idSuffix || '');
+    const gradBombId = `barGradRed${idSuffix}`;
+    const gradOptId = `barGradGreen${idSuffix}`;
 
     const width = 640;
     const height = 240;
-    const padLeft = 45;
-    const padRight = 20;
-    const padTop = 30;
+    const padLeft = 48;
+    const padRight = 18;
+    const padTop = 28;
     const padBottom = 32;
     const chartW = width - padLeft - padRight;
     const chartH = height - padTop - padBottom;
     const groupW = chartW / 10;
-    const barWidth = groupW * 0.36;
+    const barWidth = groupW * 0.35;
 
     const y50 = height - padBottom - chartH * 0.5;
     const y100 = height - padBottom - chartH;
 
-    let gridSvg = `
-      <defs>
-        <linearGradient id="${gradBomb}" x1="0" y1="0" x2="0" y2="1">
-          <stop class="stop-a" offset="0%" stop-color="#C9564A"/>
-          <stop class="stop-b" offset="100%" stop-color="#A83328"/>
-        </linearGradient>
-        <linearGradient id="${gradOpt}" x1="0" y1="0" x2="0" y2="1">
-          <stop class="stop-a" offset="0%" stop-color="#1B7A5C"/>
-          <stop class="stop-b" offset="100%" stop-color="#0A4A38"/>
-        </linearGradient>
-      </defs>
-      <!-- Reference Gridlines -->
-      <line class="chart-gridline" x1="${padLeft}" y1="${y100}" x2="${width - padRight}" y2="${y100}" stroke-dasharray="3 3" stroke-width="1"/>
-      <text class="chart-value-label" x="${padLeft - 6}" y="${y100 + 4}" font-size="10" text-anchor="end">${fmtCompact(maxVal)}</text>
-
-      <line class="chart-gridline" x1="${padLeft}" y1="${y50}" x2="${width - padRight}" y2="${y50}" stroke-dasharray="3 3" stroke-width="1"/>
-      <text class="chart-value-label" x="${padLeft - 6}" y="${y50 + 4}" font-size="10" text-anchor="end">${fmtCompact(maxVal * 0.5)}</text>
-
-      <!-- Baseline -->
-      <line class="chart-axis-line" x1="${padLeft}" y1="${height - padBottom}" x2="${width - padRight}" y2="${height - padBottom}" stroke-width="1.5"/>
-    `;
-
     let bars = '';
     for (let i = 0; i < 10; i++) {
-      const xGroup = padLeft + (i * groupW) + (groupW * 0.12);
-      const h1 = Math.max(3, (s1[i].withdrawal / maxVal) * chartH);
-      const h3 = Math.max(3, (s3[i].withdrawal / maxVal) * chartH);
+      const w1 = waitSchedule[i].withdrawal;
+      const t1 = waitSchedule[i].taxes;
+      const w2 = compareSchedule[i].withdrawal;
+      const t2 = compareSchedule[i].taxes;
 
+      const xGroup = padLeft + i * groupW + groupW * 0.12;
+      const h1 = Math.max(3, (w1 / maxVal) * chartH);
+      const h2 = Math.max(3, (w2 / maxVal) * chartH);
       const y1 = height - padBottom - h1;
-      const y3 = height - padBottom - h3;
+      const y2 = height - padBottom - h2;
 
-      // Group wrapper with data attributes for hover/touch events
+      const labelText = `Year ${i + 1}: Wait for Year 10 withdrawal ${fmt(w1)} (tax ${fmt(t1)}); ${compareLabel} withdrawal ${fmt(w2)} (tax ${fmt(t2)})`;
+
       bars += `
-        <g class="chart-year-group" data-year="${i + 1}" data-s1="${s1[i].withdrawal}" data-s3="${s3[i].withdrawal}" data-s1tax="${s1[i].taxes}" data-s3tax="${s3[i].taxes}">
-          <!-- S1 Bar (Tax Bomb Crimson) -->
-          <rect x="${xGroup}" y="${y1}" width="${barWidth}" height="${h1}" rx="4" fill="url(#${gradBomb})" class="chart-bar bar-bomb">
-            <title>Year ${i + 1} Lump-Sum Bomb: ${fmt(s1[i].withdrawal)} (Tax: ${fmt(s1[i].taxes)})</title>
-          </rect>
-
-          <!-- S3 Bar (Optimized Emerald) -->
-          <rect x="${xGroup + barWidth + 3}" y="${y3}" width="${barWidth}" height="${h3}" rx="4" fill="url(#${gradOpt})" class="chart-bar bar-opt">
-            <title>Year ${i + 1} Smoothed Payout: ${fmt(s3[i].withdrawal)} (Tax: ${fmt(s3[i].taxes)})</title>
-          </rect>
-
-          <!-- Year 10 Bomb Callout Tag -->
-          ${i === 9 ? `
-            <text class="chart-bar-label" x="${xGroup + barWidth * 0.5}" y="${Math.max(14, y1 - 6)}" font-size="9.5" font-weight="800" text-anchor="middle">
-              ${fmtCompact(s1[i].withdrawal)}
-            </text>
-          ` : ''}
-
-          <!-- X-Axis Year label -->
-          <text x="${xGroup + barWidth + 1.5}" y="${height - padBottom + 17}" font-size="11" font-weight="600" text-anchor="middle" class="chart-axis-label axis-label">
-            Y${i + 1}
-          </text>
+        <g class="chart-year-group" tabindex="0" role="button" aria-label="${labelText}"
+           data-year="${i + 1}" data-s1="${w1}" data-s3="${w2}" data-s1tax="${t1}" data-s3tax="${t2}" data-label="${compareLabel}">
+          <rect x="${xGroup}" y="${y1}" width="${barWidth}" height="${h1}" rx="3" fill="url(#${gradBombId})" class="chart-bar"></rect>
+          <rect x="${xGroup + barWidth + 3}" y="${y2}" width="${barWidth}" height="${h2}" rx="3" fill="url(#${gradOptId})" class="chart-bar"></rect>
+          ${i === 9 ? `<text class="chart-bar-label" x="${xGroup + barWidth * 0.5}" y="${Math.max(14, y1 - 6)}" font-size="10" font-weight="700" text-anchor="middle">${fmtCompact(w1)}</text>` : ''}
+          <text x="${xGroup + barWidth + 1.5}" y="${height - padBottom + 18}" font-size="11" font-weight="600" text-anchor="middle" class="chart-axis-label">Y${i + 1}</text>
         </g>
       `;
     }
 
     return `
-      <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="10-Year Distribution Comparison Chart">
-        ${gridSvg}
+      <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" width="100%" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="10-Year Withdrawal Comparison Chart">
+        <defs>
+          <linearGradient id="${gradBombId}" class="grad-bomb" x1="0" y1="0" x2="0" y2="1">
+            <stop class="stop-a" offset="0%" stop-color="#C9564A"/>
+            <stop class="stop-b" offset="100%" stop-color="#A83328"/>
+          </linearGradient>
+          <linearGradient id="${gradOptId}" class="grad-opt" x1="0" y1="0" x2="0" y2="1">
+            <stop class="stop-a" offset="0%" stop-color="#1B7A5C"/>
+            <stop class="stop-b" offset="100%" stop-color="#0A4A38"/>
+          </linearGradient>
+        </defs>
+        <line class="chart-gridline" x1="${padLeft}" y1="${y100}" x2="${width - padRight}" y2="${y100}" stroke-dasharray="3 3" stroke-width="1"/>
+        <text class="chart-value-label" x="${padLeft - 6}" y="${y100 + 4}" font-size="11" text-anchor="end">${fmtCompact(maxVal)}</text>
+        <line class="chart-gridline" x1="${padLeft}" y1="${y50}" x2="${width - padRight}" y2="${y50}" stroke-dasharray="3 3" stroke-width="1"/>
+        <text class="chart-value-label" x="${padLeft - 6}" y="${y50 + 4}" font-size="11" text-anchor="end">${fmtCompact(maxVal * 0.5)}</text>
+        <line class="chart-axis-line" x1="${padLeft}" y1="${height - padBottom}" x2="${width - padRight}" y2="${height - padBottom}" stroke-width="1.5"/>
         ${bars}
       </svg>
     `;
   }
 
-  // Update Executive Dashboard KPIs
-  function updateKPIs(results) {
-    const s1TotalTax = results.scenario1.totalTax;
-    const s1Withdrawn = results.scenario1.totalWithdrawn;
-    const s3TotalTax = results.scenario3.totalTax;
-    const s3Withdrawn = results.scenario3.totalWithdrawn;
+  function attachInheritedChartEvents() {
+    const groups = Array.from(document.querySelectorAll('#chart-container .chart-year-group'));
+    const tooltipBox = document.getElementById('chart-interactive-tooltip');
+    if (!groups.length || !tooltipBox) return;
 
-    const rateS1 = s1Withdrawn > 0 ? (s1TotalTax / s1Withdrawn * 100).toFixed(1) : '0.0';
-    const rateS3 = s3Withdrawn > 0 ? (s3TotalTax / s3Withdrawn * 100).toFixed(1) : '0.0';
-    const y10S1 = results.scenario1.schedule[9].taxes;
-    const y10S3 = results.scenario3.schedule[9].taxes;
-    const y10Diff = Math.max(0, y10S1 - y10S3);
-    const y10Drop = y10S1 > 0 ? Math.round((1 - y10S3 / y10S1) * 100) : 0;
+    function showDetails(g) {
+      const yr = g.getAttribute('data-year');
+      const s1 = parseFloat(g.getAttribute('data-s1'));
+      const s3 = parseFloat(g.getAttribute('data-s3'));
+      const s1tax = parseFloat(g.getAttribute('data-s1tax'));
+      const s3tax = parseFloat(g.getAttribute('data-s3tax'));
+      const label = g.getAttribute('data-label') || 'Selected plan';
+      const diff = s1tax - s3tax;
 
-    const kpiSpike = document.getElementById('kpi-spike');
-    const kpiSpikeSub = document.getElementById('kpi-spike-sub');
-    const kpiRate = document.getElementById('kpi-rate');
-    const kpiRetained = document.getElementById('kpi-retained');
-
-    if (kpiSpike) {
-      kpiSpike.textContent = y10S1 > 0 ? Math.max(0, y10Drop) + '% lower' : 'Eliminated';
-      kpiSpike.className = 'kpi-value text-emerald';
-    }
-    if (kpiSpikeSub) {
-      kpiSpikeSub.textContent = `Year 10 tax: ${fmt(y10S3)} vs ${fmt(y10S1)} — ${fmt(y10Diff)} avoided`;
-    }
-    if (kpiRate) {
-      kpiRate.textContent = `${rateS3}% vs ${rateS1}%`;
-    }
-    if (kpiRetained) {
-      kpiRetained.textContent = '+' + fmt(results.taxSavings);
-    }
-  }
-
-  // Render Year-by-Year Cards (Mobile Optimized)
-  function renderMobileCards(results) {
-    const container = document.getElementById('schedule-cards-container');
-    if (!container) return;
-
-    const s1 = results.scenario1.schedule;
-    const s3 = results.scenario3.schedule;
-    const baseAge = results.beneficiaryAge;
-
-    let html = '';
-    for (let i = 0; i < 10; i++) {
-      const year = i + 1;
-      const age = baseAge + i;
-      const optWithdrawal = s3[i].withdrawal;
-      const bombWithdrawal = s1[i].withdrawal;
-      const optTax = s3[i].taxes;
-      const optEndBal = s3[i].endingBalance;
-
-      html += `
-        <div class="mobile-year-card ${year === 10 ? 'year-10-card' : ''}" data-year="${year}">
-          <div class="myc-header">
-            <div class="myc-title">
-              <span class="myc-badge">Year ${year}</span>
-              <span class="myc-age">Age ${age}</span>
-            </div>
-            ${year === 10 ? '<span class="myc-tag-bomb">Year 10 Final Clearance</span>' : ''}
+      tooltipBox.innerHTML = `
+        <div class="cit-content">
+          <div class="cit-header">
+            <strong>Year ${yr}</strong>
+            <span class="cit-badge">${diff > 50 ? 'Tax lower by ' + fmt(diff) : (diff < -50 ? 'Tax higher by ' + fmt(Math.abs(diff)) : 'Similar tax')}</span>
           </div>
-          <div class="myc-grid">
-            <div class="myc-stat">
-              <span class="myc-stat-label">Optimized Payout</span>
-              <span class="myc-stat-value text-emerald">${fmt(optWithdrawal)}</span>
+          <div class="cit-metrics">
+            <div class="cit-row">
+              <span class="cit-dot red"></span>
+              <span>Wait Y10:</span>
+              <strong class="tabular-nums">${fmt(s1)}</strong>
+              <span class="cit-tax">(tax ${fmt(s1tax)})</span>
             </div>
-            <div class="myc-stat">
-              <span class="myc-stat-label">Tax Bomb Payout</span>
-              <span class="myc-stat-value text-crimson">${fmt(bombWithdrawal)}</span>
-            </div>
-            <div class="myc-stat">
-              <span class="myc-stat-label">Estimated Tax</span>
-              <span class="myc-stat-value">${fmt(optTax)}</span>
-            </div>
-            <div class="myc-stat">
-              <span class="myc-stat-label">Effective Rate</span>
-              <span class="myc-stat-value">${optWithdrawal > 0 ? ((optTax / optWithdrawal) * 100).toFixed(1) + '%' : '—'}</span>
-            </div>
-            <div class="myc-stat">
-              <span class="myc-stat-label">Top Bracket</span>
-              <span class="myc-stat-value">${getTopBracketRate(s3[i].taxableIncome, document.getElementById('input-status').value || 'married')}%</span>
-            </div>
-            <div class="myc-stat">
-              <span class="myc-stat-label">Ending Balance</span>
-              <span class="myc-stat-value">${fmt(optEndBal)}</span>
+            <div class="cit-row">
+              <span class="cit-dot green"></span>
+              <span>${label}:</span>
+              <strong class="tabular-nums">${fmt(s3)}</strong>
+              <span class="cit-tax">(tax ${fmt(s3tax)})</span>
             </div>
           </div>
         </div>
       `;
+
+      document.querySelectorAll('#schedule-tbody tr').forEach(r => {
+        r.classList.toggle('row-active', r.getAttribute('data-year') === yr);
+      });
     }
 
-    container.innerHTML = html;
-  }
-
-  // -----------------------------------------------------------------
-  // DETAILED CALCULATION SUMMARY — one combined view of the whole
-  // computation: the minimal math on one side, a plain-language story
-  // of the decade on the other. Rebuilt on every recompute.
-  // -----------------------------------------------------------------
-
-  function computeSummaryData(results, params) {
-    if (!results || !params) return null;
-
-    const s1 = results.scenario1;
-    const s2 = results.scenario2;
-    const s3 = results.scenario3;
-    const stateRatePct = (STATE_TAX_RATES[params.stateRateKey] || 0) * 100;
-
-    const startingBalance = params.balance;
-    const y10Before = s3.schedule[9].beginningBalance; // balance just before the final withdrawal
-    const growthGain = y10Before - startingBalance;
-    const growthPct = startingBalance > 0 ? (growthGain / startingBalance) * 100 : 0;
-
-    const bombWithdrawal = s1.schedule[9].withdrawal;
-    const bombTaxY10 = s1.schedule[9].taxes;
-    const planTaxY10 = s3.schedule[9].taxes;
-    const bombTaxable = s1.schedule[9].taxableIncome;
-    const bombBracket = getTopBracketRate(bombTaxable, params.filingStatus);
-
-    const maxSmoothedBracket = s3.schedule.reduce((max, row) => {
-      return Math.max(max, getTopBracketRate(row.taxableIncome, params.filingStatus));
-    }, 0);
-
-    // Years 1–3 under the smoothed plan
-    const first3 = s3.schedule.slice(0, 3);
-    const earlyAvg = first3.reduce((s, r) => s + r.withdrawal, 0) / first3.length;
-    const endY3 = s3.schedule[2].endingBalance;
-    const withdrawnY3 = first3.reduce((s, r) => s + r.withdrawal, 0);
-
-    // Years 4–9 under the smoothed plan
-    const mid = s3.schedule.slice(3, 9);
-    const midAvg = mid.reduce((s, r) => s + r.withdrawal, 0) / mid.length;
-    const midTaxAvg = mid.reduce((s, r) => s + r.taxes, 0) / mid.length;
-
-    // Peak-tax year under the smoothed plan
-    let peakIdx = 0;
-    s3.schedule.forEach((row, i) => {
-      if (row.taxes > s3.schedule[peakIdx].taxes) peakIdx = i;
-    });
-
-    const smoothRate = s3.totalWithdrawn > 0 ? (s3.totalTax / s3.totalWithdrawn) * 100 : 0;
-    const waitRate = s1.totalWithdrawn > 0 ? (s1.totalTax / s1.totalWithdrawn) * 100 : 0;
-    const savedPctOfBalance = startingBalance > 0 ? (results.taxSavings / startingBalance) * 100 : 0;
-
-    // Which spread-out plan is cheapest (mirrors the comparison cards)
-    const bestIsEqual = s2.totalTax < s3.totalTax;
-    const bestPlanLabel = bestIsEqual ? 'Equal annual plan' : 'Bracket smoothing';
-    const bestTax = Math.min(s2.totalTax, s3.totalTax);
-    const bestY10Tax = bestIsEqual ? s2.schedule[9].taxes : s3.schedule[9].taxes;
-    const bestAvg = (bestIsEqual ? s2.totalWithdrawn : s3.totalWithdrawn) / 10;
-
-    return {
-      stateRatePct,
-      startingBalance,
-      y10Before,
-      growthGain,
-      growthPct,
-      bombWithdrawal,
-      bombTaxY10,
-      planTaxY10,
-      bombTaxable,
-      bombBracket,
-      maxSmoothedBracket,
-      earlyAvg,
-      endY3,
-      withdrawnY3,
-      midAvg,
-      midTaxAvg,
-      peakIdx,
-      smoothRate,
-      waitRate,
-      savedPctOfBalance,
-      bestIsEqual,
-      bestPlanLabel,
-      bestTax,
-      bestY10Tax,
-      bestAvg,
-      totalDistributed: s3.totalWithdrawn,
-      totalTaxPlan: s3.totalTax,
-      totalTaxWait: s1.totalTax,
-      statusLabel: {
-        single: 'Single',
-        married: 'Married filing jointly',
-        hoh: 'Head of household'
-      }[params.filingStatus] || 'Single',
-      diedAfterRBD: params.diedAfterRBD,
-      growthRate: params.annualGrowthRate,
-      baseIncome: params.baseIncome,
-      taxSavings: results.taxSavings
-    };
-  }
-
-  // Shared narrative: the decade, told year-band by year-band.
-  // Returns [{ chip, html, isFinal }]
-  function buildSummaryStory(d) {
-    const items = [];
-
-    items.push({
-      chip: 'Years 1–3',
-      isFinal: false,
-      html:
-        `Withdrawals average about <strong>${fmt(d.earlyAvg)}</strong> a year on top of ` +
-        `<strong>${fmt(d.baseIncome)}</strong> of base income, keeping taxable income inside the ` +
-        `<strong>${d.maxSmoothedBracket}%</strong> federal bracket. After Year 3, ` +
-        `<strong>${fmt(d.endY3)}</strong> is still compounding at ${d.growthRate.toFixed(1)}% and ` +
-        `<strong>${fmt(d.withdrawnY3)}</strong> has already been distributed.`
-    });
-
-    items.push({
-      chip: 'Years 4–9',
-      isFinal: false,
-      html:
-        `Steady pace: roughly <strong>${fmt(d.midAvg)}</strong> withdrawn each year, costing about ` +
-        `<strong>${fmt(d.midTaxAvg)}</strong> in combined federal + state tax per year.` +
-        (d.diedAfterRBD
-          ? ' Each withdrawal is sized at or above the IRS single-life minimum, so required distributions stay covered every year.'
-          : ' No IRS minimum applies in these years — the plan sets the pace.')
-    });
-
-    items.push({
-      chip: 'Year 10',
-      isFinal: false,
-      html:
-        `The remaining <strong>${fmt(d.y10Before)}</strong> leaves the account for good — ` +
-        `<strong>${fmt(d.planTaxY10)}</strong> of final tax under the plan, versus ` +
-        `<strong>${fmt(d.bombTaxY10)}</strong> if you had waited. Waiting stacks ` +
-        `<strong>${d.bombBracket}%</strong> federal bracket plus ${d.stateRatePct.toFixed(1)}% state — the Year 10 tax bomb.`
-    });
-
-    if (d.taxSavings > 0) {
-      items.push({
-        chip: 'Bottom line',
-        isFinal: true,
-        html:
-          `Same money out, less tax in: <strong>${fmt(d.totalTaxPlan)}</strong> over the decade versus ` +
-          `<strong>${fmt(d.totalTaxWait)}</strong> if you wait. You keep <strong>${fmt(d.taxSavings)}</strong> ` +
-          `— about <strong>${d.savedPctOfBalance.toFixed(1)}%</strong> of the starting balance — and enter ` +
-          `Year 11 fully liquidated and fully compliant.`
+    groups.forEach((g, idx) => {
+      g.addEventListener('mouseenter', () => showDetails(g));
+      g.addEventListener('click', () => showDetails(g));
+      g.addEventListener('focus', () => showDetails(g));
+      g.addEventListener('mouseleave', () => {
+        document.querySelectorAll('#schedule-tbody tr').forEach(r => r.classList.remove('row-active'));
       });
+      g.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          showDetails(g);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          groups[(idx + 1) % groups.length].focus();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          groups[(idx - 1 + groups.length) % groups.length].focus();
+        }
+      });
+    });
+  }
+
+  function updateAssumptionsSummaryChips(params, stateRate) {
+    const chipsEl = document.getElementById('advanced-summary-chips');
+    if (!chipsEl) return;
+    const stateLabel = params.stateRateKey === 'CUSTOM'
+      ? `Custom ${fmtPct(stateRate * 100, 1)}`
+      : (stateRate === 0 ? `${params.stateRateKey === 'NONE' ? '0% state' : params.stateRateKey + ' 0%'}` : `${fmtPct(stateRate * 100, 1)} state`);
+    chipsEl.textContent = `${fmtPct(params.annualGrowthRate)} return · ${stateLabel} · Age ${params.beneficiaryAge} · ${fmtPct(params.incomeGrowthRate)} inc. growth`;
+
+    // Live standard deduction hint under income input
+    const stdDed = STANDARD_DEDUCTION_2026[params.filingStatus] ?? STANDARD_DEDUCTION_2026.married;
+    const helpEl = document.getElementById('help-income');
+    if (helpEl) {
+      helpEl.textContent = params.incomeType === 'gross'
+        ? `We subtract the 2026 ${FILING_STATUS_LABELS[params.filingStatus]} standard deduction (${fmt(stdDed)}) automatically.`
+        : 'Using this figure directly as federal taxable income (standard deduction already subtracted).';
+    }
+  }
+
+  function renderInherited() {
+    if (!document.getElementById('input-balance')) return;
+    const params = readInheritedParams();
+    syncCustomStateVisibility();
+
+    const res = runInheritedSimulation(params);
+    lastInheritedResult = res;
+
+    // Determine which strategy the user is inspecting (defaults to actual winner)
+    const activeKey = inspectedScenarioKey || res.bestKey;
+    const activePlan = getScenarioByKey(res, activeKey);
+    const s1 = res.scenario1;
+    const s2 = res.scenario2;
+    const s3 = res.scenario3;
+
+    updateAssumptionsSummaryChips(res.params, res.stateRate);
+
+    // Sync quick-scenario pill active highlight with current balance/income
+    document.querySelectorAll('.btn-preset[data-balance]').forEach(btn => {
+      const b = parseFloat(btn.dataset.balance);
+      const inc = btn.dataset.income ? parseFloat(btn.dataset.income) : null;
+      const matches = b === params.balance && (inc === null || inc === params.baseIncome);
+      btn.classList.toggle('active', matches);
+    });
+
+    // Update Hero Result Card (single clear focal point)
+    setText('hero-plan-badge', `Recommended: ${res.bestLabel}`);
+    animateValue('display-savings', res.taxSavings);
+    setText('hero-y1-withdrawal', fmt(res.bestScenario.year1Withdrawal));
+    setText('hero-y1-tax', `Est. Year 1 tax: ${fmt(res.bestScenario.year1Tax)} (${fmtPct(res.bestScenario.schedule[0].effectiveRate)} eff.)`);
+    setText('hero-net-total', fmt(res.bestScenario.netAfterTax));
+    setText('hero-net-sub', `Total 10-yr payouts minus ${fmt(res.bestScenario.totalTax)} tax`);
+
+    // Update mobile tab badge
+    setText('tab-savings-badge', res.taxSavings > 0 ? `+${fmtCompact(res.taxSavings)}` : '$0');
+
+    // Hero bottom-line note
+    if (res.taxSavings > 0) {
+      setHTML(
+        'savings-basis',
+        `Saves <strong>${fmt(res.taxSavings)}</strong> in total federal + state tax versus waiting for Year 10 (<strong>${fmt(s1.totalTax)}</strong> vs. <strong>${fmt(res.bestScenario.totalTax)}</strong>).`
+      );
     } else {
-      items.push({
-        chip: 'Bottom line',
-        isFinal: true,
-        html:
-          `At these inputs both timing paths cost a similar total tax (${fmt(d.totalTaxPlan)} smoothed vs ` +
-          `${fmt(d.totalTaxWait)} waiting). Compare the year-by-year pacing below, and re-run with a higher ` +
-          `base income or a different state tier to see where smoothing starts to win.`
-      });
+      setText(
+        'savings-basis',
+        'At these inputs, waiting and smoothing produce virtually the same total tax. Compare net payouts and Year 10 cash flow below.'
+      );
     }
 
-    return items;
+    // Update 3-Strategy Interactive Comparison Cards
+    [s1, s2, s3].forEach(sc => {
+      const card = document.querySelector(`.scenario-card[data-scenario="${sc.key}"]`);
+      if (!card) return;
+      const isBest = sc.key === res.bestKey;
+      const isSelected = sc.key === activeKey;
+      card.classList.toggle('recommended', isBest);
+      card.classList.toggle('selected', isSelected);
+      card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      const badge = card.querySelector('[data-rec-badge]');
+      if (badge) badge.hidden = !isBest;
+
+      setText(`s${sc.key}-total-tax`, fmt(sc.totalTax));
+      setText(`s${sc.key}-net`, fmt(sc.netAfterTax));
+      setText(`s${sc.key}-year10-tax`, fmt(sc.year10Tax));
+    });
+
+    const compareNote = document.getElementById('comparison-note');
+    if (compareNote) {
+      compareNote.textContent = `Showing ${activePlan.name} in the chart and schedule below. Click any card to inspect that path. Note: waiting leaves money tax-deferred longer so total gross payouts differ slightly when growth > 0%.`;
+    }
+
+    // Chart compares Wait for Year 10 vs. active selected plan (or Equal vs Bracket Smoothing if inspecting Wait)
+    const chartComparePlan = activeKey === 1 ? res.bestScenario : activePlan;
+    setText('chart-legend-active', chartComparePlan.name);
+    const chartContainer = document.getElementById('chart-container');
+    if (chartContainer) {
+      chartContainer.innerHTML = renderInheritedChartSvg(s1.schedule, chartComparePlan.schedule, chartComparePlan.name);
+      attachInheritedChartEvents();
+    }
+
+    // Streamlined 6-column Schedule Table
+    setText('schedule-active-label', `${activePlan.name} — year-by-year schedule`);
+    const tbody = document.getElementById('schedule-tbody');
+    if (tbody) {
+      tbody.innerHTML = activePlan.schedule.map(row => `
+        <tr data-year="${row.year}">
+          <td><strong>Year ${row.year}</strong> <span class="sub-age">(Age ${row.age})</span>${row.minRMD > 0 && row.year < 10 ? `<span class="rmd-tag" title="Mandatory IRS minimum: ${fmt(row.minRMD)}">RMD</span>` : ''}</td>
+          <td>${fmt(row.startingBalance)}</td>
+          <td class="col-optimized">${fmt(row.withdrawal)}</td>
+          <td>${fmt(row.taxes)}</td>
+          <td>${row.withdrawal > 0 ? fmtPct(row.effectiveRate) : '—'}</td>
+          <td>${fmt(row.endingBalance)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Responsive Cards View
+    const cardsContainer = document.getElementById('schedule-cards-container');
+    if (cardsContainer) {
+      cardsContainer.innerHTML = activePlan.schedule.map(row => `
+        <div class="mobile-year-card${row.year === 10 ? ' year-10-card' : ''}" data-year="${row.year}">
+          <div class="myc-header">
+            <div class="myc-title">
+              <span class="myc-badge">Year ${row.year}</span>
+              <span class="myc-age">Age ${row.age}</span>
+            </div>
+            ${row.year === 10 ? '<span class="myc-tag-bomb">Final year</span>' : (row.minRMD > 0 ? `<span class="myc-tag-rmd">Min RMD ${fmt(row.minRMD)}</span>` : '')}
+          </div>
+          <div class="myc-grid">
+            <div class="myc-stat">
+              <span class="myc-stat-label">Starting balance</span>
+              <span class="myc-stat-value">${fmt(row.startingBalance)}</span>
+            </div>
+            <div class="myc-stat">
+              <span class="myc-stat-label">Withdrawal</span>
+              <span class="myc-stat-value text-emerald">${fmt(row.withdrawal)}</span>
+            </div>
+            <div class="myc-stat">
+              <span class="myc-stat-label">Est. tax</span>
+              <span class="myc-stat-value">${fmt(row.taxes)}</span>
+            </div>
+            <div class="myc-stat">
+              <span class="myc-stat-label">Effective rate</span>
+              <span class="myc-stat-value">${row.withdrawal > 0 ? fmtPct(row.effectiveRate) : '—'}</span>
+            </div>
+            <div class="myc-stat">
+              <span class="myc-stat-label">Top bracket</span>
+              <span class="myc-stat-value">${row.topBracket}% fed</span>
+            </div>
+            <div class="myc-stat">
+              <span class="myc-stat-label">Ending balance</span>
+              <span class="myc-stat-value">${fmt(row.endingBalance)}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Concise 3-bullet Decade Takeaway (replaces duplicate math panel & second verdict)
+    renderInheritedTakeaway(res, activePlan);
   }
 
-  function buildSummaryMarkup(d) {
-    const story = buildSummaryStory(d);
+  function renderInheritedTakeaway(res, activePlan) {
+    const el = document.getElementById('decade-takeaway');
+    if (!el) return;
+    const p = res.params;
+    const first3 = activePlan.schedule.slice(0, 3);
+    const earlyAvg = first3.reduce((s, r) => s + r.withdrawal, 0) / 3;
+    const mid = activePlan.schedule.slice(3, 9);
+    const midAvg = mid.reduce((s, r) => s + r.withdrawal, 0) / 6;
+    const y10 = activePlan.schedule[9];
+    const s1y10 = res.scenario1.schedule[9];
+    const statePct = fmtPct(res.stateRate * 100, res.stateRate === 0 ? 0 : 1);
 
-    const glanceChips = [
-      { label: 'Starting balance', value: fmt(d.startingBalance), cls: '' },
-      { label: 'Balance at Year 10', value: fmt(d.y10Before), cls: '' },
-      { label: 'Avg withdrawal (plan)', value: fmt(d.bestAvg) + '/yr', cls: '' },
-      {
-        label: 'Peak tax year (plan)',
-        value: 'Y' + (d.peakIdx + 1) + ' · ' + fmt(d._peakTax),
-        cls: ''
-      },
-      { label: 'Top bracket, smoothed', value: '≤ ' + d.maxSmoothedBracket + '%', cls: 'is-good' },
-      {
-        label: 'Year 10 bracket, waiting',
-        value: d.bombBracket + '% fed + ' + d.stateRatePct.toFixed(1) + '% state',
-        cls: 'is-danger'
-      }
-    ];
-
-    const verdictTitle = d.taxSavings > 0
-      ? (d.bestIsEqual
-        ? 'The equal plan edges out bracket smoothing'
-        : `${d.bestPlanLabel} is your lowest-cost path`)
-      : 'Both timing paths cost about the same here';
-
-    const verdictSub = d.taxSavings > 0
-      ? `Spreading the liquidation across the decade keeps income at or below the ` +
-        `<strong>${d.maxSmoothedBracket}%</strong> federal bracket instead of stacking ` +
-        `${fmt(d.bombTaxable)} into one Year 10 withdrawal in the <strong>${d.bombBracket}%</strong> bracket.`
-      : `Waiting and smoothing produce a similar 10-year tax at these inputs. The pacing and remaining-balance differences below still matter for cash-flow planning.`;
-
-    return `
-      <div class="cs-verdict${d.taxSavings > 0 ? '' : ' cs-verdict--neutral'}">
-        <div class="cs-verdict-text">
-          <span class="cs-verdict-eyebrow">Verdict</span>
-          <h4 class="cs-verdict-title">${verdictTitle}</h4>
-          <p class="cs-verdict-sub">${verdictSub}</p>
-        </div>
-        <div class="cs-verdict-aside">
-          <span class="cs-verdict-amount-label">Estimated tax savings</span>
-          <span class="cs-verdict-amount">${fmt(d.taxSavings)}</span>
-          <span class="cs-verdict-amount-note">vs. ${fmt(d.totalTaxWait)} paid if you wait</span>
-        </div>
-      </div>
-
-      <div class="cs-grid-two">
-        <div class="cs-card">
-          <span class="cs-subhead">The shortest version of the math</span>
-          <div class="cs-equation">
-            <div class="cs-term is-loss">
-              <span class="cs-term-label">Tax if you wait for Year 10</span>
-              <span class="cs-term-value">${fmt(d.totalTaxWait)}</span>
-            </div>
-            <span class="cs-op" aria-hidden="true">−</span>
-            <div class="cs-term">
-              <span class="cs-term-label">Tax with the smoothed plan</span>
-              <span class="cs-term-value">${fmt(d.totalTaxPlan)}</span>
-            </div>
-            <span class="cs-op" aria-hidden="true">=</span>
-            <div class="cs-term is-result">
-              <span class="cs-term-label">You keep</span>
-              <span class="cs-term-value">${fmt(d.taxSavings)}</span>
-            </div>
-          </div>
-          <ul class="cs-mini-list">
-            <li>
-              <span>Your <strong>${fmt(d.startingBalance)}</strong> balance compounds at ` +
-              `${d.growthRate.toFixed(1)}% into <strong>${fmt(d.y10Before)}</strong> by Year 10 ` +
-              `(+${d.growthPct.toFixed(0)}%).</span>
-            </li>
-            <li>
-              <span>All <strong>${fmt(d.totalDistributed)}</strong> must be withdrawn inside the 10-year ` +
-              `window — every timing path pays out the same dollars.</span>
-            </li>
-            <li>
-              <span>The smoothed plan takes about <strong>${fmt(d.bestAvg)}</strong> a year at a ` +
-              `<strong>${d.smoothRate.toFixed(1)}%</strong> blended rate, versus ` +
-              `<strong>${d.waitRate.toFixed(1)}%</strong> if you wait.</span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="cs-card">
-          <span class="cs-subhead">At a glance</span>
-          <div class="cs-glance-grid">
-            ${glanceChips.map(c => `
-              <div class="cs-glance-chip ${c.cls}">
-                <span class="cs-glance-label">${c.label}</span>
-                <span class="cs-glance-value">${c.value}</span>
-              </div>`).join('')}
-          </div>
-        </div>
-      </div>
-
-      <div class="cs-card">
-        <span class="cs-subhead">What the next 10 years look like</span>
-        <ol class="cs-timeline">
-          ${story.map(s => `
-            <li class="${s.isFinal ? 'cs-final' : ''}">
-              <span class="cs-year-chip">${s.chip}</span>
-              <p>${s.html}</p>
-            </li>`).join('')}
-        </ol>
-      </div>
-
+    el.innerHTML = `
+      <ol class="cs-timeline">
+        <li>
+          <span class="cs-year-chip">Years 1–3</span>
+          <p>Withdraw roughly <strong>${fmt(earlyAvg)}/yr</strong> on top of your <strong>${fmt(res.year1TaxableBase)}</strong> taxable income base${p.incomeType === 'gross' ? ` (after the ${fmt(res.stdDeduction)} standard deduction)` : ''}, keeping federal taxable income at or below the <strong>${Math.max(...first3.map(r => r.topBracket))}%</strong> bracket.</p>
+        </li>
+        <li>
+          <span class="cs-year-chip">Years 4–9</span>
+          <p>Average payout is about <strong>${fmt(midAvg)}/yr</strong>.${p.diedAfterRBD ? ' Each withdrawal meets or exceeds your annual IRS Pub 590-B Table I minimum RMD.' : ' No annual RMD is legally required before Year 10 because the original owner died before age 73.'}</p>
+        </li>
+        <li class="cs-final">
+          <span class="cs-year-chip">Year 10</span>
+          <p>Final clearance of <strong>${fmt(y10.withdrawal)}</strong> triggers <strong>${fmt(y10.taxes)}</strong> in tax (vs. <strong>${fmt(s1y10.taxes)}</strong> in the <strong>${s1y10.topBracket}%</strong> federal + ${statePct} state bracket if you waited). Over 10 years, the account earns <strong>${fmt(activePlan.totalGrowth)}</strong> in total growth and pays out <strong>${fmt(activePlan.netAfterTax)}</strong> after tax.</p>
+        </li>
+      </ol>
       <p class="cs-notes">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
-        <span><strong>Not advice — a model.</strong> Estimates use 2026 federal brackets for ${d.statusLabel}, ` +
-        `a flat ${d.stateRatePct.toFixed(1)}% state tier, and IRS single-life minimums where required. Try a different ` +
-        `base income or state tier to stress-test the plan, then bring the printed schedule to your CPA or CFP.</span>
+        <span><strong>Model assumptions:</strong> 2026 IRS ordinary-income brackets (${FILING_STATUS_LABELS[p.filingStatus]}), flat ${statePct} state tax, and exact IRS Table I single-life RMD divisors where required. Educational estimate only — confirm distributions with a CPA or CFP.</span>
       </p>
     `;
   }
 
-  // Print-only rendition of the summary (reuses the shared story text).
-  function buildPrintSummary(d) {
-    const story = buildSummaryStory(d);
+  // -----------------------------------------------------------------
+  // RENDER 2: ROTH VS. TRADITIONAL IRA GROWTH (2026 LIMITS)
+  // -----------------------------------------------------------------
+  function renderRvtChartSvg(schedule) {
+    const width = 640;
+    const height = 240;
+    const padLeft = 52;
+    const padRight = 18;
+    const padTop = 24;
+    const padBottom = 32;
+    const chartW = width - padLeft - padRight;
+    const chartH = height - padTop - padBottom;
+
+    const maxVal = Math.max(
+      ...schedule.map(d => Math.max(d.rothAfterTax, d.tradAfterTaxWithSideFund)),
+      10000
+    );
+
+    const xOf = (i) => padLeft + (schedule.length === 1 ? chartW / 2 : (i / (schedule.length - 1)) * chartW);
+    const yOf = (val) => height - padBottom - (val / maxVal) * chartH;
+
+    const rothPts = schedule.map((d, i) => `${xOf(i).toFixed(1)},${yOf(d.rothAfterTax).toFixed(1)}`).join(' ');
+    const tradPts = schedule.map((d, i) => `${xOf(i).toFixed(1)},${yOf(d.tradAfterTaxWithSideFund).toFixed(1)}`).join(' ');
+
+    const step = Math.max(1, Math.ceil(schedule.length / 6));
+    const xLabels = schedule
+      .filter((_, i) => i === 0 || i === schedule.length - 1 || i % step === 0)
+      .map(d => {
+        const i = d.year - 1;
+        return `<text x="${xOf(i).toFixed(1)}" y="${height - padBottom + 18}" font-size="11" font-weight="600" text-anchor="middle" class="chart-axis-label">Age ${d.age}</text>`;
+      }).join('');
+
     return `
-      <ul class="pr-timeline">
-        ${story.map(s => `
-          <li${s.isFinal ? ' class="is-final"' : ''}>
-            <span class="pr-vchip">${s.chip}</span>
-            <p>${s.html}</p>
-          </li>`).join('')}
-      </ul>
+      <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Roth vs Traditional IRA After-Tax Growth Chart">
+        <line class="chart-gridline" x1="${padLeft}" y1="${yOf(maxVal)}" x2="${width - padRight}" y2="${yOf(maxVal)}" stroke-dasharray="3 3" stroke-width="1"/>
+        <text class="chart-value-label" x="${padLeft - 6}" y="${yOf(maxVal) + 4}" font-size="11" text-anchor="end">${fmtCompact(maxVal)}</text>
+        <line class="chart-gridline" x1="${padLeft}" y1="${yOf(maxVal * 0.5)}" x2="${width - padRight}" y2="${yOf(maxVal * 0.5)}" stroke-dasharray="3 3" stroke-width="1"/>
+        <text class="chart-value-label" x="${padLeft - 6}" y="${yOf(maxVal * 0.5) + 4}" font-size="11" text-anchor="end">${fmtCompact(maxVal * 0.5)}</text>
+        <line class="chart-axis-line" x1="${padLeft}" y1="${height - padBottom}" x2="${width - padRight}" y2="${height - padBottom}" stroke-width="1.5"/>
+        <polyline fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${rothPts}"/>
+        <polyline fill="none" stroke="var(--warning)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round" stroke-linecap="round" points="${tradPts}"/>
+        ${xLabels}
+      </svg>
     `;
   }
 
-  function renderDetailedSummary(results, params) {
-    const container = document.getElementById('summary-container');
-    if (!container) return;
-    const d = computeSummaryData(results, params);
-    if (!d) return;
-    // Peak smoothed-plan tax, resolved once for the "at a glance" grid.
-    d._peakTax = results.scenario3.schedule[d.peakIdx].taxes;
-    container.innerHTML = buildSummaryMarkup(d);
+  function renderRothVsTrad() {
+    if (!document.getElementById('rvt-balance')) return;
+    const p = readRvtParams();
+    const limit = getIraLimit2026(p.currentAge);
+    const maxBtn = document.getElementById('btn-rvt-use-max');
+    if (maxBtn) {
+      maxBtn.textContent = `Use 2026 max (${fmt(limit)}${p.currentAge >= 50 ? ' w/ catch-up' : ''})`;
+      maxBtn.dataset.maxLimit = String(limit);
+    }
+
+    const res = runRothVsTradSimulation(p);
+    lastRvtResult = res;
+
+    // Limit warning
+    const limitWarn = document.getElementById('rvt-limit-warning');
+    if (limitWarn) {
+      limitWarn.hidden = !res.params.exceedsLimit;
+      if (res.params.exceedsLimit) {
+        limitWarn.textContent = `Note: For 2026, the IRS IRA contribution limit at age ${res.params.currentAge} is ${fmt(res.params.limit2026)} (${fmt(IRA_LIMITS_2026.base)} base${res.params.currentAge >= 50 ? ` + ${fmt(IRA_LIMITS_2026.catchUp50)} age 50+ catch-up` : ''}).`;
+      }
+    }
+
+    // Winner hero
+    const badgeText = res.winner === 'roth'
+      ? 'Roth IRA wins'
+      : res.winner === 'traditional'
+        ? 'Traditional IRA wins'
+        : 'Essentially a tie';
+    setText('rvt-winner-badge', badgeText);
+    setText('rvt-advantage', res.winner === 'tie' ? '$0' : fmt(res.advantageAbs));
+    let winnerDesc = 'With identical tax rates now and in retirement, both accounts produce nearly the same after-tax spending power.';
+    if (res.winner === 'roth') {
+      winnerDesc = res.retCombinedPct > res.nowCombinedPct
+        ? `Because your expected retirement rate (${fmtPct(res.retCombinedPct)}) exceeds your current rate (${fmtPct(res.nowCombinedPct)}), tax-free Roth withdrawals leave you ahead after tax.`
+        : `Even with a lower retirement rate (${fmtPct(res.retCombinedPct)} vs. ${fmtPct(res.nowCombinedPct)} today), tax-free Roth compounding outpaces the Traditional IRA + taxable side fund (which faces 15% capital gains tax on earnings).`;
+    } else if (res.winner === 'traditional') {
+      winnerDesc = res.nowCombinedPct > res.retCombinedPct
+        ? `Because your current combined rate (${fmtPct(res.nowCombinedPct)}) is higher than in retirement (${fmtPct(res.retCombinedPct)}), the upfront Traditional deduction + reinvested tax savings comes out ahead.`
+        : `Your upfront Traditional IRA tax savings and reinvested side fund come out ahead after tax in this projection.`;
+    }
+    setText('rvt-winner-desc', winnerDesc);
+
+    setText('rvt-roth-final', fmt(res.rothFinal));
+    setText('rvt-trad-final', fmt(res.tradFinal));
+    setText('rvt-trad-account-only', fmt(res.tradAccountOnlyFinal));
+    setText('rvt-trad-side-fund', fmt(res.tradSideFundFinal));
+    setText('rvt-years-label', `At age ${res.params.retirementAge} (${res.years} yrs)`);
+
+    const chartEl = document.getElementById('rvt-chart-container');
+    if (chartEl) chartEl.innerHTML = renderRvtChartSvg(res.schedule);
+
+    const tbody = document.getElementById('rvt-schedule-tbody');
+    if (tbody) {
+      // Show milestones cleanly if > 15 years, else every year
+      const rows = res.schedule.length > 15
+        ? res.schedule.filter((r, i) => i === 0 || i === res.schedule.length - 1 || r.age % 5 === 0)
+        : res.schedule;
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>Age ${r.age}</strong> <span class="sub-age">(Yr ${r.year})</span></td>
+          <td>${fmt(r.contribution)}</td>
+          <td>${fmt(r.grossBalance)}</td>
+          <td class="col-optimized">${fmt(r.rothAfterTax)}</td>
+          <td>${fmt(r.tradAfterTaxWithSideFund)}</td>
+        </tr>
+      `).join('');
+    }
   }
 
   // -----------------------------------------------------------------
-  // PRINT REPORT — generated from the latest calculation and printed
-  // instead of the marketing page (only `.print-report` shows in print).
+  // RENDER 3: RMD CALCULATOR (AGE 73+, IRS PUB 590-B TABLE III)
+  // -----------------------------------------------------------------
+  function renderRmdChartSvg(schedule) {
+    const width = 640;
+    const height = 230;
+    const padLeft = 52;
+    const padRight = 18;
+    const padTop = 26;
+    const padBottom = 32;
+    const chartW = width - padLeft - padRight;
+    const chartH = height - padTop - padBottom;
+    const groupW = chartW / schedule.length;
+    const barW = groupW * 0.62;
+    const maxVal = Math.max(...schedule.map(d => d.rmd), 1000);
+
+    const bars = schedule.map((d, i) => {
+      const x = padLeft + i * groupW + (groupW - barW) / 2;
+      const h = Math.max(3, (d.rmd / maxVal) * chartH);
+      const y = height - padBottom - h;
+      return `
+        <g>
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--accent)">
+            <title>Age ${d.age}: RMD ${fmt(d.rmd)} (divisor ${d.divisor}, tax ${fmt(d.tax)})</title>
+          </rect>
+          <text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(13, y - 5).toFixed(1)}" font-size="9.5" text-anchor="middle" class="chart-axis-label">${fmtCompact(d.rmd)}</text>
+          <text x="${(x + barW / 2).toFixed(1)}" y="${height - padBottom + 18}" font-size="11" font-weight="600" text-anchor="middle" class="chart-axis-label">${d.age}</text>
+        </g>
+      `;
+    }).join('');
+
+    return `
+      <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="10-Year Required Minimum Distribution Chart">
+        <line class="chart-gridline" x1="${padLeft}" y1="${padTop}" x2="${width - padRight}" y2="${padTop}" stroke-dasharray="3 3" stroke-width="1"/>
+        <text class="chart-value-label" x="${padLeft - 6}" y="${padTop + 4}" font-size="11" text-anchor="end">${fmtCompact(maxVal)}</text>
+        <line class="chart-axis-line" x1="${padLeft}" y1="${height - padBottom}" x2="${width - padRight}" y2="${height - padBottom}" stroke-width="1.5"/>
+        ${bars}
+      </svg>
+    `;
+  }
+
+  function renderRmd() {
+    if (!document.getElementById('rmd-balance')) return;
+    const p = readRmdParams();
+    const res = runRmdSimulation(p);
+    lastRmdResult = res;
+
+    setText('rmd-year1-amount', fmt(res.year1.rmd));
+    setText('rmd-year1-divisor', `${res.year1.divisor.toFixed(1)} (${fmtPct(res.year1.pctOfBalance, 2)})`);
+    setText('rmd-year1-tax', fmt(res.year1.tax));
+    setText('rmd-year1-net', fmt(res.year1.net));
+    setText('rmd-total-10yr', fmt(res.totalRmd));
+    setText('rmd-year1-sub', `Prior Dec 31 balance ${fmt(res.params.priorBalance)} ÷ IRS Table III factor ${res.year1.divisor.toFixed(1)} for age ${res.year1.age}`);
+
+    const chartEl = document.getElementById('rmd-chart-container');
+    if (chartEl) chartEl.innerHTML = renderRmdChartSvg(res.schedule);
+
+    const tbody = document.getElementById('rmd-schedule-tbody');
+    if (tbody) {
+      tbody.innerHTML = res.schedule.map(row => `
+        <tr>
+          <td><strong>Age ${row.age}</strong> <span class="sub-age">(Yr ${row.year})</span></td>
+          <td>${fmt(row.startingBalance)}</td>
+          <td>${row.divisor.toFixed(1)}</td>
+          <td class="col-optimized">${fmt(row.rmd)}</td>
+          <td>${fmt(row.tax)}</td>
+          <td>${fmt(row.endingBalance)}</td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  // -----------------------------------------------------------------
+  // PRINT REPORT (Inherited IRA CPA Summary — built lazily on print)
   // -----------------------------------------------------------------
   function ensurePrintHost() {
-    if (printReportHost && document.body.contains(printReportHost)) {
-      return printReportHost;
-    }
+    if (printReportHost && document.body.contains(printReportHost)) return printReportHost;
     printReportHost = document.createElement('section');
     printReportHost.id = 'print-report';
     printReportHost.className = 'print-report';
@@ -833,75 +927,55 @@
   }
 
   function buildPrintReport() {
-    if (!lastParams || !lastResults) return;
+    if (!lastInheritedResult) renderInherited();
+    const res = lastInheritedResult;
+    if (!res) return;
 
-    const p = lastParams;
-    const r = lastResults;
+    const p = res.params;
+    const s1 = res.scenario1;
+    const s2 = res.scenario2;
+    const s3 = res.scenario3;
+    const best = res.bestScenario;
     const host = ensurePrintHost();
+    const generated = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    const stateLabel = STATE_TAX_LABELS[p.stateRateKey] || `${fmtPct(res.stateRate * 100, 1)}`;
+    const statusLabel = FILING_STATUS_LABELS[p.filingStatus] || 'Married filing jointly';
 
-    const statusLabel = {
-      single: 'Single',
-      married: 'Married filing jointly',
-      hoh: 'Head of household'
-    }[p.filingStatus] || 'Single';
-    const stateRate = (STATE_TAX_RATES[p.stateRateKey] || 0) * 100;
-    const generated = new Date().toLocaleDateString('en-US', {
-      year: 'numeric', month: 'long', day: 'numeric'
-    });
-
-    const s1 = r.scenario1;
-    const s2 = r.scenario2;
-    const s3 = r.scenario3;
-    const y10S1 = s1.schedule[9].taxes;
-    const y10S3 = s3.schedule[9].taxes;
-    const y10Drop = y10S1 > 0 ? Math.max(0, Math.round((1 - y10S3 / y10S1) * 100)) : 0;
-    const recommended = s2.totalTax <= s3.totalTax ? 'Equal annual plan' : 'Bracket smoothing';
-    const s3Rate = s3.totalWithdrawn > 0 ? ((s3.totalTax / s3.totalWithdrawn) * 100).toFixed(1) : '0.0';
-    const s1Rate = s1.totalWithdrawn > 0 ? ((s1.totalTax / s1.totalWithdrawn) * 100).toFixed(1) : '0.0';
-
-    const taxableTotal = s3.schedule.reduce((sum, row) => sum + row.taxableIncome, 0);
-    const printSummary = buildPrintSummary(computeSummaryData(r, p));
-
-    const scheduleRows = s3.schedule.map((row, i) => `
-          <tr>
-            <td>Year ${i + 1} (age ${row.age})</td>
-            <td>${fmt(row.beginningBalance)}</td>
-            <td class="col-good">${fmt(row.withdrawal)}</td>
-            <td>${fmt(row.taxableIncome)}</td>
-            <td>${fmt(row.taxes)}</td>
-            <td>${row.withdrawal > 0 ? ((row.taxes / row.withdrawal) * 100).toFixed(1) + '%' : '—'}</td>
-            <td>${fmt(row.endingBalance)}</td>
-          </tr>`).join('');
+    const rowsHtml = best.schedule.map(row => `
+      <tr>
+        <td>Year ${row.year} (age ${row.age})</td>
+        <td>${fmt(row.startingBalance)}</td>
+        <td class="col-good">${fmt(row.withdrawal)}</td>
+        <td>${fmt(row.taxes)}</td>
+        <td>${row.withdrawal > 0 ? fmtPct(row.effectiveRate) : '—'}</td>
+        <td>${fmt(row.endingBalance)}</td>
+      </tr>
+    `).join('');
 
     host.innerHTML = `
       <header class="pr-header">
         <div>
           <h1 class="pr-title">Inherited IRA 10-Year Distribution Analysis</h1>
-          <p class="pr-meta">Prepared with IRACALCULATOR (iracalculator.online) · Generated ${generated} · Figures are estimates, not tax advice</p>
+          <p class="pr-meta">Prepared with IRACALCULATOR (iracalculator.online) · Generated ${generated} · Educational estimate, not tax advice</p>
         </div>
       </header>
 
       <section class="pr-callout">
         <div class="pr-callout-main">
-          <div class="pr-label">Estimated lifetime tax savings — smoothing vs. a single Year 10 liquidation</div>
-          <div class="pr-savings">${fmt(r.taxSavings)}</div>
-          <p class="pr-sub">Versus ${fmt(s1.totalTax)} of total tax if the balance is left to grow and liquidated entirely in Year 10.</p>
+          <div class="pr-label">Estimated 10-year tax savings (${res.bestLabel} vs. waiting)</div>
+          <div class="pr-savings">${fmt(res.taxSavings)}</div>
+          <p class="pr-sub">Recommended Year 1 withdrawal: <strong>${fmt(best.year1Withdrawal)}</strong> (est. tax ${fmt(best.year1Tax)}). Net after-tax total: <strong>${fmt(best.netAfterTax)}</strong>.</p>
         </div>
         <div class="pr-kpi-row">
           <div class="pr-kpi">
             <span class="pr-label">Effective rate</span>
-            <strong>${s3Rate}% vs ${s1Rate}%</strong>
-            Smoothing vs. waiting
+            <strong>${fmtPct(best.effectiveRate)} vs ${fmtPct(s1.effectiveRate)}</strong>
+            ${res.bestLabel} vs. waiting
           </div>
           <div class="pr-kpi">
             <span class="pr-label">Year 10 tax</span>
-            <strong>${fmt(y10S3)} vs ${fmt(y10S1)}</strong>
-            ${y10Drop > 0 ? y10Drop + '% lower' : 'no change'}
-          </div>
-          <div class="pr-kpi">
-            <span class="pr-label">Lowest-tax plan</span>
-            <strong>${recommended}</strong>
-            Lowest 10-year total tax
+            <strong>${fmt(best.year10Tax)} vs ${fmt(s1.year10Tax)}</strong>
+            Avoids lump-sum spike
           </div>
         </div>
       </section>
@@ -909,438 +983,262 @@
       <h2 class="pr-section-title">Assumptions</h2>
       <div class="pr-assumptions">
         <div class="pr-cell"><span class="pr-label">Starting balance</span><strong>${fmt(p.balance)}</strong></div>
-        <div class="pr-cell"><span class="pr-label">Expected annual return</span><strong>${p.annualGrowthRate.toFixed(1)}%</strong></div>
-        <div class="pr-cell"><span class="pr-label">Base taxable income</span><strong>${fmt(p.baseIncome)}</strong></div>
+        <div class="pr-cell"><span class="pr-label">Annual income (${p.incomeType})</span><strong>${fmt(p.baseIncome)}</strong></div>
         <div class="pr-cell"><span class="pr-label">Filing status</span><strong>${statusLabel}</strong></div>
-        <div class="pr-cell"><span class="pr-label">State tax tier</span><strong>${stateRate.toFixed(1)}%</strong></div>
-        <div class="pr-cell"><span class="pr-label">RMD window</span><strong>${p.diedAfterRBD ? 'Required, years 1–9' : 'Not required'}</strong></div>
-        <div class="pr-cell"><span class="pr-label">Beneficiary age in Year 1</span><strong>${p.beneficiaryAge}</strong></div>
-        <div class="pr-cell"><span class="pr-label">Income growth</span><strong>${p.incomeGrowthRate.toFixed(1)}% per year</strong></div>
-        <div class="pr-cell"><span class="pr-label">Owner died</span><strong>${p.diedAfterRBD ? 'Age 73 or later' : 'Before age 73'}</strong></div>
+        <div class="pr-cell"><span class="pr-label">2026 Std. deduction applied</span><strong>${fmt(res.stdDeduction)}</strong></div>
+        <div class="pr-cell"><span class="pr-label">State tax</span><strong>${stateLabel} (${fmtPct(res.stateRate * 100, 1)})</strong></div>
+        <div class="pr-cell"><span class="pr-label">Expected annual return</span><strong>${fmtPct(p.annualGrowthRate)}</strong></div>
+        <div class="pr-cell"><span class="pr-label">Owner died</span><strong>${p.diedAfterRBD ? 'Age 73 or older (RMDs req.)' : 'Before age 73'}</strong></div>
+        <div class="pr-cell"><span class="pr-label">Beneficiary age (Yr 1)</span><strong>${p.beneficiaryAge}</strong></div>
+        <div class="pr-cell"><span class="pr-label">Income growth</span><strong>${fmtPct(p.incomeGrowthRate)}/yr</strong></div>
       </div>
-
-      <h2 class="pr-section-title">How this is calculated</h2>
-      <p class="pr-method">Every year the model recalculates federal tax on <strong>base income + that year's withdrawal</strong> using 2026 ordinary-income brackets for ${statusLabel}, then adds the flat ${stateRate.toFixed(1)}% state rate. The savings figure compares the full 10-year tax of two paths with identical investments and identical dollars distributed by Year 10 — only the timing differs.</p>
 
       <h2 class="pr-section-title">Strategy comparison — 10-year totals</h2>
       <table class="pr-table">
         <thead>
           <tr>
-            <th scope="col">Strategy</th>
-            <th scope="col">Total 10-yr tax</th>
-            <th scope="col">Year 10 tax</th>
-            <th scope="col">Savings vs. Year 10</th>
+            <th>Strategy</th>
+            <th>Total 10-yr tax</th>
+            <th>Net after-tax payout</th>
+            <th>Year 10 tax</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>Wait for Year 10 (minimums, then full liquidation)</td>
+            <td>Wait for Year 10 (minimums only)</td>
             <td class="col-warn">${fmt(s1.totalTax)}</td>
-            <td class="col-warn">${fmt(y10S1)}</td>
-            <td>—</td>
+            <td>${fmt(s1.netAfterTax)}</td>
+            <td class="col-warn">${fmt(s1.year10Tax)}</td>
           </tr>
           <tr>
-            <td>Equal annual plan${recommended === 'Equal annual plan' ? ' <span class="pr-badge">Lowest tax</span>' : ''}</td>
+            <td>Equal annual plan${res.bestKey === 2 ? ' <span class="pr-badge">Lowest tax</span>' : ''}</td>
             <td>${fmt(s2.totalTax)}</td>
-            <td>${fmt(s2.schedule[9].taxes)}</td>
-            <td class="col-good">${fmt(Math.max(0, s1.totalTax - s2.totalTax))}</td>
+            <td>${fmt(s2.netAfterTax)}</td>
+            <td>${fmt(s2.year10Tax)}</td>
           </tr>
           <tr>
-            <td>Bracket smoothing${recommended === 'Bracket smoothing' ? ' <span class="pr-badge">Lowest tax</span>' : ''}</td>
+            <td>Bracket smoothing${res.bestKey === 3 ? ' <span class="pr-badge">Lowest tax</span>' : ''}</td>
             <td>${fmt(s3.totalTax)}</td>
-            <td>${fmt(y10S3)}</td>
-            <td class="col-good">${fmt(Math.max(0, s1.totalTax - s3.totalTax))}</td>
+            <td>${fmt(s3.netAfterTax)}</td>
+            <td>${fmt(s3.year10Tax)}</td>
           </tr>
         </tbody>
       </table>
 
-      <h2 class="pr-section-title">Detailed summary — the story of the decade</h2>
-      ${printSummary}
-
-      <h2 class="pr-section-title">Bracket-smoothing schedule, year by year</h2>
+      <h2 class="pr-section-title">${res.bestLabel} — year-by-year schedule</h2>
       <table class="pr-table">
         <thead>
           <tr>
-            <th scope="col">Year</th>
-            <th scope="col">Starting balance</th>
-            <th scope="col">Withdrawal</th>
-            <th scope="col">Taxable income</th>
-            <th scope="col">Estimated tax</th>
-            <th scope="col">Effective rate</th>
-            <th scope="col">Ending balance</th>
+            <th>Year</th>
+            <th>Starting balance</th>
+            <th>Withdrawal</th>
+            <th>Estimated tax</th>
+            <th>Effective rate</th>
+            <th>Ending balance</th>
           </tr>
         </thead>
-        <tbody>${scheduleRows}
-        </tbody>
+        <tbody>${rowsHtml}</tbody>
         <tfoot>
           <tr>
             <td>Totals</td>
             <td></td>
-            <td>${fmt(s3.totalWithdrawn)}</td>
-            <td>${fmt(taxableTotal)}</td>
-            <td>${fmt(s3.totalTax)}</td>
-            <td>${s3Rate}%</td>
-            <td></td>
+            <td>${fmt(best.totalWithdrawn)}</td>
+            <td>${fmt(best.totalTax)}</td>
+            <td>${fmtPct(best.effectiveRate)}</td>
+            <td>$0</td>
           </tr>
         </tfoot>
       </table>
 
-      <h2 class="pr-section-title">Annual withdrawals — the two paths visually</h2>
-      <div class="pr-chart">${renderSvgChart(r, 'Print')}</div>
-      <p class="pr-caption">Red bars: waiting until Year 10 and draining the account at once. Green bars: the bracket-smoothing plan detailed above. Only the green path is automatic — plan each year's withdrawal deliberately.</p>
-
-      <div class="pr-next-steps">
-        <div class="pr-label">Before you act</div>
-        <ul>
-          <li>Bring the schedule and totals to your CPA or CFP before executing distributions.</li>
-          <li>Re-run the calculator with different base income and state tiers — the cheapest plan can change with either.</li>
-          <li>Recalculate each year: balances, income, and bracket thresholds all move.</li>
-        </ul>
-      </div>
+      <h2 class="pr-section-title">Annual withdrawals — visual comparison</h2>
+      <div class="pr-chart">${renderInheritedChartSvg(s1.schedule, best.schedule, res.bestLabel, 'Print')}</div>
+      <p class="pr-caption">Red bars: waiting until Year 10. Green bars: ${res.bestLabel}. Note: waiting compounds longer inside the tax-deferred account, so gross payout totals differ when expected return is above 0%.</p>
 
       <footer class="pr-footer">
-        <p><strong>Method notes.</strong> Federal tax uses 2026 ordinary-income brackets (${statusLabel}). Where RMDs apply, annual minimums follow the IRS single-life expectancy table (Pub 590-B), approximated by age band. The inherited balance compounds at ${p.annualGrowthRate.toFixed(1)}% and baseline income grows ${p.incomeGrowthRate.toFixed(1)}% per year. All distributions are treated as fully taxable ordinary income; deductions, credits, net investment income tax, and penalty rules are outside the model.</p>
-        <p>For educational purposes only — not legal, tax, or investment advice. Always consult a licensed CPA or CFP before executing retirement distributions. © ${new Date().getFullYear()} IRACALCULATOR (iracalculator.online).</p>
+        <p><strong>Methodology:</strong> Official 2026 IRS ordinary-income brackets (${statusLabel}) and IRS Pub 590-B Table I Single Life Expectancy divisors applied to prior Dec 31 ending balances when RMDs are required. Educational estimate only — review with a licensed CPA or CFP before executing distributions.</p>
+        <p>© ${new Date().getFullYear()} IRACALCULATOR (iracalculator.online)</p>
       </footer>
     `;
   }
 
-  // Update DOM Results
-  function updateUI() {
-    const balance = parseFloat(document.getElementById('input-balance').value) || 250000;
-    const annualGrowthRate = parseFloat(document.getElementById('input-growth').value) || 6.0;
-    const baseIncome = parseFloat(document.getElementById('input-income').value) || 95000;
-    const incomeGrowthRate = parseFloat(document.getElementById('input-income-growth').value) || 2.5;
-    const filingStatus = document.getElementById('input-status').value || 'married';
-    const stateRateKey = document.getElementById('input-state').value || 'MED';
-    const diedAfterRBD = document.getElementById('rbd-after').checked;
-    const beneficiaryAge = parseInt(document.getElementById('input-age').value, 10) || 45;
-
-    const results = runSimulation({
-      balance,
-      annualGrowthRate,
-      baseIncome,
-      incomeGrowthRate,
-      filingStatus,
-      stateRateKey,
-      diedAfterRBD,
-      beneficiaryAge
-    });
-
-    // Snapshot for the print report (kept in sync on every recompute).
-    lastParams = {
-      balance,
-      annualGrowthRate,
-      baseIncome,
-      incomeGrowthRate,
-      filingStatus,
-      stateRateKey,
-      diedAfterRBD,
-      beneficiaryAge
-    };
-    lastResults = results;
-
-    // Strategy Savings Banner
-    animateSavingsNumber(results.taxSavings);
-
-    // KPI Summary
-    updateKPIs(results);
-
-    // Real-time Mobile Tab & Sticky Bar sync
-    const tabSavingsBadge = document.getElementById('tab-savings-badge');
-    const msbSavingsDisplay = document.getElementById('msb-savings-display');
-    if (tabSavingsBadge) tabSavingsBadge.textContent = '+' + fmt(results.taxSavings);
-    if (msbSavingsDisplay) msbSavingsDisplay.textContent = fmt(results.taxSavings);
-
-    // Scenario Comparison Cards
-    const s1TotalEl = document.getElementById('s1-total-tax');
-    const s1Y10El = document.getElementById('s1-year10-tax');
-    const s2TotalEl = document.getElementById('s2-total-tax');
-    const s2Y10El = document.getElementById('s2-year10-tax');
-    const s3TotalEl = document.getElementById('s3-total-tax');
-    const s3Y10El = document.getElementById('s3-year10-tax');
-
-    if (s1TotalEl) s1TotalEl.textContent = fmt(results.scenario1.totalTax);
-    if (s1Y10El) s1Y10El.textContent = fmt(results.scenario1.schedule[9].taxes);
-    if (s2TotalEl) s2TotalEl.textContent = fmt(results.scenario2.totalTax);
-    if (s2Y10El) s2Y10El.textContent = fmt(results.scenario2.schedule[9].taxes);
-    if (s3TotalEl) s3TotalEl.textContent = fmt(results.scenario3.totalTax);
-    if (s3Y10El) s3Y10El.textContent = fmt(results.scenario3.schedule[9].taxes);
-
-    // The "lowest tax" badge follows the actual cheapest of the two spread-out
-    // plans instead of being hard-coded to bracket smoothing.
-    const recommendedScenario = results.scenario2.totalTax <= results.scenario3.totalTax ? 2 : 3;
-    document.querySelectorAll('.scenario-card[data-scenario]').forEach(card => {
-      const isRecommended = Number(card.getAttribute('data-scenario')) === recommendedScenario;
-      card.classList.toggle('recommended', isRecommended);
-      const badge = card.querySelector('[data-rec-badge]');
-      if (badge) badge.hidden = !isRecommended;
-    });
-    const comparisonNote = document.getElementById('comparison-note');
-    if (comparisonNote) {
-      comparisonNote.textContent = `Badge marks the lowest projected 10-year tax of the three paths at these inputs (${recommendedScenario === 2 ? 'equal annual' : 'bracket smoothing'} plan).`;
-    }
-
-    // Assumption summary + plain-language arithmetic
-    const stateRate = STATE_TAX_RATES[stateRateKey] || 0.055;
-    const statusLabels = {
-      single: 'Single',
-      married: 'Married filing jointly',
-      hoh: 'Head of household'
-    };
-    const setText = (id, value) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = value;
-    };
-
-    setText('sum-balance', fmt(balance));
-    setText('sum-growth', annualGrowthRate.toFixed(1) + '%');
-    setText('sum-income', fmt(baseIncome));
-    setText('sum-status', statusLabels[filingStatus] || 'Single');
-    setText('sum-state', (stateRate * 100).toFixed(1) + '%');
-    setText('sum-rbd', diedAfterRBD ? 'Years 1–9' : 'None');
-    setText('math-state-rate', (stateRate * 100).toFixed(1) + '%');
-    setText('math-bomb-tax', fmt(results.scenario1.totalTax));
-    setText('math-plan-tax', fmt(results.scenario3.totalTax));
-    setText('math-savings', fmt(results.taxSavings));
-    setText('savings-basis', `Versus ${fmt(results.scenario1.totalTax)} of total tax if you wait for Year 10.`);
-
-    // Explain the result in one sentence, using the brackets the numbers actually hit.
-    const bombWithdrawal = results.scenario1.schedule[9].withdrawal;
-    const bombBracket = getTopBracketRate(
-      results.scenario1.schedule[9].taxableIncome,
-      filingStatus
-    );
-    const smoothedTopBracket = results.scenario3.schedule.reduce(
-      (max, row) => Math.max(max, getTopBracketRate(row.taxableIncome, filingStatus)),
-      0
-    );
-    const s1Withdrawn = results.scenario1.totalWithdrawn;
-    const s3Withdrawn = results.scenario3.totalWithdrawn;
-    const s1Rate = s1Withdrawn > 0 ? (results.scenario1.totalTax / s1Withdrawn) * 100 : 0;
-    const s3Rate = s3Withdrawn > 0 ? (results.scenario3.totalTax / s3Withdrawn) * 100 : 0;
-    const insight = document.getElementById('result-insight');
-    if (insight) {
-      insight.innerHTML = results.taxSavings > 0
-        ? `A single Year 10 withdrawal of <strong>${fmt(bombWithdrawal)}</strong> pushes income into the <strong>${bombBracket}%</strong> federal bracket. Smoothing keeps federal taxable income at or below <strong>${smoothedTopBracket}%</strong>, cutting the blended federal + state rate from <strong>${s1Rate.toFixed(1)}%</strong> to <strong>${s3Rate.toFixed(1)}%</strong>.`
-        : 'At these inputs, both paths carry a similar total tax. Use the schedule to compare timing and the remaining balance before deciding.';
-    }
-
-    // SVG Chart
-    const chartContainer = document.getElementById('chart-container');
-    if (chartContainer) {
-      chartContainer.innerHTML = renderSvgChart(results);
-      attachChartInteractiveEvents();
-    }
-
-    // Detailed Schedule Table
-    const tbody = document.getElementById('schedule-tbody');
-    if (tbody) {
-      tbody.innerHTML = '';
-      const s1 = results.scenario1.schedule;
-      const s3 = results.scenario3.schedule;
-
-      for (let i = 0; i < 10; i++) {
-        const tr = document.createElement('tr');
-        tr.setAttribute('data-year', i + 1);
-        const effRate = s3[i].withdrawal > 0
-          ? ((s3[i].taxes / s3[i].withdrawal) * 100).toFixed(1) + '%'
-          : '—';
-        tr.innerHTML = `
-          <td><strong>Year ${i + 1}</strong> <span class="sub-age">(Age ${beneficiaryAge + i})</span></td>
-          <td>${fmt(s3[i].beginningBalance)}</td>
-          <td class="col-highlight col-optimized">${fmt(s3[i].withdrawal)}</td>
-          <td class="col-bomb">${fmt(s1[i].withdrawal)}</td>
-          <td>${fmt(s3[i].taxableIncome)}</td>
-          <td>${fmt(s3[i].taxes)}</td>
-          <td>${effRate}</td>
-          <td>${fmt(s3[i].endingBalance)}</td>
-        `;
-        tbody.appendChild(tr);
-      }
-    }
-
-    // Render Mobile Cards View
-    renderMobileCards(results);
-
-    // Combined detailed summary: minimal math + the plain-language story.
-    renderDetailedSummary(results, lastParams);
-
-    // Keep the print report in sync with the latest numbers.
-    buildPrintReport();
-  }
-
-  // Interactive SVG Chart Tooltips
-  function attachChartInteractiveEvents() {
-    const groups = document.querySelectorAll('.chart-year-group');
-    const tooltipBox = document.getElementById('chart-interactive-tooltip');
-    if (!groups.length || !tooltipBox) return;
-
-    groups.forEach(g => {
-      function showDetails(e) {
-        const yr = g.getAttribute('data-year');
-        const s1 = parseFloat(g.getAttribute('data-s1'));
-        const s3 = parseFloat(g.getAttribute('data-s3'));
-        const s1tax = parseFloat(g.getAttribute('data-s1tax'));
-        const s3tax = parseFloat(g.getAttribute('data-s3tax'));
-        const diff = Math.max(0, s1tax - s3tax);
-
-        tooltipBox.innerHTML = `
-          <div class="cit-content">
-            <div class="cit-header">
-              <strong>Year ${yr} Analysis</strong>
-              <span class="cit-badge">${diff > 0 ? 'Saves ' + fmt(diff) : 'RMD Compliant'}</span>
-            </div>
-            <div class="cit-row">
-              <span class="cit-dot red"></span>
-              <span>Year 10 Bomb:</span>
-              <strong>${fmt(s1)}</strong>
-              <span class="cit-tax">Tax: ${fmt(s1tax)}</span>
-            </div>
-            <div class="cit-row">
-              <span class="cit-dot green"></span>
-              <span>Optimized:</span>
-              <strong>${fmt(s3)}</strong>
-              <span class="cit-tax">Tax: ${fmt(s3tax)}</span>
-            </div>
-          </div>
-        `;
-        tooltipBox.classList.add('visible');
-
-        // Highlight matching table row
-        document.querySelectorAll('#schedule-tbody tr').forEach(r => {
-          r.classList.toggle('row-active', r.getAttribute('data-year') === yr);
-        });
-      }
-
-      g.addEventListener('mouseenter', showDetails);
-      g.addEventListener('click', showDetails);
-      g.addEventListener('mouseleave', () => {
-        document.querySelectorAll('#schedule-tbody tr').forEach(r => r.classList.remove('row-active'));
-      });
+  // -----------------------------------------------------------------
+  // SCHEDULED SINGLE-FRAME UPDATE (deduplicates rapid slider/input events)
+  // -----------------------------------------------------------------
+  function scheduleRender(fn) {
+    if (pendingUpdate) return;
+    pendingUpdate = true;
+    requestAnimationFrame(() => {
+      pendingUpdate = false;
+      fn();
     });
   }
 
-  // Sync Input and Range Sliders
-  function setupSliderSync(inputId, sliderId) {
+  function syncSlider(inputId, sliderId, onChange) {
     const input = document.getElementById(inputId);
     const slider = document.getElementById(sliderId);
     if (!input || !slider) return;
 
     slider.addEventListener('input', () => {
       input.value = slider.value;
-      updateUI();
+      scheduleRender(onChange);
     });
 
     input.addEventListener('input', () => {
-      if (parseFloat(input.value) >= parseFloat(slider.min) && parseFloat(input.value) <= parseFloat(slider.max)) {
-        slider.value = input.value;
+      const n = parseFinite(input.value, NaN);
+      if (Number.isFinite(n)) {
+        slider.value = Math.min(parseFloat(slider.max), Math.max(parseFloat(slider.min), n));
       }
-      updateUI();
+      scheduleRender(onChange);
     });
   }
 
-  // Load Preset
-  function applyPreset(presetData) {
-    if (presetData.balance !== undefined) {
-      document.getElementById('input-balance').value = presetData.balance;
-      const sb = document.getElementById('slider-balance');
-      if (sb) sb.value = Math.min(parseFloat(sb.max), presetData.balance);
-    }
-    if (presetData.growth !== undefined) {
-      document.getElementById('input-growth').value = presetData.growth;
-      const sg = document.getElementById('slider-growth');
-      if (sg) sg.value = presetData.growth;
-    }
-    if (presetData.income !== undefined) {
-      document.getElementById('input-income').value = presetData.income;
-      const si = document.getElementById('slider-income');
-      if (si) si.value = Math.min(parseFloat(si.max), presetData.income);
-    }
-    if (presetData.status !== undefined) document.getElementById('input-status').value = presetData.status;
-    if (presetData.state !== undefined) document.getElementById('input-state').value = presetData.state;
-    if (presetData.age !== undefined) document.getElementById('input-age').value = presetData.age;
-    if (presetData.incomeGrowth !== undefined) document.getElementById('input-income-growth').value = presetData.incomeGrowth;
-
-    if (presetData.rbdStatus) {
-      const isAfter = presetData.rbdStatus === 'after';
-      document.getElementById('rbd-after').checked = isAfter;
-      document.getElementById('rbd-before').checked = !isAfter;
-      document.querySelectorAll('.radio-tile').forEach(tile => {
-        const input = tile.querySelector('input[type="radio"]');
-        if (input) {
-          tile.classList.toggle('active', input.checked);
-        }
-      });
-    }
-
-    updateUI();
+  function applyInheritedPreset(data) {
+    if (data.balance !== undefined) setInputAndSlider('input-balance', 'slider-balance', data.balance);
+    if (data.income !== undefined) setInputAndSlider('input-income', 'slider-income', data.income);
+    if (data.growth !== undefined) setInputAndSlider('input-growth', 'slider-growth', data.growth);
+    if (data.status !== undefined) setRadioGroup('filing_status', data.status);
+    if (data.incomeType !== undefined) setRadioGroup('income_type', data.incomeType);
+    if (data.rbdStatus !== undefined) setRadioGroup('rbd_status', data.rbdStatus);
+    if (data.state !== undefined) setVal('input-state', data.state);
+    if (data.customState !== undefined) setVal('input-custom-state', data.customState);
+    if (data.age !== undefined) setVal('input-age', data.age);
+    if (data.incomeGrowth !== undefined) setVal('input-income-growth', data.incomeGrowth);
+    inspectedScenarioKey = null;
+    syncCustomStateVisibility();
+    renderInherited();
   }
 
-  // Initialize
-  window.addEventListener('DOMContentLoaded', () => {
-    // Bi-directional slider sync
-    setupSliderSync('input-balance', 'slider-balance');
-    setupSliderSync('input-growth', 'slider-growth');
-    setupSliderSync('input-income', 'slider-income');
+  // Mobile/Tablet view switcher (Inherited IRA panel)
+  function applyMobileTab(tabKey, shouldScroll) {
+    activeMobileTab = tabKey;
+    const isNarrow = window.innerWidth <= 1024;
+    const inputCard = document.getElementById('inh-input-card');
+    const resultsCard = document.getElementById('results-panel');
+    const scheduleWrap = document.getElementById('inh-schedule-wrap');
 
-    const formInputs = document.querySelectorAll('#calc-form input, #calc-form select');
-    formInputs.forEach(input => {
-      input.addEventListener('input', updateUI);
-      input.addEventListener('change', updateUI);
+    document.querySelectorAll('.calc-tab-btn').forEach(btn => {
+      const isMatch = btn.getAttribute('data-tab') === tabKey;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
     });
 
-    // Radio tile styling
-    const radioTiles = document.querySelectorAll('.radio-tile');
-    radioTiles.forEach(tile => {
-      tile.addEventListener('click', () => {
-        const input = tile.querySelector('input[type="radio"]');
-        if (input) {
-          input.checked = true;
-          const groupName = input.name;
-          document.querySelectorAll(`input[name="${groupName}"]`).forEach(r => {
-            r.closest('.radio-tile').classList.remove('active');
-          });
-          tile.classList.add('active');
-          updateUI();
+    if (isNarrow && inputCard && resultsCard) {
+      if (tabKey === 'inputs') {
+        inputCard.style.display = 'block';
+        resultsCard.style.display = 'none';
+      } else {
+        inputCard.style.display = 'none';
+        resultsCard.style.display = 'block';
+        if (tabKey === 'schedule' && scheduleWrap) {
+          setTimeout(() => scheduleWrap.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+        }
+      }
+    } else {
+      if (inputCard) inputCard.style.display = '';
+      if (resultsCard) resultsCard.style.display = '';
+    }
+
+    if (shouldScroll) {
+      const calcSection = document.getElementById('calculator');
+      if (calcSection) {
+        const y = calcSection.getBoundingClientRect().top + window.pageYOffset - 68;
+        window.scrollTo({ top: y, behavior: 'smooth' });
+      }
+    }
+  }
+
+  // -----------------------------------------------------------------
+  // INIT
+  // -----------------------------------------------------------------
+  function init() {
+    populateStateSelect();
+    hydrateFromUrl();
+
+    // 1. Suite tab switcher with keyboard ArrowLeft/ArrowRight
+    const suiteBtns = Array.from(document.querySelectorAll('.suite-tab-btn'));
+    suiteBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => switchSuite(btn.dataset.suite));
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const next = e.key === 'ArrowRight'
+            ? suiteBtns[(idx + 1) % suiteBtns.length]
+            : suiteBtns[(idx - 1 + suiteBtns.length) % suiteBtns.length];
+          next.focus();
+          switchSuite(next.dataset.suite);
         }
       });
     });
 
-    // Preset Buttons
-    document.querySelectorAll('.btn-preset').forEach(btn => {
+    // 2. Inherited IRA slider sync (deduplicated)
+    syncSlider('input-balance', 'slider-balance', renderInherited);
+    syncSlider('input-income', 'slider-income', renderInherited);
+    syncSlider('input-growth', 'slider-growth', renderInherited);
+
+    // Non-slider inputs in Inherited form
+    ['input-state', 'input-custom-state', 'input-age', 'input-income-growth'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+      el.addEventListener(evt, () => scheduleRender(renderInherited));
+    });
+
+    // Radio groups (filing_status, income_type, rbd_status)
+    document.querySelectorAll('#calc-form input[type="radio"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        document.querySelectorAll(`input[name="${radio.name}"]`).forEach(r => {
+          const tile = r.closest('.radio-tile, .seg-pill');
+          if (tile) tile.classList.toggle('active', r.checked);
+        });
+        inspectedScenarioKey = null;
+        scheduleRender(renderInherited);
+      });
+    });
+
+    // Preset pills (excluding Reset!)
+    document.querySelectorAll('.btn-preset[data-balance]').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.btn-preset[data-balance]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-
-        const preset = {
-          balance: btn.dataset.balance ? parseFloat(btn.dataset.balance) : undefined,
-          growth: btn.dataset.growth ? parseFloat(btn.dataset.growth) : undefined,
+        applyInheritedPreset({
+          balance: parseFloat(btn.dataset.balance),
           income: btn.dataset.income ? parseFloat(btn.dataset.income) : undefined,
-          status: btn.dataset.status || undefined,
-          rbdStatus: btn.dataset.rbd || undefined
-        };
-        applyPreset(preset);
+          growth: btn.dataset.growth ? parseFloat(btn.dataset.growth) : undefined
+        });
       });
     });
 
-    // Reset Defaults Button
+    // Reset button (independent handler — never triggers preset click)
     const resetBtn = document.getElementById('btn-reset-defaults');
     if (resetBtn) {
       resetBtn.addEventListener('click', () => {
-        document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('active'));
-        const standardBtn = document.querySelector('.btn-preset[data-balance="250000"]');
-        if (standardBtn) standardBtn.classList.add('active');
-        applyPreset(DEFAULTS);
+        document.querySelectorAll('.btn-preset[data-balance]').forEach(b => {
+          b.classList.toggle('active', b.dataset.balance === '250000');
+        });
+        applyInheritedPreset(INH_DEFAULTS);
       });
     }
 
-    // View Switcher (Table View vs. Card View for Mobile)
+    // Interactive strategy comparison cards
+    document.querySelectorAll('.scenario-card[data-scenario]').forEach(card => {
+      const activate = () => {
+        inspectedScenarioKey = Number(card.dataset.scenario);
+        renderInherited();
+      };
+      card.addEventListener('click', activate);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activate();
+        }
+      });
+    });
+
+    // Schedule Table / Cards view toggle
     const btnTable = document.getElementById('btn-view-table');
     const btnCards = document.getElementById('btn-view-cards');
     const tableContainer = document.getElementById('schedule-table-container');
     const cardsContainer = document.getElementById('schedule-cards-container');
-
     if (btnTable && btnCards && tableContainer && cardsContainer) {
       btnTable.addEventListener('click', () => {
         btnTable.classList.add('active');
@@ -1348,16 +1246,21 @@
         tableContainer.style.display = 'block';
         cardsContainer.style.display = 'none';
       });
-
       btnCards.addEventListener('click', () => {
         btnCards.classList.add('active');
         btnTable.classList.remove('active');
         tableContainer.style.display = 'none';
         cardsContainer.style.display = 'grid';
       });
+      if (window.innerWidth <= 640) {
+        btnCards.classList.add('active');
+        btnTable.classList.remove('active');
+        tableContainer.style.display = 'none';
+        cardsContainer.style.display = 'grid';
+      }
     }
 
-    // Print Report — refreshes the generated report, then prints only it
+    // Print Report (lazy build right before print!)
     const printBtn = document.getElementById('btn-print-report');
     if (printBtn) {
       printBtn.addEventListener('click', () => {
@@ -1365,118 +1268,49 @@
         window.print();
       });
     }
-
-    // Ctrl+P and the browser menu also print the report, never the page.
     window.addEventListener('beforeprint', buildPrintReport);
 
-    // -------------------------------------------------------------
-    // Mobile & Tablet Segmented Tab Switcher Logic
-    // -------------------------------------------------------------
-    let activeMobileTab = 'inputs';
-    const inputCard = document.querySelector('.calc-card');
-    const resultsCard = document.getElementById('results-panel');
-    const scheduleWrap = document.querySelector('.schedule-table-wrap');
-    const tabBtns = document.querySelectorAll('.calc-tab-btn');
-    const msbToggleBtn = document.getElementById('msb-toggle-btn');
-    const btnJumpResults = document.getElementById('btn-jump-results');
-    const btnJumpInputs = document.getElementById('btn-jump-inputs');
+    // Mobile tabs & jump buttons
+    document.querySelectorAll('.calc-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyMobileTab(btn.getAttribute('data-tab'), true));
+    });
+    const jumpResults = document.getElementById('btn-jump-results');
+    const jumpInputs = document.getElementById('btn-jump-inputs');
+    if (jumpResults) jumpResults.addEventListener('click', () => applyMobileTab('results', true));
+    if (jumpInputs) jumpInputs.addEventListener('click', () => applyMobileTab('inputs', true));
 
-    function applyMobileTab(tabKey, shouldScroll) {
-      activeMobileTab = tabKey;
-      const isMobileOrTablet = window.innerWidth <= 1024;
+    window.addEventListener('resize', () => applyMobileTab(activeMobileTab, false));
 
-      tabBtns.forEach(btn => {
-        const isMatch = btn.getAttribute('data-tab') === tabKey;
-        btn.classList.toggle('active', isMatch);
-        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+    // 3. Roth vs. Traditional IRA listeners
+    ['rvt-balance', 'rvt-contribution', 'rvt-age', 'rvt-ret-age', 'rvt-return', 'rvt-cur-rate', 'rvt-ret-rate', 'rvt-state-rate'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', () => scheduleRender(renderRothVsTrad));
+    });
+    const rvtMaxBtn = document.getElementById('btn-rvt-use-max');
+    if (rvtMaxBtn) {
+      rvtMaxBtn.addEventListener('click', () => {
+        const contrib = document.getElementById('rvt-contribution');
+        const age = parseFinite(getElValue('rvt-age'), 35);
+        if (contrib) {
+          contrib.value = String(getIraLimit2026(age));
+          renderRothVsTrad();
+        }
       });
-
-      if (isMobileOrTablet && inputCard && resultsCard) {
-        if (tabKey === 'inputs') {
-          inputCard.style.display = 'block';
-          resultsCard.style.display = 'none';
-          if (msbToggleBtn) msbToggleBtn.textContent = 'View Results ➔';
-        } else if (tabKey === 'results') {
-          inputCard.style.display = 'none';
-          resultsCard.style.display = 'block';
-          if (msbToggleBtn) msbToggleBtn.textContent = 'Edit Inputs ➔';
-        } else if (tabKey === 'schedule') {
-          inputCard.style.display = 'none';
-          resultsCard.style.display = 'block';
-          if (msbToggleBtn) msbToggleBtn.textContent = 'Edit Inputs ➔';
-          if (scheduleWrap) {
-            setTimeout(() => {
-              scheduleWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 60);
-          }
-        }
-      } else {
-        // Desktop: show both side-by-side
-        if (inputCard) inputCard.style.display = '';
-        if (resultsCard) resultsCard.style.display = '';
-      }
-
-      if (shouldScroll) {
-        const calcSection = document.getElementById('calculator');
-        if (calcSection) {
-          const yOffset = -70;
-          const y = calcSection.getBoundingClientRect().top + window.pageYOffset + yOffset;
-          window.scrollTo({ top: y, behavior: 'smooth' });
-        }
-      }
     }
 
-    tabBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const tab = btn.getAttribute('data-tab');
-        applyMobileTab(tab, true);
-      });
+    // 4. RMD Calculator listeners
+    ['rmd-balance', 'rmd-age', 'rmd-return', 'rmd-tax-rate'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', () => scheduleRender(renderRmd));
     });
 
-    if (btnJumpResults) {
-      btnJumpResults.addEventListener('click', () => {
-        applyMobileTab('results', true);
-      });
-    }
+    // Initial render for active suite
+    switchSuite(activeSuite);
+  }
 
-    if (btnJumpInputs) {
-      btnJumpInputs.addEventListener('click', () => {
-        applyMobileTab('inputs', true);
-      });
-    }
-
-    if (msbToggleBtn) {
-      msbToggleBtn.addEventListener('click', () => {
-        if (activeMobileTab === 'inputs') {
-          applyMobileTab('results', true);
-        } else {
-          applyMobileTab('inputs', true);
-        }
-      });
-    }
-
-    window.addEventListener('resize', () => {
-      if (window.innerWidth > 1024) {
-        if (inputCard) inputCard.style.display = '';
-        if (resultsCard) resultsCard.style.display = '';
-      } else {
-        applyMobileTab(activeMobileTab, false);
-      }
-    });
-
-    // Auto-select Card View on mobile screens <= 640px initially
-    if (window.innerWidth <= 640 && btnCards && btnTable && tableContainer && cardsContainer) {
-      btnCards.classList.add('active');
-      btnTable.classList.remove('active');
-      tableContainer.style.display = 'none';
-      cardsContainer.style.display = 'grid';
-    }
-
-    // Initialize mobile tab state
-    applyMobileTab('inputs', false);
-
-    // Initial render
-    updateUI();
-  });
-
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();

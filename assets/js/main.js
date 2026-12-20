@@ -1,6 +1,6 @@
 /**
  * IRACALCULATOR (iracalculator.online) — MAIN INTERACTION & ACCESSIBILITY SCRIPTS
- * Mobile Navigation, Interactive Tooltips, FAQ Accordions, Share & Accessibility
+ * Theme Switcher, Mobile Navigation, Interactive Tooltips, FAQ Accordions, Share & Validation
  */
 
 (function () {
@@ -8,8 +8,6 @@
 
   // ---------------------------------------------------------------
   // 0. Theme Controller — light / dark / follow the system
-  //    The inline boot script in <head> sets the initial attributes before
-  //    first paint; this module owns the UI and keeps system changes live.
   // ---------------------------------------------------------------
   function initTheme() {
     const STORAGE_KEY = 'ira_theme_mode';
@@ -46,7 +44,6 @@
       const theme = resolveTheme(mode);
       root.setAttribute('data-theme', theme);
       root.setAttribute('data-theme-mode', mode);
-
       if (metaTheme) metaTheme.setAttribute('content', THEME_COLOR[theme]);
 
       if (toggle) {
@@ -84,17 +81,13 @@
       if (returnFocus) toggle.focus();
     }
 
-    // Sync the UI with whatever the boot script already resolved.
     setMode(readMode(), false);
 
     if (toggle && popover) {
       toggle.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (popover.hidden) {
-          openMenu();
-        } else {
-          closeMenu(false);
-        }
+        if (popover.hidden) openMenu();
+        else closeMenu(false);
       });
 
       options.forEach(option => {
@@ -104,15 +97,13 @@
         });
       });
 
-      // Roving arrow-key navigation inside the menu
       popover.addEventListener('keydown', (e) => {
         const current = options.indexOf(document.activeElement);
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           e.preventDefault();
           if (!options.length) return;
           const step = e.key === 'ArrowDown' ? 1 : -1;
-          const next = (current + step + options.length) % options.length;
-          options[next].focus();
+          options[(current + step + options.length) % options.length].focus();
         }
       });
 
@@ -123,25 +114,18 @@
       });
 
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !popover.hidden) {
-          closeMenu(true);
-        }
+        if (e.key === 'Escape' && !popover.hidden) closeMenu(true);
       });
     }
 
-    // Follow the OS live while the visitor is on "System".
     if (media) {
       const onSystemChange = () => {
         if (readMode() === 'system') paint('system');
       };
-      if (typeof media.addEventListener === 'function') {
-        media.addEventListener('change', onSystemChange);
-      } else if (typeof media.addListener === 'function') {
-        media.addListener(onSystemChange);
-      }
+      if (typeof media.addEventListener === 'function') media.addEventListener('change', onSystemChange);
+      else if (typeof media.addListener === 'function') media.addListener(onSystemChange);
     }
 
-    // Keep multiple open tabs in sync.
     window.addEventListener('storage', (e) => {
       if (e.key === STORAGE_KEY) paint(readMode());
     });
@@ -177,11 +161,8 @@
     if (mobileBtn && siteNav) {
       mobileBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (siteNav.classList.contains('nav-open')) {
-          closeMobileMenu();
-        } else {
-          openMobileMenu();
-        }
+        if (siteNav.classList.contains('nav-open')) closeMobileMenu();
+        else openMobileMenu();
       });
     }
 
@@ -192,11 +173,8 @@
       });
     }
 
-    if (overlay) {
-      overlay.addEventListener('click', closeMobileMenu);
-    }
+    if (overlay) overlay.addEventListener('click', closeMobileMenu);
 
-    // Close mobile menu on ESC key
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeMobileMenu();
@@ -204,13 +182,11 @@
       }
     });
 
-    // Close mobile drawer when clicking any link inside it
+    // Match CSS drawer breakpoint (820px)
     if (siteNav) {
       siteNav.querySelectorAll('.nav-link, .nav-cta').forEach(link => {
         link.addEventListener('click', () => {
-          if (window.innerWidth <= 768) {
-            closeMobileMenu();
-          }
+          if (window.innerWidth <= 820) closeMobileMenu();
         });
       });
     }
@@ -238,38 +214,32 @@
 
         const isAlreadyOpen = btn.classList.contains('active');
         hideAllTooltips();
-
         if (isAlreadyOpen) return;
 
         btn.classList.add('active');
 
-        // Create popover element
         const popover = document.createElement('div');
         popover.className = 'tooltip-popover';
         popover.setAttribute('role', 'tooltip');
         popover.innerHTML = `
           <div class="tooltip-popover-content">
-            <p>${text}</p>
+            <p></p>
             <button type="button" class="tooltip-close" aria-label="Close tooltip">&times;</button>
           </div>
         `;
+        popover.querySelector('p').textContent = text;
 
         document.body.appendChild(popover);
         activeTooltipPopover = popover;
 
-        // Position popover relative to button
         const rect = btn.getBoundingClientRect();
         const popoverWidth = Math.min(280, window.innerWidth - 32);
         popover.style.width = popoverWidth + 'px';
 
         let left = rect.left + rect.width / 2 - popoverWidth / 2;
-        // Keep within viewport horizontally
         if (left < 16) left = 16;
-        if (left + popoverWidth > window.innerWidth - 16) {
-          left = window.innerWidth - 16 - popoverWidth;
-        }
+        if (left + popoverWidth > window.innerWidth - 16) left = window.innerWidth - 16 - popoverWidth;
 
-        // Place below if space permits, else above
         let top = rect.bottom + window.scrollY + 8;
         if (rect.bottom + 140 > window.innerHeight && rect.top > 140) {
           top = rect.top + window.scrollY - 8;
@@ -279,7 +249,6 @@
         popover.style.left = `${left}px`;
         popover.style.top = `${top}px`;
 
-        // Close on internal close button
         const closeX = popover.querySelector('.tooltip-close');
         if (closeX) {
           closeX.addEventListener('click', (ev) => {
@@ -290,23 +259,18 @@
       });
     });
 
-    // Dismiss tooltip on outside click
     document.addEventListener('click', (e) => {
-      if (activeTooltipPopover && !activeTooltipPopover.contains(e.target)) {
-        hideAllTooltips();
-      }
+      if (activeTooltipPopover && !activeTooltipPopover.contains(e.target)) hideAllTooltips();
     });
 
     // -------------------------------------------------------------
-    // 3. FAQ Accordion with Smooth Animation
+    // 3. FAQ Accordion
     // -------------------------------------------------------------
-    const faqQuestions = document.querySelectorAll('.faq-question');
-    faqQuestions.forEach(btn => {
+    document.querySelectorAll('.faq-question').forEach(btn => {
       btn.addEventListener('click', () => {
         const item = btn.closest('.faq-item');
         const isActive = item.classList.contains('active');
 
-        // Close other FAQs
         document.querySelectorAll('.faq-item').forEach(other => {
           if (other !== item) {
             other.classList.remove('active');
@@ -315,42 +279,42 @@
           }
         });
 
-        if (!isActive) {
-          item.classList.add('active');
-          btn.setAttribute('aria-expanded', 'true');
-        } else {
-          item.classList.remove('active');
-          btn.setAttribute('aria-expanded', 'false');
-        }
+        item.classList.toggle('active', !isActive);
+        btn.setAttribute('aria-expanded', !isActive ? 'true' : 'false');
       });
     });
 
     // -------------------------------------------------------------
-    // 4. Share / Copy Link
+    // 4. Share / Copy Calculation Link (serializes active tab & inputs)
     // -------------------------------------------------------------
     const shareBtn = document.getElementById('btn-share-link');
     if (shareBtn) {
       shareBtn.addEventListener('click', () => {
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(window.location.href).then(() => {
-            const originalHTML = shareBtn.innerHTML;
-            shareBtn.innerHTML = `
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path d="M20 6L9 17l-5-5"/>
-              </svg>
-              <span>Copied!</span>
-            `;
-            shareBtn.classList.add('btn-success');
-            setTimeout(() => {
-              shareBtn.innerHTML = originalHTML;
-              shareBtn.classList.remove('btn-success');
-            }, 2500);
-          }).catch(() => {
-            // Fallback
-            prompt('Copy calculation URL:', window.location.href);
+        const shareUrl = typeof window.iraBuildShareUrl === 'function'
+          ? window.iraBuildShareUrl()
+          : window.location.href;
+
+        const onCopied = () => {
+          const originalHTML = shareBtn.innerHTML;
+          shareBtn.innerHTML = `
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6L9 17l-5-5"/>
+            </svg>
+            <span>Link copied!</span>
+          `;
+          shareBtn.classList.add('btn-success');
+          setTimeout(() => {
+            shareBtn.innerHTML = originalHTML;
+            shareBtn.classList.remove('btn-success');
+          }, 2500);
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(shareUrl).then(onCopied).catch(() => {
+            prompt('Copy calculation link:', shareUrl);
           });
         } else {
-          prompt('Copy calculation URL:', window.location.href);
+          prompt('Copy calculation link:', shareUrl);
         }
       });
     }
@@ -361,33 +325,89 @@
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-          }
+          if (entry.isIntersecting) entry.target.classList.add('is-visible');
         });
       }, { threshold: 0.1 });
 
-      document.querySelectorAll('.fade-in-section, .guide-card, .scenario-card').forEach(el => {
-        observer.observe(el);
-      });
+      document.querySelectorAll('.fade-in-section, .guide-card').forEach(el => observer.observe(el));
     }
 
     // -------------------------------------------------------------
-    // 6. Inline Form Validation (UI only — does not touch calculator math)
+    // 6. Inline Form Validation (distinct min/max messages, preserves aria-describedby)
     // -------------------------------------------------------------
     const VALIDATION_RULES = [
-      { id: 'input-balance', min: 1000, max: 2000000, msg: 'Enter a balance of at least $1,000.' },
-      { id: 'input-growth', min: 0, max: 15, msg: 'Expected return must be between 0% and 15%.' },
-      { id: 'input-income', min: 0, max: 5000000, msg: "Income can't be negative." },
-      { id: 'input-age', min: 18, max: 95, msg: 'Enter an age between 18 and 95.' },
-      { id: 'input-income-growth', min: 0, max: 10, msg: 'Income growth must be between 0% and 10%.' }
+      {
+        id: 'input-balance',
+        min: 0,
+        max: 50000000,
+        minMsg: "Balance can't be negative.",
+        maxMsg: 'Enter a balance up to $50,000,000.'
+      },
+      {
+        id: 'input-growth',
+        min: 0,
+        max: 20,
+        minMsg: "Expected return can't be negative.",
+        maxMsg: 'Enter an expected return between 0% and 20%.'
+      },
+      {
+        id: 'input-income',
+        min: 0,
+        max: 10000000,
+        minMsg: "Income can't be negative.",
+        maxMsg: 'Enter an income up to $10,000,000.'
+      },
+      {
+        id: 'input-age',
+        min: 18,
+        max: 100,
+        minMsg: 'Enter an age between 18 and 100.',
+        maxMsg: 'Enter an age between 18 and 100.'
+      },
+      {
+        id: 'input-income-growth',
+        min: 0,
+        max: 15,
+        minMsg: "Income growth can't be negative.",
+        maxMsg: 'Enter income growth between 0% and 15%.'
+      },
+      {
+        id: 'rvt-balance',
+        min: 0,
+        max: 50000000,
+        minMsg: "Balance can't be negative.",
+        maxMsg: 'Enter a balance up to $50,000,000.'
+      },
+      {
+        id: 'rvt-contribution',
+        min: 0,
+        max: 100000,
+        minMsg: "Contribution can't be negative.",
+        maxMsg: 'Enter a contribution up to $100,000.'
+      },
+      {
+        id: 'rmd-balance',
+        min: 0,
+        max: 50000000,
+        minMsg: "Balance can't be negative.",
+        maxMsg: 'Enter a balance up to $50,000,000.'
+      },
+      {
+        id: 'rmd-age',
+        min: 72,
+        max: 105,
+        minMsg: 'Enter an age between 72 and 105.',
+        maxMsg: 'Enter an age between 72 and 105.'
+      }
     ];
 
     VALIDATION_RULES.forEach(rule => {
       const input = document.getElementById(rule.id);
       if (!input) return;
 
-      // Create the message element once, tied to the input for screen readers.
+      const baseDescribedBy = (input.getAttribute('aria-describedby') || '').trim();
+      input.dataset.baseDescribedby = baseDescribedBy;
+
       const msgId = rule.id + '-error';
       const error = document.createElement('p');
       error.className = 'field-error';
@@ -396,22 +416,35 @@
       const anchor = input.closest('.input-with-prefix') || input;
       anchor.insertAdjacentElement('afterend', error);
 
+      const syncDescribedBy = (includeError) => {
+        const ids = baseDescribedBy ? baseDescribedBy.split(/\s+/) : [];
+        if (includeError && !ids.includes(msgId)) ids.push(msgId);
+        if (ids.length) input.setAttribute('aria-describedby', ids.join(' '));
+        else input.removeAttribute('aria-describedby');
+      };
+
       const validate = () => {
         const raw = input.value.trim();
         const hasValue = raw !== '';
-        const num = parseFloat(raw);
-        const valid = hasValue && !Number.isNaN(num) && num >= rule.min && num <= rule.max;
+        const num = Number(raw);
+        let msg = '';
 
+        if (!hasValue) msg = 'This field is required.';
+        else if (!Number.isFinite(num)) msg = 'Enter a valid number.';
+        else if (num < rule.min) msg = rule.minMsg;
+        else if (num > rule.max) msg = rule.maxMsg;
+
+        const valid = msg === '';
         input.classList.toggle('invalid', !valid);
         if (valid) {
           input.removeAttribute('aria-invalid');
-          input.removeAttribute('aria-describedby');
+          syncDescribedBy(false);
           error.textContent = '';
           error.classList.remove('show');
         } else {
           input.setAttribute('aria-invalid', 'true');
-          input.setAttribute('aria-describedby', msgId);
-          error.textContent = hasValue ? rule.msg : 'This field is required.';
+          syncDescribedBy(true);
+          error.textContent = msg;
           error.classList.add('show');
         }
         return valid;
@@ -419,7 +452,6 @@
 
       input.addEventListener('blur', validate);
       input.addEventListener('input', () => {
-        // Only clear errors while typing — do not nag on every keystroke.
         if (input.classList.contains('invalid')) validate();
       });
     });
@@ -432,105 +464,70 @@
 
     function getCookieDomain() {
       const hostname = window.location.hostname;
-      if (!hostname || hostname === 'localhost' || hostname === '127.0.0.1' || /^(\d+\.){3}\d+$/.test(hostname)) {
-        return '';
-      }
+      if (!hostname || hostname === 'localhost' || hostname === '127.0.0.1' || /^(\d+\.){3}\d+$/.test(hostname)) return '';
       const parts = hostname.split('.');
-      if (parts.length >= 2) {
-        return '; domain=.' + parts.slice(-2).join('.');
-      }
-      return '';
+      return parts.length >= 2 ? '; domain=.' + parts.slice(-2).join('.') : '';
     }
 
     function getStoredConsent() {
-      // 1. Check localStorage
       try {
         const val = localStorage.getItem(CONSENT_KEY);
         if (val) return val;
       } catch (e) {}
-
-      // 2. Check document.cookie
       try {
         const cookies = document.cookie.split(';');
         for (let i = 0; i < cookies.length; i++) {
           const c = cookies[i].trim();
-          if (c.indexOf(CONSENT_KEY + '=') === 0) {
-            return decodeURIComponent(c.substring(CONSENT_KEY.length + 1));
-          }
+          if (c.indexOf(CONSENT_KEY + '=') === 0) return decodeURIComponent(c.substring(CONSENT_KEY.length + 1));
         }
       } catch (e) {}
-
-      // 3. Check sessionStorage
       try {
         const val = sessionStorage.getItem(CONSENT_KEY);
         if (val) return val;
       } catch (e) {}
-
       return null;
     }
 
     function saveConsent(choice) {
       const val = choice || 'essential';
-
-      // 1. Save to localStorage
+      try { localStorage.setItem(CONSENT_KEY, val); } catch (e) {}
       try {
-        localStorage.setItem(CONSENT_KEY, val);
-      } catch (e) {}
-
-      // 2. Save to document.cookie (1-year persistence across all subdomains)
-      try {
-        const domainStr = getCookieDomain();
         const secureStr = window.location.protocol === 'https:' ? '; Secure' : '';
-        document.cookie = `${CONSENT_KEY}=${encodeURIComponent(val)}; path=/; max-age=${ONE_YEAR_SECS}; SameSite=Lax${domainStr}${secureStr}`;
+        document.cookie = `${CONSENT_KEY}=${encodeURIComponent(val)}; path=/; max-age=${ONE_YEAR_SECS}; SameSite=Lax${getCookieDomain()}${secureStr}`;
       } catch (e) {}
-
-      // 3. Save to sessionStorage
-      try {
-        sessionStorage.setItem(CONSENT_KEY, val);
-      } catch (e) {}
+      try { sessionStorage.setItem(CONSENT_KEY, val); } catch (e) {}
     }
 
-    const storedChoice = getStoredConsent();
-
-    if (!storedChoice) {
+    if (!getStoredConsent()) {
       const banner = document.createElement('div');
       banner.className = 'consent-banner';
       banner.setAttribute('role', 'dialog');
       banner.setAttribute('aria-label', 'Cookie consent');
       banner.innerHTML = `
         <div class="consent-header">
-          <p>We use essential cookies to run this site and, with your consent, cookies that help fund it through advertising. Read our <a href="/privacy.html" class="consent-policy-link">Privacy Policy</a>.</p>
-          <button type="button" class="consent-close" aria-label="Dismiss cookie notice" data-consent="essential">&times;</button>
+          <p>We use essential browser storage to remember your theme and preferences. Read our <a href="/privacy.html" class="consent-policy-link">Privacy Policy</a>.</p>
+          <button type="button" class="consent-close" aria-label="Dismiss notice" data-consent="essential">&times;</button>
         </div>
         <div class="consent-actions">
-          <button type="button" class="btn btn-primary" data-consent="accept">Accept all</button>
+          <button type="button" class="btn btn-primary" data-consent="accept">Got it</button>
           <button type="button" class="btn btn-outline" data-consent="essential">Essential only</button>
         </div>
       `;
       document.body.appendChild(banner);
 
-      const dismiss = (choice) => {
-        saveConsent(choice);
-        banner.remove();
-      };
-
       banner.querySelectorAll('[data-consent]').forEach(btn => {
         btn.addEventListener('click', () => {
-          dismiss(btn.getAttribute('data-consent'));
+          saveConsent(btn.getAttribute('data-consent'));
+          banner.remove();
         });
       });
 
-      // If user clicks Privacy Policy, remember essential so banner doesn't block the policy page
       const policyLink = banner.querySelector('.consent-policy-link');
-      if (policyLink) {
-        policyLink.addEventListener('click', () => {
-          saveConsent('essential');
-        });
-      }
+      if (policyLink) policyLink.addEventListener('click', () => saveConsent('essential'));
     }
 
     // -------------------------------------------------------------
-    // 8. Sticky header — add a frosted, elevated state once scrolled
+    // 8. Sticky header elevation on scroll
     // -------------------------------------------------------------
     const siteHeader = document.querySelector('.site-header');
     if (siteHeader) {
@@ -554,5 +551,4 @@
   } else {
     initApp();
   }
-
 })();

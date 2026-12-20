@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -19,12 +19,11 @@
       document.documentElement.setAttribute('data-theme-mode', mode);
     })();
   </script>
-  <title>Contact Us — IRACALCULATOR | Retirement Calculator Support &amp; Feedback</title>
-  <meta name="description" content="Get in touch with the IRACALCULATOR team for questions about our IRA calculator, inherited IRA tax optimization tools, RMD scheduling features, editorial feedback, corrections, or retirement planning suggestions.">
+  <title>Contact IRACALCULATOR | Support &amp; Corrections</title>
+  <meta name="description" content="Contact the IRACALCULATOR team with questions, bug reports, or 2026 IRS tax table corrections for our free Inherited, Roth, Traditional, and RMD calculators.">
   <link rel="canonical" href="https://iracalculator.online/contact.html">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#F8F6F0">
-  <meta name="keywords" content="contact IRACALCULATOR, IRA calculator support, retirement calculator feedback, inherited IRA calculator questions, RMD calculator help">
   <meta name="robots" content="index, follow">
   <meta name="language" content="en-US">
 
@@ -56,9 +55,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/style.css?v=8">
+  <link rel="stylesheet" href="/assets/css/style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">
     <div class="container header-inner">
@@ -68,7 +68,7 @@
         </svg>
         <span>IRA<span class="highlight">CALCULATOR</span></span>
       </a>
-      <nav class="site-nav" aria-label="Primary">
+      <nav id="primary-nav" class="site-nav" aria-label="Primary">
         <div class="mobile-nav-header">
           <span class="mobile-nav-title">Navigation</span>
           <button type="button" class="mobile-nav-close" aria-label="Close navigation">&times;</button>
@@ -115,7 +115,7 @@
 
   <div class="mobile-overlay" id="mobile-overlay"></div>
 
-  <main>
+  <main id="main-content">
     <header class="article-header">
       <div class="container">
         <span class="guide-tag">Editorial &amp; inquiries</span>
@@ -154,13 +154,17 @@
           </div>
 
           <button type="submit" class="btn btn-primary" style="width:100%;">
-            Send message
+            Prepare email message
           </button>
           <p class="form-help" id="contact-status" role="status" aria-live="polite" style="margin-top:0.75rem;"></p>
         </form>
 
         <div class="contact-meta">
-          <p><strong>Email:</strong> contact@iracalculator.online</p>
+          <p>
+            <strong>Direct email:</strong>
+            <a href="mailto:contact@iracalculator.online">contact@iracalculator.online</a>
+            <button type="button" class="inline-helper-btn" id="btn-copy-email" style="margin-left:0.5rem; margin-top:0;">Copy email</button>
+          </p>
           <p><strong>Response time:</strong> We review editorial and mathematical inquiries within 24–48 hours.</p>
           <p><strong>Note:</strong> We cannot provide personalized tax, legal, or investment advice.</p>
         </div>
@@ -182,18 +186,44 @@
 
   <script type="module" src="/assets/js/main.js"></script>
   <script>
-    // Minimal, dependency-free contact form handler (no backend — replace with your endpoint).
+    // Dependency-free mailto fallback so messages reach contact@iracalculator.online directly.
     document.getElementById('contact-form').addEventListener('submit', function (e) {
       e.preventDefault();
-      const form = e.currentTarget;
+      var form = e.currentTarget;
       if (!form.checkValidity()) {
         form.reportValidity();
         return;
       }
-      document.getElementById('contact-status').textContent =
-        'Thanks — your message has been noted. Connect this form to your email endpoint to receive it.';
-      form.reset();
+      var name = document.getElementById('contact-name').value.trim();
+      var email = document.getElementById('contact-email').value.trim();
+      var topicEl = document.getElementById('contact-subject');
+      var topic = topicEl.options[topicEl.selectedIndex].text;
+      var message = document.getElementById('contact-message').value.trim();
+
+      var subject = '[IRACALCULATOR] ' + topic + ' — ' + name;
+      var body = 'Name: ' + name + '\nReply-To: ' + email + '\nTopic: ' + topic + '\n\n' + message;
+      var mailtoUrl = 'mailto:contact@iracalculator.online?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+
+      var status = document.getElementById('contact-status');
+      status.innerHTML = 'Your email draft is ready. If your email app did not open automatically, <a href="' + mailtoUrl + '">click here to send it to contact@iracalculator.online</a>.';
+      window.location.href = mailtoUrl;
     });
+
+    var copyBtn = document.getElementById('btn-copy-email');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', function () {
+        var addr = 'contact@iracalculator.online';
+        var done = function () {
+          copyBtn.textContent = 'Copied!';
+          setTimeout(function () { copyBtn.textContent = 'Copy email'; }, 2000);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(addr).then(done).catch(function () { prompt('Copy email address:', addr); });
+        } else {
+          prompt('Copy email address:', addr);
+        }
+      });
+    }
   </script>
 </body>
 </html>

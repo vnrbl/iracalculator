@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (function () {
+      var mode = 'system';
+      try {
+        var saved = localStorage.getItem('ira_theme_mode');
+        if (saved === 'light' || saved === 'dark') mode = saved;
+      } catch (e) {}
+      var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false;
+      document.documentElement.setAttribute('data-theme', mode === 'system' ? (systemDark ? 'dark' : 'light') : mode);
+      document.documentElement.setAttribute('data-theme-mode', mode);
+    })();
+  </script>
+  <title>Inherited IRA Tax by State (2026) | IRACALCULATOR</title>
+  <meta name="description" content="Compare 2026 inherited IRA tax rates and pre-computed 10-year tax-bomb savings across 15 major U.S. states, including 0% tax states like Texas and Florida.">
+  <link rel="canonical" href="https://iracalculator.online/states/index.html">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#F8F6F0">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="IRACALCULATOR">
+  <meta property="og:url" content="https://iracalculator.online/states/index.html">
+  <meta property="og:title" content="Inherited IRA Tax by State (2026) | IRACALCULATOR">
+  <meta property="og:description" content="Compare 2026 inherited IRA tax rates and pre-computed 10-year tax-bomb savings across 15 major U.S. states, including 0% tax states like Texas and Florida.">
+  <meta property="og:image" content="https://iracalculator.online/assets/og-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Inherited IRA Tax by State (2026) | IRACALCULATOR">
+  <meta name="twitter:description" content="Compare 2026 inherited IRA tax rates and pre-computed 10-year tax-bomb savings across 15 major U.S. states, including 0% tax states like Texas and Florida.">
+  <meta name="twitter:image" content="https://iracalculator.online/assets/og-preview.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://iracalculator.online/"},{"@type":"ListItem","position":2,"name":"State Tax Hub","item":"https://iracalculator.online/states/index.html"}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="site-logo" aria-label="IRACALCULATOR home">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>IRA<span class="highlight">CALCULATOR</span></span>
+      </a>
+      <nav id="primary-nav" class="site-nav" aria-label="Primary">
+        <div class="mobile-nav-header">
+          <span class="mobile-nav-title">Menu</span>
+          <button type="button" class="mobile-nav-close" aria-label="Close navigation">&times;</button>
+        </div>
+        <a href="/" class="nav-link">Inherited IRA</a>
+        <a href="/roth-vs-traditional-ira-calculator.html" class="nav-link">Roth vs. Trad.</a>
+        <a href="/rmd-calculator.html" class="nav-link">RMD</a>
+        <a href="/states/index.html" class="nav-link active">State taxes</a>
+        <a href="/methodology.html" class="nav-link">Methodology</a>
+      </nav>
+      <div class="header-actions">
+        <div class="theme-menu">
+          <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Color theme: System" aria-haspopup="true" aria-expanded="false" aria-controls="theme-popover" title="Color theme: System">
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon-system" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          </button>
+          <div class="theme-popover" id="theme-popover" role="menu" aria-label="Color theme" hidden>
+            <span class="theme-popover-label" aria-hidden="true">Appearance</span>
+            <button type="button" class="theme-option" role="menuitemradio" data-theme-value="light" aria-checked="false"><span>Light</span><svg class="theme-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></button>
+            <button type="button" class="theme-option" role="menuitemradio" data-theme-value="dark" aria-checked="false"><span>Dark</span><svg class="theme-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></button>
+            <button type="button" class="theme-option" role="menuitemradio" data-theme-value="system" aria-checked="false"><span>System</span><svg class="theme-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></button>
+          </div>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="primary-nav">
+          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="mobile-overlay" id="mobile-overlay"></div>
+
+  <main id="main-content">
+    <header class="article-header">
+      <div class="container">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb"><ol class="breadcrumb-list"><li><a href="/">Home</a></li><li aria-current="page">State Tax Hub</li></ol></nav>
+        <span class="verified-badge">2026 State Tax Reference</span>
+        <h1 style="margin-top:0.65rem;">Inherited IRA Tax by State (2026)</h1>
+        <p class="article-meta"><span>15 states analyzed</span><span>Updated December 2026</span></p>
+      </div>
+    </header>
+    <div class="container">
+      <article class="article-content">
+        
+    <div class="quick-answer-box">
+      <span class="quick-answer-label">Quick overview</span>
+      <p>Your state of residence when you withdraw from an inherited Traditional IRA determines whether state income tax stacks on top of federal brackets. Select a state below for pre-computed 2026 worked examples ($100k–$1M) and a 1-click calculator link.</p>
+    </div>
+    <div class="pseo-grid">
+      
+        <a class="pseo-state-pill" href="/states/california-inherited-ira-tax.html">
+          <strong>California</strong>
+          <span class="pseo-rate">9.3% modeled (1%–13.3% brackets)</span>
+          <span class="pseo-sub">$250k saves ~$43,396</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/texas-inherited-ira-tax.html">
+          <strong>Texas</strong>
+          <span class="pseo-rate">0% (No state income tax)</span>
+          <span class="pseo-sub">$250k saves ~$33,992</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/florida-inherited-ira-tax.html">
+          <strong>Florida</strong>
+          <span class="pseo-rate">0% (No state income tax)</span>
+          <span class="pseo-sub">$250k saves ~$33,992</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/new-york-inherited-ira-tax.html">
+          <strong>New York</strong>
+          <span class="pseo-rate">6.85% modeled (4%–10.9% brackets)</span>
+          <span class="pseo-sub">$250k saves ~$40,918</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/pennsylvania-inherited-ira-tax.html">
+          <strong>Pennsylvania</strong>
+          <span class="pseo-rate">0% modeled (retirement exempt*)</span>
+          <span class="pseo-sub">$250k saves ~$33,992</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/illinois-inherited-ira-tax.html">
+          <strong>Illinois</strong>
+          <span class="pseo-rate">0% modeled (IRA distributions exempt)</span>
+          <span class="pseo-sub">$250k saves ~$33,992</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/ohio-inherited-ira-tax.html">
+          <strong>Ohio</strong>
+          <span class="pseo-rate">2.75% modeled (low graduated)</span>
+          <span class="pseo-sub">$250k saves ~$36,773</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/georgia-inherited-ira-tax.html">
+          <strong>Georgia</strong>
+          <span class="pseo-rate">5.19% flat rate</span>
+          <span class="pseo-sub">$250k saves ~$39,240</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/north-carolina-inherited-ira-tax.html">
+          <strong>North Carolina</strong>
+          <span class="pseo-rate">3.99% flat rate</span>
+          <span class="pseo-sub">$250k saves ~$38,026</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/michigan-inherited-ira-tax.html">
+          <strong>Michigan</strong>
+          <span class="pseo-rate">4.25% flat rate</span>
+          <span class="pseo-sub">$250k saves ~$38,289</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/new-jersey-inherited-ira-tax.html">
+          <strong>New Jersey</strong>
+          <span class="pseo-rate">6.37% modeled (1.4%–10.75%)</span>
+          <span class="pseo-sub">$250k saves ~$40,433</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/virginia-inherited-ira-tax.html">
+          <strong>Virginia</strong>
+          <span class="pseo-rate">5.75% top bracket</span>
+          <span class="pseo-sub">$250k saves ~$39,806</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/washington-inherited-ira-tax.html">
+          <strong>Washington</strong>
+          <span class="pseo-rate">0% (No state income tax)</span>
+          <span class="pseo-sub">$250k saves ~$33,992</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/arizona-inherited-ira-tax.html">
+          <strong>Arizona</strong>
+          <span class="pseo-rate">2.5% flat rate</span>
+          <span class="pseo-sub">$250k saves ~$36,520</span>
+        </a>
+      
+        <a class="pseo-state-pill" href="/states/massachusetts-inherited-ira-tax.html">
+          <strong>Massachusetts</strong>
+          <span class="pseo-rate">5.0% flat (+4% surtax >$1M)</span>
+          <span class="pseo-sub">$250k saves ~$39,048</span>
+        </a>
+      
+    </div>
+    <div class="calc-cta-banner">
+      <div>
+        <h3>Don't see your state?</h3>
+        <p>Our main Inherited IRA optimizer includes all 50 states + DC and a custom tax rate input.</p>
+      </div>
+      <a class="btn btn-primary" href="/#calculator">Open Full 50-State Calculator</a>
+    </div>
+  
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <p>&copy; 2026 IRACALCULATOR (iracalculator.online). All rights reserved.</p>
+      <p><a href="/">Inherited IRA</a> &bull; <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Trad.</a> &bull; <a href="/rmd-calculator.html">RMD Calculator</a> &bull; <a href="/states/index.html">State Taxes</a> &bull; <a href="/rmd-table/index.html">RMD Tables</a> &bull; <a href="/methodology.html">Methodology</a></p>
+    </div>
+  </footer>
+  <script type="module" src="/assets/js/main.js"></script>
+</body>
+</html>

@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "pseo:generate": "node scripts/generate-pseo.mjs",
+    "sitemap:generate": "node scripts/generate-sitemap.mjs",
+    "seo:check": "node scripts/seo-check.mjs",
+    "build": "npm run pseo:generate && npm run sitemap:generate && vite build && npm run seo:check",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy"
   },

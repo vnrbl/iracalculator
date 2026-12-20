@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -19,12 +19,11 @@
       document.documentElement.setAttribute('data-theme-mode', mode);
     })();
   </script>
-  <title>Eligible vs. Non-Eligible Designated Beneficiaries: Stretch IRA Rules 2026 | IRACALCULATOR</title>
-  <meta name="description" content="Who qualifies as an Eligible Designated Beneficiary (EDB) and can still stretch an inherited IRA? Complete 2026 breakdown of SECURE Act 2.0 beneficiary classification rules, stretch IRA eligibility, surviving spouse options, minor children, disabled beneficiaries, and the 10-year rule.">
+  <title>Eligible vs. Non-Eligible Beneficiaries (2026 Rules)</title>
+  <meta name="description" content="Check if you qualify as an Eligible Designated Beneficiary (EDB) to stretch an inherited IRA over your lifetime or fall under the SECURE Act 10-year rule.">
   <link rel="canonical" href="https://iracalculator.online/guides/eligible-vs-non-eligible-beneficiaries.html">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#F8F6F0">
-  <meta name="keywords" content="eligible designated beneficiary, EDB inherited IRA, non-eligible beneficiary IRA, stretch IRA rules 2026, stretch IRA SECURE Act, surviving spouse inherited IRA, minor child inherited IRA, disabled beneficiary IRA, inherited IRA beneficiary types, who qualifies for stretch IRA, 10 year rule beneficiary exceptions, SECURE Act beneficiary classification">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="language" content="en-US">
 
@@ -47,7 +46,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/assets/css/style.css?v=9">
+  <link rel="stylesheet" href="/assets/css/style.css">
 
   <script type="application/ld+json">
   {
@@ -68,18 +67,30 @@
     "dateModified": "2026-10-13"
   }
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://iracalculator.online/" },
+      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://iracalculator.online/#guides" },
+      { "@type": "ListItem", "position": 3, "name": "Eligible vs. Non-Eligible Beneficiaries", "item": "https://iracalculator.online/guides/eligible-vs-non-eligible-beneficiaries.html" }
+    ]
+  }
+  </script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">
     <div class="container header-inner">
       <a href="/" class="site-logo">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
           <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
         </svg>
         <span>IRA<span class="highlight">CALCULATOR</span></span>
       </a>
-      <nav class="site-nav">
+      <nav id="primary-nav" class="site-nav" aria-label="Primary">
         <div class="mobile-nav-header">
           <span class="mobile-nav-title">Navigation</span>
           <button type="button" class="mobile-nav-close" aria-label="Close Navigation">&times;</button>
@@ -117,7 +128,7 @@
           </div>
         </div>
 
-        <button class="mobile-menu-btn" aria-label="Toggle Menu" aria-expanded="false">
+        <button type="button" class="mobile-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="primary-nav">
           <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 6h16M4 12h16M4 18h16"/>
           </svg>
@@ -129,14 +140,16 @@
   <!-- Mobile Drawer Overlay -->
   <div class="mobile-overlay" id="mobile-overlay"></div>
 
-  <article>
+  <article id="main-content">
     <header class="article-header">
-      <div class="container" style="max-width: 780px;">
-        <span class="guide-tag">Beneficiary Classifications</span>
-        <h1 style="font-size: clamp(2rem, 3.5vw, 2.75rem); font-weight: 800; color: var(--primary-navy); margin: 0.5rem 0 1rem; line-height: 1.2;">
+      <div class="container">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb"><ol class="breadcrumb-list"><li><a href="/">Home</a></li><li><a href="/#guides">Guides</a></li><li aria-current="page">Eligible vs. Non-Eligible Beneficiaries</li></ol></nav>
+        <span class="verified-badge">Verified for Tax Year 2026</span>
+        <span class="guide-tag" style="margin-left:0.5rem;">Beneficiary Classifications</span>
+        <h1>
           Eligible vs. Non-Eligible Designated Beneficiaries
         </h1>
-        <div style="font-size: 0.875rem; color: var(--text-muted); display: flex; gap: 1.5rem;">
+        <div class="article-meta">
           <span>Estate Planning Guide</span>
           <span>5 min read</span>
           <span>SECURE Act Exceptions</span>
@@ -146,6 +159,11 @@
 
     <div class="container">
       <div class="article-content">
+        <div class="quick-answer-box">
+          <span class="quick-answer-label">Quick answer (2026)</span>
+          <p>Only five groups qualify as Eligible Designated Beneficiaries exempt from the 10-year rule: surviving spouses, minor children of the owner (until age 21), disabled individuals, chronically ill individuals, and beneficiaries not more than 10 years younger than the owner. Most adult children must follow the 10-year rule. <a href="/methodology.html">See our IRS methodology</a>.</p>
+        </div>
+
         <p>
           While the SECURE Act eliminated the traditional "Stretch IRA" for most Americans, Congress preserved lifetime distribution privileges for a small, protected subset of heirs known as <strong>Eligible Designated Beneficiaries (EDBs)</strong>.
         </p>
@@ -205,6 +223,27 @@
             Model Non-Eligible Beneficiary Distributions
           </a>
         </p>
+
+        <h2>Official IRS references</h2>
+        <ul>
+          <li><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Publication 590-B (Beneficiary Categories)</a></li>
+          <li><a href="https://www.irs.gov/retirement-plans/retirement-plan-and-ira-required-minimum-distributions-faqs" target="_blank" rel="noopener noreferrer">IRS Retirement Plan & IRA RMD FAQs</a></li>
+        </ul>
+
+        <div class="calc-cta-banner">
+          <div>
+            <h3>Planning a 10-year liquidation as an adult child?</h3>
+            <p>Model bracket-smoothed withdrawals and print a clean CPA summary in under a minute.</p>
+          </div>
+          <a class="btn btn-primary" href="/?tab=inherited&bal=350000&rbd=after#calculator">Plan Your 10-Year Withdrawal</a>
+        </div>
+
+        <h2>Related guides &amp; calculators</h2>
+        <div class="related-guides-grid">
+          <a class="related-link-card" href="/guides/secure-act-10-year-rule.html"><strong>SECURE Act 10-Year Rule</strong><span>Complete timeline and compliance checklist.</span></a>
+          <a class="related-link-card" href="/guides/before-vs-after-rbd-rules.html"><strong>Before vs. After RBD Rules</strong><span>When annual RMDs apply during the 10-year clock.</span></a>
+          <a class="related-link-card" href="/methodology.html"><strong>2026 Methodology & Sources</strong><span>Review every IRS table used by our calculators.</span></a>
+        </div>
       </div>
     </div>
   </article>

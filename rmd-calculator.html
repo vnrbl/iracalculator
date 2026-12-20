@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (function () {
+      var mode = 'system';
+      try {
+        var saved = localStorage.getItem('ira_theme_mode');
+        if (saved === 'light' || saved === 'dark') mode = saved;
+      } catch (e) {}
+      var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false;
+      document.documentElement.setAttribute('data-theme', mode === 'system' ? (systemDark ? 'dark' : 'light') : mode);
+      document.documentElement.setAttribute('data-theme-mode', mode);
+    })();
+  </script>
+  <title>RMD Calculator 2026 (Age 73+ Table III) | IRACALCULATOR</title>
+  <meta name="description" content="Free 2026 RMD calculator using IRS Pub 590-B Uniform Lifetime Table (Table III). Estimate this year's required distribution and 10-year forecast.">
+  <link rel="canonical" href="https://iracalculator.online/rmd-calculator.html">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#F8F6F0">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="IRACALCULATOR">
+  <meta property="og:url" content="https://iracalculator.online/rmd-calculator.html">
+  <meta property="og:title" content="RMD Calculator 2026 (Age 73+ IRS Table III)">
+  <meta property="og:description" content="Calculate your exact 2026 Required Minimum Distribution, IRS life expectancy factor, estimated tax, and 10-year schedule privately in your browser.">
+  <meta property="og:image" content="https://iracalculator.online/assets/og-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="RMD Calculator 2026 — IRS Uniform Lifetime Table">
+  <meta name="twitter:description" content="Estimate annual RMDs for ages 73+ using official IRS Publication 590-B Table III divisors.">
+  <meta name="twitter:image" content="https://iracalculator.online/assets/og-preview.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "RMD Calculator 2026 — IRS Publication 590-B Table III",
+        "url": "https://iracalculator.online/rmd-calculator.html",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "All",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://iracalculator.online/" },
+          { "@type": "ListItem", "position": 2, "name": "RMD Calculator", "item": "https://iracalculator.online/rmd-calculator.html" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I calculate my 2026 RMD?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Divide your Traditional IRA balance as of December 31 of the prior year by the IRS Uniform Lifetime Table (Publication 590-B Table III) divisor for your age this year. For example, at age 73 the divisor is 26.5 (about 3.77% of your balance)." }
+          },
+          {
+            "@type": "Question",
+            "name": "When do RMDs start under SECURE Act 2.0?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Under SECURE Act 2.0, RMDs begin at age 73 for individuals born between 1951 and 1959, and rise to age 75 in 2033 for those born in 1960 or later." }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the penalty for missing an RMD?",
+            "acceptedAnswer": { "@type": "Answer", "text": "The IRS excise tax penalty for a missed RMD is 25% of the shortfall, reduced to 10% if corrected within the timely correction window using IRS Form 5329." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="site-logo" aria-label="IRACALCULATOR home">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>IRA<span class="highlight">CALCULATOR</span></span>
+      </a>
+      <nav id="primary-nav" class="site-nav" aria-label="Primary">
+        <div class="mobile-nav-header">
+          <span class="mobile-nav-title">Menu</span>
+          <button type="button" class="mobile-nav-close" aria-label="Close navigation">&times;</button>
+        </div>
+        <a href="/" class="nav-link">Inherited IRA</a>
+        <a href="/roth-vs-traditional-ira-calculator.html" class="nav-link">Roth vs. Trad.</a>
+        <a href="/rmd-calculator.html" class="nav-link active">RMD</a>
+        <a href="/#guides" class="nav-link">Guides</a>
+        <a href="/methodology.html" class="nav-link">Methodology</a>
+      </nav>
+      <div class="header-actions">
+        <div class="theme-menu">
+          <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Color theme: System" aria-haspopup="true" aria-expanded="false" aria-controls="theme-popover" title="Color theme: System">
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon-system" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          </button>
+          <div class="theme-popover" id="theme-popover" role="menu" aria-label="Color theme" hidden>
+            <span class="theme-popover-label" aria-hidden="true">Appearance</span>
+            <button type="button" class="theme-option" role="menuitemradio" data-theme-value="light" aria-checked="false"><span>Light</span><svg class="theme-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></button>
+            <button type="button" class="theme-option" role="menuitemradio" data-theme-value="dark" aria-checked="false"><span>Dark</span><svg class="theme-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></button>
+            <button type="button" class="theme-option" role="menuitemradio" data-theme-value="system" aria-checked="false"><span>System</span><svg class="theme-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></button>
+          </div>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="primary-nav">
+          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="mobile-overlay" id="mobile-overlay"></div>
+
+  <section class="hero-section">
+    <div class="container">
+      <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+        <ol class="breadcrumb-list">
+          <li><a href="/">Home</a></li>
+          <li aria-current="page">RMD Calculator</li>
+        </ol>
+      </nav>
+      <span class="verified-badge">IRS Pub 590-B Table III · 2026</span>
+      <h1 class="hero-title" style="max-width:22ch; margin-top:0.65rem;">RMD Calculator (Age 73+)</h1>
+      <p class="hero-subtitle">Enter your prior December 31 IRA balance and age to compute this year's exact Required Minimum Distribution, IRS divisor, estimated tax, and 10-year forecast.</p>
+    </div>
+  </section>
+
+  <main id="main-content" class="calculator-app-section">
+    <div class="container" id="calculator" data-default-suite="rmd">
+      <div class="suite-page-links" aria-label="Switch IRA calculator">
+        <a href="/" class="suite-page-pill">Inherited IRA (10-Year Rule)</a>
+        <a href="/roth-vs-traditional-ira-calculator.html" class="suite-page-pill">Roth vs. Traditional (2026)</a>
+        <a href="/rmd-calculator.html" class="suite-page-pill active" aria-current="page">RMD Calculator (Age 73+)</a>
+      </div>
+
+      <div class="suite-panel active" id="panel-rmd" data-suite-panel="rmd">
+        <div class="calc-grid">
+          <section class="calc-card" aria-label="RMD calculator inputs">
+            <div class="calc-header">
+              <h2>Your RMD details</h2>
+            </div>
+            <form class="calc-body" onsubmit="return false;" novalidate>
+              <div class="form-group">
+                <label class="form-label" for="rmd-balance">Prior Dec 31 IRA balance ($)</label>
+                <div class="input-with-prefix">
+                  <span class="input-prefix" aria-hidden="true">$</span>
+                  <input type="number" id="rmd-balance" class="form-control tabular-nums" value="500000" min="0" max="50000000" step="5000" inputmode="decimal">
+                </div>
+                <p class="form-help">IRS RMDs are always divided from your December 31 balance of the prior year.</p>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="rmd-age">Your age this year</label>
+                  <input type="number" id="rmd-age" class="form-control tabular-nums" value="73" min="72" max="105" inputmode="numeric">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="rmd-return">Expected return (%)</label>
+                  <input type="number" id="rmd-return" class="form-control tabular-nums" value="5.0" min="0" max="15" step="0.5" inputmode="decimal">
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="rmd-tax-rate">Est. combined tax rate (%)</label>
+                <input type="number" id="rmd-tax-rate" class="form-control tabular-nums" value="22" min="0" max="55" step="1" inputmode="decimal">
+              </div>
+            </form>
+          </section>
+
+          <section class="results-card" aria-label="RMD calculator results">
+            <div class="hero-result-card">
+              <div class="hero-result-top">
+                <span class="hero-plan-badge">IRS Pub 590-B Table III</span>
+                <div class="action-buttons">
+                  <span class="results-block-hint" style="align-self:center;">10-yr total: <strong id="rmd-total-10yr">$0</strong></span>
+                  <button type="button" id="btn-share-link" class="btn btn-outline btn-sm">Share link</button>
+                </div>
+              </div>
+              <div class="hero-metrics-grid">
+                <div class="hero-metric is-primary">
+                  <div class="hero-metric-label">This year's RMD</div>
+                  <div id="rmd-year1-amount" class="hero-metric-value tabular-nums">$0</div>
+                  <div class="hero-metric-sub">Due by December 31</div>
+                </div>
+                <div class="hero-metric">
+                  <div class="hero-metric-label">IRS divisor (% of bal.)</div>
+                  <div id="rmd-year1-divisor" class="hero-metric-value tabular-nums">26.5</div>
+                  <div class="hero-metric-sub">Uniform Lifetime Table</div>
+                </div>
+                <div class="hero-metric">
+                  <div class="hero-metric-label">Net after est. tax</div>
+                  <div id="rmd-year1-net" class="hero-metric-value tabular-nums">$0</div>
+                  <div class="hero-metric-sub">Est. tax: <span id="rmd-year1-tax">$0</span></div>
+                </div>
+              </div>
+              <p class="savings-basis" id="rmd-year1-sub"></p>
+            </div>
+
+            <div class="chart-section">
+              <div class="chart-header"><div class="chart-title">Projected annual RMD over the next 10 years</div></div>
+              <div id="rmd-chart-container" class="chart-svg-wrapper"></div>
+            </div>
+
+            <div class="schedule-table-wrap">
+              <div class="schedule-table-header"><h4>10-year RMD projection</h4></div>
+              <div class="table-scroll-container">
+                <table class="schedule-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Age</th>
+                      <th scope="col">Start balance</th>
+                      <th scope="col">IRS factor</th>
+                      <th scope="col">Required RMD</th>
+                      <th scope="col">Est. tax</th>
+                      <th scope="col">End balance</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rmd-schedule-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <article class="article-content" style="padding-bottom:var(--space-10);">
+        <div class="quick-answer-box">
+          <span class="quick-answer-label">Quick answer (2026)</span>
+          <p>To calculate your 2026 RMD, divide your prior December 31 Traditional IRA balance by the IRS Uniform Lifetime Table factor for your age (e.g., <strong>26.5</strong> at age 73, or <strong>3.77%</strong> of balance). Missing an RMD triggers a 25% excise tax, reducible to 10% via <a href="https://www.irs.gov/forms-pubs/about-form-5329" target="_blank" rel="noopener noreferrer">IRS Form 5329</a>. Source: <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B</a>.</p>
+        </div>
+
+        <div class="calc-cta-banner">
+          <div>
+            <h3>Browse exact RMD tables by age (73–85)</h3>
+            <p>See pre-computed distribution tables from $50,000 to $2,000,000 for your exact age.</p>
+          </div>
+          <a class="btn btn-primary" href="/rmd-table/index.html">View RMD Table by Age</a>
+        </div>
+
+        <h2>Frequently asked questions</h2>
+        <div class="faq-list">
+          <div class="faq-item">
+            <button type="button" class="faq-question" aria-expanded="false"><span>When do RMDs start under SECURE Act 2.0?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-answer">RMDs start at <strong>age 73</strong> for anyone born 1951–1959, and rise to <strong>age 75</strong> in 2033 for those born in 1960 or later. Your very first RMD can be delayed until April 1 of the following year, though doing so requires taking two RMDs in one tax year.</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-question" aria-expanded="false"><span>Does this table apply to Inherited IRAs?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-answer">No — non-spouse beneficiaries subject to annual RMDs use the <strong>Single Life Expectancy Table (Pub 590-B Table I)</strong> and must empty the account within 10 years. Use our <a href="/">Inherited IRA 10-Year Rule Optimizer</a> instead.</div>
+          </div>
+        </div>
+        <p style="margin-top:var(--space-6); font-size:0.875rem; color:var(--ink-muted);">Sources: <a href="https://www.irs.gov/retirement-plans/retirement-plan-and-ira-required-minimum-distributions-faqs" target="_blank" rel="noopener noreferrer">IRS RMD FAQs</a> · <a href="/methodology.html">2026 Methodology &amp; IRS Sources</a>.</p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <p>&copy; 2026 IRACALCULATOR (iracalculator.online). All rights reserved.</p>
+      <p><a href="/">Inherited IRA</a> &bull; <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Trad.</a> &bull; <a href="/methodology.html">Methodology</a> &bull; <a href="/rmd-table/index.html">RMD Tables</a> &bull; <a href="/states/index.html">State Tax Hub</a> &bull; <a href="/privacy.html">Privacy</a></p>
+    </div>
+  </footer>
+  <script type="module" src="/assets/js/calculator.js"></script>
+  <script type="module" src="/assets/js/main.js"></script>
+</body>
+</html>

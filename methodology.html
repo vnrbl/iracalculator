@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (function () {
+      var mode = 'system';
+      try {
+        var saved = localStorage.getItem('ira_theme_mode');
+        if (saved === 'light' || saved === 'dark') mode = saved;
+      } catch (e) {}
+      var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false;
+      document.documentElement.setAttribute('data-theme', mode === 'system' ? (systemDark ? 'dark' : 'light') : mode);
+      document.documentElement.setAttribute('data-theme-mode', mode);
+    })();
+  </script>
+  <title>2026 Methodology &amp; IRS Sources | IRACALCULATOR</title>
+  <meta name="description" content="Exact 2026 IRS tax brackets, standard deductions, IRA limits ($7,500/$8,600), and Pub 590-B formulas powering every calculator on iracalculator.online.">
+  <link rel="canonical" href="https://iracalculator.online/methodology.html">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#F8F6F0">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="IRACALCULATOR">
+  <meta property="og:url" content="https://iracalculator.online/methodology.html">
+  <meta property="og:title" content="2026 Methodology &amp; IRS Sources | IRACALCULATOR">
+  <meta property="og:description" content="See the exact 2026 IRS brackets, Pub 590-B tables, formulas, and assumptions behind our Inherited IRA, Roth vs. Traditional, and RMD calculators.">
+  <meta property="og:image" content="https://iracalculator.online/assets/og-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="2026 Methodology &amp; IRS Sources | IRACALCULATOR">
+  <meta name="twitter:description" content="Transparent 2026 IRS tax tables, formulas, and limitations for iracalculator.online.">
+  <meta name="twitter:image" content="https://iracalculator.online/assets/og-preview.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "name": "2026 Methodology & IRS Sources",
+        "url": "https://iracalculator.online/methodology.html",
+        "dateModified": "2026-12-20",
+        "publisher": { "@type": "Organization", "name": "IRACALCULATOR", "url": "https://iracalculator.online/" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://iracalculator.online/" },
+          { "@type": "ListItem", "position": 2, "name": "Methodology & IRS Sources", "item": "https://iracalculator.online/methodology.html" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="site-logo" aria-label="IRACALCULATOR home">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>IRA<span class="highlight">CALCULATOR</span></span>
+      </a>
+      <nav id="primary-nav" class="site-nav" aria-label="Primary">
+        <div class="mobile-nav-header">
+          <span class="mobile-nav-title">Menu</span>
+          <button type="button" class="mobile-nav-close" aria-label="Close navigation">&times;</button>
+        </div>
+        <a href="/" class="nav-link">Inherited IRA</a>
+        <a href="/roth-vs-traditional-ira-calculator.html" class="nav-link">Roth vs. Trad.</a>
+        <a href="/rmd-calculator.html" class="nav-link">RMD</a>
+        <a href="/#guides" class="nav-link">Guides</a>
+        <a href="/methodology.html" class="nav-link active">Methodology</a>
+      </nav>
+      <div class="header-actions">
+        <div class="theme-menu">
+          <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Color theme: System" aria-haspopup="true" aria-expanded="false" aria-controls="theme-popover" title="Color theme: System">
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon-system" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          </button>
+          <div class="theme-popover" id="theme-popover" role="menu" aria-label="Color theme" hidden>
+            <span class="theme-popover-label" aria-hidden="true">Appearance</span>
+            <button type="button" class="theme-option" role="menuitemradio" data-theme-value="light" aria-checked="false"><span>Light</span><svg class="theme-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></button>
+            <button type="button" class="theme-option" role="menuitemradio" data-theme-value="dark" aria-checked="false"><span>Dark</span><svg class="theme-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></button>
+            <button type="button" class="theme-option" role="menuitemradio" data-theme-value="system" aria-checked="false"><span>System</span><svg class="theme-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></button>
+          </div>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="primary-nav">
+          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="mobile-overlay" id="mobile-overlay"></div>
+
+  <main id="main-content">
+    <header class="article-header">
+      <div class="container">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+          <ol class="breadcrumb-list">
+            <li><a href="/">Home</a></li>
+            <li aria-current="page">Methodology &amp; IRS Sources</li>
+          </ol>
+        </nav>
+        <span class="verified-badge">Verified for Tax Year 2026</span>
+        <h1 style="margin-top:0.75rem;">Methodology, Formulas &amp; Official 2026 IRS Sources</h1>
+        <p class="article-meta">
+          <span>Reviewed: December 2026</span>
+          <span>Editorial Policy: Primary-source IRS verification</span>
+        </p>
+      </div>
+    </header>
+
+    <div class="container">
+      <article class="article-content">
+        <div class="quick-answer-box">
+          <span class="quick-answer-label">Transparency summary</span>
+          <p>Every calculation on <strong>iracalculator.online</strong> runs locally in your browser using a single unit-tested math engine built directly from 2026 IRS federal income tax brackets, standard deductions, IRA contribution limits ($7,500 under 50; $8,600 age 50+), and IRS Publication 590-B life expectancy tables. Zero financial data is sent to any server.</p>
+        </div>
+
+        <h2>1. Official 2026 Federal Tax Brackets &amp; Standard Deductions</h2>
+        <p>When you enter <strong>Gross income</strong>, our Inherited IRA optimizer automatically subtracts the official 2026 IRS standard deduction before applying marginal ordinary-income brackets:</p>
+        <div class="pseo-table-wrap">
+          <table class="pseo-table">
+            <thead>
+              <tr>
+                <th>Filing status</th>
+                <th>2026 Standard Deduction</th>
+                <th>12% ceiling</th>
+                <th>22% ceiling</th>
+                <th>24% ceiling</th>
+                <th>32% ceiling</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Single</strong></td><td>$16,100</td><td>$50,400</td><td>$105,700</td><td>$201,775</td><td>$256,225</td></tr>
+              <tr><td><strong>Married filing jointly</strong></td><td>$32,200</td><td>$100,800</td><td>$211,400</td><td>$403,550</td><td>$512,450</td></tr>
+              <tr><td><strong>Head of household</strong></td><td>$24,150</td><td>$67,450</td><td>$105,700</td><td>$201,750</td><td>$256,200</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>2. 2026 IRA Contribution Limits</h2>
+        <p>Our <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Traditional IRA Calculator</a> uses the official 2026 combined Traditional and Roth IRA annual limits:</p>
+        <ul>
+          <li><strong>Under age 50:</strong> $7,500 per year</li>
+          <li><strong>Age 50 and older:</strong> $8,600 per year ($7,500 base + $1,100 indexed catch-up contribution)</li>
+          <li><strong>Scope note:</strong> SECURE Act 2.0's age 60–63 "super catch-up" and high-earner mandatory Roth catch-up rules apply to workplace plans (401(k)/403(b)), not IRAs.</li>
+        </ul>
+
+        <h2>3. Inherited IRA 10-Year Rule &amp; Bracket-Smoothing Math</h2>
+        <p>Our flagship <a href="/">Inherited IRA optimizer</a> implements IRC § 401(a)(9) and IRS Final Regulations (TD 10001):</p>
+        <ul>
+          <li><strong>RMD timing:</strong> When the original owner died on or after their Required Beginning Date (age 73), annual RMDs for years 1–9 are computed as <code>prior year Dec 31 balance ÷ Single Life Expectancy factor</code> (IRS Pub 590-B Table I, reduced by 1 each subsequent year).</li>
+          <li><strong>Optimization algorithm:</strong> We binary-search for the optimal annual taxable-income cap that equalizes Year 10's marginal bracket with earlier years, evaluate every discrete federal bracket ceiling and Equal Annual payouts, and select the path producing the lowest cumulative 10-year federal + state tax while satisfying every mandatory RMD.</li>
+          <li><strong>Transparent comparison:</strong> Both total 10-year tax and net after-tax payouts are displayed because deferring withdrawals leaves funds compounding longer inside the tax-deferred account when returns exceed 0%.</li>
+        </ul>
+
+        <h2>4. Owner RMD Calculator (Age 73+)</h2>
+        <p>Our <a href="/rmd-calculator.html">RMD Calculator</a> divides your prior December 31 IRA balance by the exact single-year distribution period from IRS Publication 590-B Table III (Uniform Lifetime Table), covering ages 72–105. Browse individual age breakdowns in the <a href="/rmd-table/index.html">RMD Table by Age Hub</a>.</p>
+
+        <h2>5. Primary Authoritative Sources (IRS.gov)</h2>
+        <div class="source-list">
+          <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Publication 590-B — Distributions from Individual Retirement Arrangements (Tables I &amp; III)</a>
+          <a href="https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-ira-contribution-limits" target="_blank" rel="noopener noreferrer">IRS — IRA Contribution Limits &amp; Age 50+ Catch-Up Rules</a>
+          <a href="https://www.irs.gov/retirement-plans/retirement-plan-and-ira-required-minimum-distributions-faqs" target="_blank" rel="noopener noreferrer">IRS — Required Minimum Distributions (RMD) FAQs</a>
+          <a href="https://www.irs.gov/forms-pubs/about-form-5329" target="_blank" rel="noopener noreferrer">IRS Form 5329 — Additional Taxes &amp; Missed RMD Penalty Relief</a>
+        </div>
+
+        <h2>6. Model Limitations &amp; Editorial Policy</h2>
+        <p>These calculators are educational models, not individualized tax, legal, or investment advice. Estimates exclude itemized deductions, tax credits, Social Security provisional-income taxation, Medicare IRMAA surcharges, the Net Investment Income Tax (3.8%), and state-specific progressive brackets (state tiers use a flat representative rate unless customized). Always review distribution decisions with a licensed CPA or CFP.</p>
+        <p>We re-verify IRS tables whenever annual revenue procedures or treasury regulations are published. Spotted an issue? Please email <a href="mailto:contact@iracalculator.online">contact@iracalculator.online</a> or visit our <a href="/contact.html">contact page</a>.</p>
+
+        <div class="calc-cta-banner">
+          <div>
+            <h3>Test your numbers with 2026 IRS brackets</h3>
+            <p>Open any calculator — everything runs privately in your browser.</p>
+          </div>
+          <a class="btn btn-primary" href="/">Open Inherited IRA Calculator</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <p>&copy; 2026 IRACALCULATOR (iracalculator.online). All rights reserved.</p>
+      <p><a href="/about.html">About</a> &bull; <a href="/methodology.html">Methodology</a> &bull; <a href="/states/index.html">State Tax Hub</a> &bull; <a href="/rmd-table/index.html">RMD Tables</a> &bull; <a href="/privacy.html">Privacy</a> &bull; <a href="/terms.html">Terms</a> &bull; <a href="/disclaimer.html">Disclaimer</a></p>
+    </div>
+  </footer>
+  <script type="module" src="/assets/js/main.js"></script>
+</body>
+</html>
