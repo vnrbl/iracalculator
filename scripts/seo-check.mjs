@@ -127,10 +127,24 @@ if (!fs.existsSync(sitemapPath)) {
 }
 
 // 9. Verify critical root SEO assets
-for (const asset of ['robots.txt', 'llms.txt', '_redirects', '_headers', 'assets/og-preview.png']) {
+for (const asset of ['robots.txt', 'llms.txt', '_headers', 'assets/og-preview.png']) {
   if (!fs.existsSync(path.join(distDir, asset))) {
     errors.push(`Missing dist/${asset}`);
   }
+}
+
+// 10. Guard against invalid absolute source URLs in _redirects (Cloudflare Workers error 100324)
+const redirectsPath = path.join(distDir, '_redirects');
+if (fs.existsSync(redirectsPath)) {
+  const lines = fs.readFileSync(redirectsPath, 'utf8').split(/\r?\n/);
+  lines.forEach((raw, idx) => {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) return;
+    const source = line.split(/\s+/)[0];
+    if (/^https?:\/\//i.test(source)) {
+      errors.push(`[_redirects:${idx + 1}] Invalid absolute source URL "${source}" (Cloudflare Workers requires relative source paths starting with "/")`);
+    }
+  });
 }
 
 if (errors.length > 0) {

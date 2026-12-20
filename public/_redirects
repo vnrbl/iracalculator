@@ -1,2 +1,0 @@
-# Canonical domain redirect (www -> apex)
-https://www.iracalculator.online/* https://iracalculator.online/:splat 301
