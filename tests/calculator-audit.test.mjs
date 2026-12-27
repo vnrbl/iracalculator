@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import worker from '../worker.js';
 import {
   TAX_BRACKETS_2026,
   TAX_BRACKETS_2027,
@@ -887,4 +888,46 @@ test('CSV formula-injection sanitization & 1,000-run simulation performance', ()
   const elapsedMs = performance.now() - t0;
   console.log(`PERF: 1,000 full Inherited IRA simulations completed in ${elapsedMs.toFixed(1)}ms (${(elapsedMs / 1000).toFixed(3)}ms/run)`);
   assert.ok(elapsedMs < 5000, `Expected 1,000 simulations under 5s, got ${elapsedMs.toFixed(1)}ms`);
+});
+
+test('Worker enforces single-hop 301 HTTP-to-HTTPS and www-to-apex redirects with HSTS & CSP', async () => {
+  const mockEnv = {
+    ASSETS: {
+      async fetch() {
+        return new Response('<html>ok</html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+      }
+    }
+  };
+
+  // 1. http apex root -> 301 https apex root
+  const r1 = await worker.fetch(new Request('http://iracalculator.online/'), mockEnv);
+  assert.equal(r1.status, 301);
+  assert.equal(r1.headers.get('Location'), 'https://iracalculator.online/');
+  assert.equal(r1.headers.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
+
+  // 2. http deep URL with query string preserved -> 301 https
+  const r2 = await worker.fetch(new Request('http://iracalculator.online/rmd-calculator.html?age=75'), mockEnv);
+  assert.equal(r2.status, 301);
+  assert.equal(r2.headers.get('Location'), 'https://iracalculator.online/rmd-calculator.html?age=75');
+
+  // 3. http www -> single-hop 301 https apex
+  const r3 = await worker.fetch(new Request('http://www.iracalculator.online/states/texas-inherited-ira-tax.html'), mockEnv);
+  assert.equal(r3.status, 301);
+  assert.equal(r3.headers.get('Location'), 'https://iracalculator.online/states/texas-inherited-ira-tax.html');
+
+  // 4. https www -> 301 https apex
+  const r4 = await worker.fetch(new Request('https://www.iracalculator.online/methodology.html'), mockEnv);
+  assert.equal(r4.status, 301);
+  assert.equal(r4.headers.get('Location'), 'https://iracalculator.online/methodology.html');
+
+  // 5. Canonical https apex -> 200 with HSTS & strict CSP
+  const r5 = await worker.fetch(new Request('https://iracalculator.online/'), mockEnv);
+  assert.equal(r5.status, 200);
+  assert.equal(r5.headers.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
+  assert.ok(r5.headers.get('Content-Security-Policy')?.includes("script-src 'self'"));
+
+  // 6. Local dev http://localhost -> 200 (no redirect loop)
+  const r6 = await worker.fetch(new Request('http://localhost:8787/'), mockEnv);
+  assert.equal(r6.status, 200);
+  assert.equal(r6.headers.get('Strict-Transport-Security'), null);
 });
