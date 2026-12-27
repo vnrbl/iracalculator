@@ -147,7 +147,7 @@
               <option value="2027">2027 IRS Rules</option>
             </select>
           </div>
-          <span class="tax-year-citation" id="tax-year-citation">Rev. Proc. 2025-32 · Notice 2025-67</span>
+          <span class="tax-year-citation" id="tax-year-citation">IRS Rev. Proc. 2025-32 · IRS Notice 2025-67</span>
         </div>
       </div>
 
@@ -247,31 +247,31 @@
               <div class="warning-banner" id="rvt-warning-banner" role="status" hidden></div>
               <div class="hero-result-card">
                 <div class="hero-result-top">
-                  <span class="hero-plan-badge" id="rvt-winner-badge">Higher projected balance</span>
+                  <span class="hero-plan-badge" id="rvt-winner-badge">Higher projected balance: Roth IRA (2026 rules)</span>
                   <div class="action-buttons">
-                    <span class="results-block-hint" id="rvt-years-label" style="align-self:center;">At age 65</span>
+                    <span class="results-block-hint" id="rvt-years-label" style="align-self:center;">At age 65 (30 yrs)</span>
                   </div>
                 </div>
                 <div class="hero-metrics-grid">
                   <div class="hero-metric is-primary">
                     <div class="hero-metric-label">Projected difference</div>
-                    <div id="rvt-advantage" class="hero-metric-value tabular-nums">$0</div>
+                    <div id="rvt-advantage" class="hero-metric-value tabular-nums">$6,586</div>
                     <div class="hero-metric-sub">After-tax delta (illustrative)</div>
                   </div>
                   <div class="hero-metric">
                     <div class="hero-metric-label">Roth IRA (tax-free*)</div>
-                    <div id="rvt-roth-final" class="hero-metric-value tabular-nums">$0</div>
+                    <div id="rvt-roth-final" class="hero-metric-value tabular-nums">$948,354</div>
                     <div class="hero-metric-sub">*Qualified after age 59½ &amp; 5 yrs</div>
                   </div>
                   <div class="hero-metric">
                     <div class="hero-metric-label">Traditional + side fund</div>
-                    <div id="rvt-trad-final" class="hero-metric-value tabular-nums">$0</div>
-                    <div class="hero-metric-sub">Account: <span id="rvt-trad-account-only">$0</span> · Side fund: <span id="rvt-trad-side-fund">$0</span></div>
+                    <div id="rvt-trad-final" class="hero-metric-value tabular-nums">$941,768</div>
+                    <div class="hero-metric-sub">Account: <span id="rvt-trad-account-only">$758,683</span> · Side fund: <span id="rvt-trad-side-fund">$183,084</span></div>
                   </div>
                 </div>
-                <p class="cashflow-note" id="rvt-cashflow-note"></p>
+                <p class="cashflow-note" id="rvt-cashflow-note">Equal out-of-pocket cash flow: $7,500/yr after-tax into Roth vs. $7,500/yr pre-tax into Traditional + $2,025/yr upfront tax savings invested in a taxable side fund (15% LTCG drag).</p>
                 <p class="form-help" id="rvt-existing-balance-note" hidden></p>
-                <p class="savings-basis" id="rvt-winner-desc"></p>
+                <p class="savings-basis" id="rvt-winner-desc">Even with a lower retirement rate (20.0% vs. 27.0%), taxable capital-gains drag on the side fund narrows Traditional's edge. Source: IRS Notice 2025-67 (IR-2025-111). Illustrative — not guaranteed.</p>
               </div>
 
               <div class="chart-section">
@@ -302,7 +302,63 @@
                         <th scope="col">Trad. + side fund</th>
                       </tr>
                     </thead>
-                    <tbody id="rvt-schedule-tbody"></tbody>
+                    <tbody id="rvt-schedule-tbody">
+        <tr>
+          <th scope="row"><strong>Age 36</strong> <span class="sub-age">(Yr 1)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$34,775</td>
+          <td class="col-optimized tabular-nums">$34,775</td>
+          <td class="tabular-nums">$29,965</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 40</strong> <span class="sub-age">(Yr 5)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$81,213</td>
+          <td class="col-optimized tabular-nums">$81,213</td>
+          <td class="tabular-nums">$77,081</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 45</strong> <span class="sub-age">(Yr 10)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$160,056</td>
+          <td class="col-optimized tabular-nums">$160,056</td>
+          <td class="tabular-nums">$156,528</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 50</strong> <span class="sub-age">(Yr 15)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$270,636</td>
+          <td class="col-optimized tabular-nums">$270,636</td>
+          <td class="tabular-nums">$267,346</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 55</strong> <span class="sub-age">(Yr 20)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$425,731</td>
+          <td class="col-optimized tabular-nums">$425,731</td>
+          <td class="tabular-nums">$422,163</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 60</strong> <span class="sub-age">(Yr 25)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$643,259</td>
+          <td class="col-optimized tabular-nums">$643,259</td>
+          <td class="tabular-nums">$638,689</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 65</strong> <span class="sub-age">(Yr 30)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$948,354</td>
+          <td class="col-optimized tabular-nums">$948,354</td>
+          <td class="tabular-nums">$941,768</td>
+        </tr>
+      </tbody>
                   </table>
                 </div>
               </div>

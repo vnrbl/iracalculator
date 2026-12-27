@@ -147,7 +147,7 @@
               <option value="2027">2027 IRS Rules</option>
             </select>
           </div>
-          <span class="tax-year-citation" id="tax-year-citation">Rev. Proc. 2025-32 · Notice 2025-67</span>
+          <span class="tax-year-citation" id="tax-year-citation">IRS Rev. Proc. 2025-32 · IRS Notice 2025-67</span>
         </div>
       </div>
 
@@ -208,27 +208,27 @@
                 <div class="hero-result-top">
                   <span class="hero-plan-badge">IRS Pub 590-B Table III</span>
                   <div class="action-buttons">
-                    <span class="results-block-hint" style="align-self:center;">10-yr total: <strong id="rmd-total-10yr" class="tabular-nums">$0</strong></span>
+                    <span class="results-block-hint" style="align-self:center;">10-yr total: <strong id="rmd-total-10yr" class="tabular-nums">$234,557</strong></span>
                   </div>
                 </div>
                 <div class="hero-metrics-grid">
                   <div class="hero-metric is-primary">
                     <div class="hero-metric-label">This year's RMD</div>
-                    <div id="rmd-year1-amount" class="hero-metric-value tabular-nums">$0</div>
-                    <div class="hero-metric-sub" id="rmd-deadline-sub">Annual deadline: December 31</div>
+                    <div id="rmd-year1-amount" class="hero-metric-value tabular-nums">$18,868</div>
+                    <div class="hero-metric-sub" id="rmd-deadline-sub">First RMD RBD: April 1, 2027</div>
                   </div>
                   <div class="hero-metric">
                     <div class="hero-metric-label">IRS divisor (% of bal.)</div>
-                    <div id="rmd-year1-divisor" class="hero-metric-value tabular-nums">26.5</div>
+                    <div id="rmd-year1-divisor" class="hero-metric-value tabular-nums">26.5 (3.77%)</div>
                     <div class="hero-metric-sub">Uniform Lifetime Table</div>
                   </div>
                   <div class="hero-metric">
                     <div class="hero-metric-label">Net after est. tax</div>
-                    <div id="rmd-year1-net" class="hero-metric-value tabular-nums">$0</div>
-                    <div class="hero-metric-sub">Est. tax at assumed rate: <span id="rmd-year1-tax">$0</span></div>
+                    <div id="rmd-year1-net" class="hero-metric-value tabular-nums">$14,717</div>
+                    <div class="hero-metric-sub">Est. tax at assumed rate: <span id="rmd-year1-tax">$4,151</span></div>
                   </div>
                 </div>
-                <p class="savings-basis" id="rmd-year1-sub"></p>
+                <p class="savings-basis" id="rmd-year1-sub">Prior Dec 31 balance $500,000 ÷ IRS Table III factor 26.5 (age 73, birth year 1953). First RMD may be delayed until April 1, 2027 (your RBD), though deferring past Dec 31, 2026 requires taking two taxable RMDs in 2027.</p>
               </div>
 
               <div class="chart-section">
@@ -254,7 +254,97 @@
                         <th scope="col">End balance</th>
                       </tr>
                     </thead>
-                    <tbody id="rmd-schedule-tbody"></tbody>
+                    <tbody id="rmd-schedule-tbody">
+        <tr>
+          <th scope="row"><strong>Age 73</strong> <span class="sub-age">(2026)</span></th>
+          <td class="tabular-nums">$500,000</td>
+          <td class="tabular-nums">26.5</td>
+          <td class="col-optimized tabular-nums">$18,868</td>
+          <td class="tabular-nums">$4,151</td>
+          <td class="tabular-nums">$506,132</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 74</strong> <span class="sub-age">(2027)</span></th>
+          <td class="tabular-nums">$506,132</td>
+          <td class="tabular-nums">25.5</td>
+          <td class="col-optimized tabular-nums">$19,848</td>
+          <td class="tabular-nums">$4,367</td>
+          <td class="tabular-nums">$511,590</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 75</strong> <span class="sub-age">(2028)</span></th>
+          <td class="tabular-nums">$511,590</td>
+          <td class="tabular-nums">24.6</td>
+          <td class="col-optimized tabular-nums">$20,796</td>
+          <td class="tabular-nums">$4,575</td>
+          <td class="tabular-nums">$516,374</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 76</strong> <span class="sub-age">(2029)</span></th>
+          <td class="tabular-nums">$516,374</td>
+          <td class="tabular-nums">23.7</td>
+          <td class="col-optimized tabular-nums">$21,788</td>
+          <td class="tabular-nums">$4,793</td>
+          <td class="tabular-nums">$520,404</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 77</strong> <span class="sub-age">(2030)</span></th>
+          <td class="tabular-nums">$520,404</td>
+          <td class="tabular-nums">22.9</td>
+          <td class="col-optimized tabular-nums">$22,725</td>
+          <td class="tabular-nums">$5,000</td>
+          <td class="tabular-nums">$523,699</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 78</strong> <span class="sub-age">(2031)</span></th>
+          <td class="tabular-nums">$523,699</td>
+          <td class="tabular-nums">22.0</td>
+          <td class="col-optimized tabular-nums">$23,805</td>
+          <td class="tabular-nums">$5,237</td>
+          <td class="tabular-nums">$526,080</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 79</strong> <span class="sub-age">(2032)</span></th>
+          <td class="tabular-nums">$526,080</td>
+          <td class="tabular-nums">21.1</td>
+          <td class="col-optimized tabular-nums">$24,933</td>
+          <td class="tabular-nums">$5,485</td>
+          <td class="tabular-nums">$527,451</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 80</strong> <span class="sub-age">(2033)</span></th>
+          <td class="tabular-nums">$527,451</td>
+          <td class="tabular-nums">20.2</td>
+          <td class="col-optimized tabular-nums">$26,111</td>
+          <td class="tabular-nums">$5,745</td>
+          <td class="tabular-nums">$527,712</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 81</strong> <span class="sub-age">(2034)</span></th>
+          <td class="tabular-nums">$527,712</td>
+          <td class="tabular-nums">19.4</td>
+          <td class="col-optimized tabular-nums">$27,202</td>
+          <td class="tabular-nums">$5,984</td>
+          <td class="tabular-nums">$526,896</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 82</strong> <span class="sub-age">(2035)</span></th>
+          <td class="tabular-nums">$526,896</td>
+          <td class="tabular-nums">18.5</td>
+          <td class="col-optimized tabular-nums">$28,481</td>
+          <td class="tabular-nums">$6,266</td>
+          <td class="tabular-nums">$524,760</td>
+        </tr>
+      </tbody>
                   </table>
                 </div>
               </div>

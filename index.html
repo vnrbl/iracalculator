@@ -210,7 +210,7 @@
           </svg>
           Official 2026 &amp; 2027 IRS rules
         </span>
-        <h1 class="hero-title">Precision IRA planning workspace</h1>
+        <h1 class="hero-title">IRA Calculator 2026–2027: Inherited, Roth &amp; RMD</h1>
         <p class="hero-subtitle">
           Compare Inherited IRA 10-year schedules, Roth vs. Traditional cash flows, and owner RMDs locally in your browser.
         </p>
@@ -262,7 +262,7 @@
               <option value="2027">2027 IRS Rules</option>
             </select>
           </div>
-          <span class="tax-year-citation" id="tax-year-citation">Rev. Proc. 2025-32 · Notice 2025-67</span>
+          <span class="tax-year-citation" id="tax-year-citation">IRS Rev. Proc. 2025-32 · IRS Notice 2025-67</span>
         </div>
       </div>
 
@@ -451,9 +451,7 @@
 
                 <div class="form-group" style="margin-bottom:0;">
                   <label class="form-label" for="input-state">State income tax</label>
-                  <select id="input-state" class="form-control">
-                    <!-- Populated with all 50 states + DC + tiers + custom by calculator.js -->
-                  </select>
+                  <select id="input-state" class="form-control"><optgroup label="Quick tiers"><option value="NONE">No state tax — 0% (TX, FL, WA, NV…)</option><option value="LOW">Low average — 3.5%</option><option value="MED" selected>U.S. average — 5.5%</option><option value="HIGH">High average — 9.0%</option><option value="CUSTOM">Custom rate (%)…</option></optgroup><optgroup label="0% or IRA-exempt states (0%)"><option value="AK">Alaska — 0%</option><option value="FL">Florida — 0%</option><option value="NH">New Hampshire — 0%</option><option value="NV">Nevada — 0%</option><option value="SD">South Dakota — 0%</option><option value="TN">Tennessee — 0%</option><option value="TX">Texas — 0%</option><option value="WA">Washington — 0%</option><option value="WY">Wyoming — 0%</option><option value="IL">Illinois — 0% (IRA distributions exempt (Pub 120))</option><option value="MS">Mississippi — 0% (Qualified IRA payouts exempt)</option><option value="PA">Pennsylvania — 0% (Death payouts exempt* (PIT))</option></optgroup><optgroup label="States taxing IRA distributions"><option value="AL">Alabama — 5%</option><option value="AR">Arkansas — 3.9%</option><option value="AZ">Arizona — 2.5%</option><option value="CA">California — 9.3%</option><option value="CO">Colorado — 4.4%</option><option value="CT">Connecticut — 5.5%</option><option value="DC">District of Columbia — 8.5%</option><option value="DE">Delaware — 6.6%</option><option value="GA">Georgia — 5.19%</option><option value="HI">Hawaii — 8.25%</option><option value="IA">Iowa — 3.8%</option><option value="ID">Idaho — 5.3%</option><option value="IN">Indiana — 2.95%</option><option value="KS">Kansas — 5.58%</option><option value="KY">Kentucky — 3.5%</option><option value="LA">Louisiana — 3%</option><option value="MA">Massachusetts — 5%</option><option value="MD">Maryland — 4.75%</option><option value="ME">Maine — 6.75%</option><option value="MI">Michigan — 4.25%</option><option value="MN">Minnesota — 6.8%</option><option value="MO">Missouri — 4.7%</option><option value="MT">Montana — 5.9%</option><option value="NC">North Carolina — 3.99%</option><option value="ND">North Dakota — 1.95%</option><option value="NE">Nebraska — 4.55%</option><option value="NJ">New Jersey — 6.37%</option><option value="NM">New Mexico — 4.9%</option><option value="NY">New York — 6.85%</option><option value="OH">Ohio — 2.75%</option><option value="OK">Oklahoma — 4.75%</option><option value="OR">Oregon — 8.75%</option><option value="RI">Rhode Island — 4.75%</option><option value="SC">South Carolina — 6.2%</option><option value="UT">Utah — 4.5%</option><option value="VA">Virginia — 5.75%</option><option value="VT">Vermont — 6.6%</option><option value="WI">Wisconsin — 5.3%</option><option value="WV">West Virginia — 4.82%</option></optgroup></select>
                   <div id="custom-state-wrap" style="margin-top:0.5rem;" hidden>
                     <label class="form-label" for="input-custom-state">Custom state tax rate (%)</label>
                     <input type="number" id="input-custom-state" class="form-control tabular-nums" value="5.0" min="0" max="20" step="0.1" inputmode="decimal">
@@ -504,7 +502,7 @@
 
               <!-- Compact non-obstructive mobile summary right below inputs -->
               <div class="mobile-inline-summary" id="mobile-inline-summary" aria-live="polite">
-                <span id="mobile-summary-text">10-yr tax: — · Net: —</span>
+                <span id="mobile-summary-text">Tax: $63,398 vs $115,953 · Net: $263,751 vs $309,018</span>
                 <a href="#results-panel" class="btn btn-outline btn-sm">See comparison &darr;</a>
               </div>
 
@@ -541,7 +539,7 @@
               <!-- Block 1: Unified Hero Comparison Card -->
               <div class="hero-result-card">
                 <div class="hero-result-top">
-                  <span class="hero-plan-badge" id="hero-plan-badge">Tax Year 2026 Illustration · Not Financial Advice</span>
+                  <span class="hero-plan-badge" id="hero-plan-badge">Tax Year 2026 · Frozen-Bracket Illustration · Not Advice</span>
                   <div class="action-buttons">
                     <button type="button" id="btn-print-report" class="btn btn-primary btn-sm">
                       <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -570,23 +568,23 @@
                 <div class="hero-metrics-grid cols-2x2">
                   <div class="hero-metric is-primary">
                     <div class="hero-metric-label">Cumulative 10-yr est. tax</div>
-                    <div id="hero-total-tax" class="hero-metric-value tabular-nums">$0</div>
-                    <div class="hero-metric-sub" id="hero-total-tax-sub">Alt: $0 · Diff: $0</div>
+                    <div id="hero-total-tax" class="hero-metric-value tabular-nums">$63,398 (19.4%)</div>
+                    <div class="hero-metric-sub" id="hero-total-tax-sub">Alt: $115,953 (27.3%) · Diff: -$52,555</div>
                   </div>
                   <div class="hero-metric">
                     <div class="hero-metric-label">Nominal net IRA distributions</div>
-                    <div id="hero-net-total" class="hero-metric-value tabular-nums">$0</div>
-                    <div class="hero-metric-sub" id="hero-net-sub">Alt: $0 · Diff: $0 (uninvested)</div>
+                    <div id="hero-net-total" class="hero-metric-value tabular-nums">$263,751</div>
+                    <div class="hero-metric-sub" id="hero-net-sub">Alt: $309,018 · Diff: -$45,266 (uninvested)</div>
                   </div>
                   <div class="hero-metric">
                     <div class="hero-metric-label">Year 1 withdrawal &amp; est. tax</div>
-                    <div id="hero-y1-withdrawal" class="hero-metric-value tabular-nums">$0</div>
-                    <div class="hero-metric-sub" id="hero-y1-tax">Alt: $0 · Tax: $0</div>
+                    <div id="hero-y1-withdrawal" class="hero-metric-value tabular-nums">$44,147</div>
+                    <div class="hero-metric-sub" id="hero-y1-tax">Alt: $6,098 · Est. tax: $8,340 vs. $1,067</div>
                   </div>
                   <div class="hero-metric">
                     <div class="hero-metric-label">Year 10 final withdrawal &amp; tax</div>
-                    <div id="hero-y10-withdrawal" class="hero-metric-value tabular-nums">$0</div>
-                    <div class="hero-metric-sub" id="hero-y10-tax">Alt: $0 · Tax: $0</div>
+                    <div id="hero-y10-withdrawal" class="hero-metric-value tabular-nums">$20,505</div>
+                    <div class="hero-metric-sub" id="hero-y10-tax">Alt: $354,436 · Est. tax: $4,203 vs. $103,610</div>
                   </div>
                 </div>
 
@@ -605,7 +603,7 @@
                   <p class="form-help" id="ta-assumptions-note" style="margin:0;"></p>
                 </div>
 
-                <p class="savings-basis tradeoff-banner" id="savings-basis">Calculating your 10-year distribution comparison…</p>
+                <p class="savings-basis tradeoff-banner" id="savings-basis"><strong>Tradeoff summary (2026 rules, unindexed):</strong> Compared to <strong>Defer to Year 10</strong>, Tax-bracket smoothing models $52,555 lower cumulative estimated tax ($63,398 vs. $115,953) and $45,266 lower nominal uninvested net payouts ($263,751 vs. $309,018). Lower total tax does not automatically mean higher nominal wealth when positive growth compounds longer inside the deferred account — enable the optional reinvestment view above to compare time-adjusted outcomes.</p>
               </div>
 
               <!-- Block 2: Side-by-Side 2-Strategy Comparison Cards (Identical Assumptions) -->
@@ -622,10 +620,10 @@
                     <div class="scenario-desc">Solves for a level annual federal taxable-income ceiling while meeting any Table I RMDs and depleting to $0 in Year 10.</div>
                   </div>
                   <div class="scenario-metrics">
-                    <div class="metric-row"><span class="label">Total 10-yr withdrawals</span><span id="opt-total-withdrawn" class="value tabular-nums">$0</span></div>
-                    <div class="metric-row total-tax"><span class="label">Total est. tax (eff. rate)</span><span id="opt-total-tax" class="value tabular-nums">$0</span></div>
-                    <div class="metric-row"><span class="label">Year 10 tax</span><span id="opt-year10-tax" class="value tabular-nums">$0</span></div>
-                    <div class="metric-row"><span class="label">Net after-tax proceeds</span><span id="opt-net" class="value tabular-nums">$0</span></div>
+                    <div class="metric-row"><span class="label">Total 10-yr withdrawals</span><span id="opt-total-withdrawn" class="value tabular-nums">$327,149</span></div>
+                    <div class="metric-row total-tax"><span class="label">Total est. tax (eff. rate)</span><span id="opt-total-tax" class="value tabular-nums">$63,398 (19.4%)</span></div>
+                    <div class="metric-row"><span class="label">Year 10 tax</span><span id="opt-year10-tax" class="value tabular-nums">$4,203</span></div>
+                    <div class="metric-row"><span class="label">Net after-tax proceeds</span><span id="opt-net" class="value tabular-nums">$263,751</span></div>
                   </div>
                 </div>
 
@@ -636,15 +634,15 @@
                     <div class="scenario-desc" id="alt-card-desc">Withdraws only mandatory Table I RMDs in Years 1–9 ($0 if before RBD), then liquidates 100% by Dec 31 of Year 10.</div>
                   </div>
                   <div class="scenario-metrics">
-                    <div class="metric-row"><span class="label">Total 10-yr withdrawals</span><span id="alt-total-withdrawn" class="value tabular-nums">$0</span></div>
-                    <div class="metric-row total-tax"><span class="label">Total est. tax (eff. rate)</span><span id="alt-total-tax" class="value tabular-nums">$0</span></div>
-                    <div class="metric-row"><span class="label">Year 10 tax</span><span id="alt-year10-tax" class="value tabular-nums">$0</span></div>
-                    <div class="metric-row"><span class="label">Net after-tax proceeds</span><span id="alt-net" class="value tabular-nums">$0</span></div>
+                    <div class="metric-row"><span class="label">Total 10-yr withdrawals</span><span id="alt-total-withdrawn" class="value tabular-nums">$424,971</span></div>
+                    <div class="metric-row total-tax"><span class="label">Total est. tax (eff. rate)</span><span id="alt-total-tax" class="value tabular-nums">$115,953 (27.3%)</span></div>
+                    <div class="metric-row"><span class="label">Year 10 tax</span><span id="alt-year10-tax" class="value tabular-nums">$103,610</span></div>
+                    <div class="metric-row"><span class="label">Net after-tax proceeds</span><span id="alt-net" class="value tabular-nums">$309,018</span></div>
                   </div>
                 </div>
               </div>
 
-              <p class="comparison-note" id="comparison-note"></p>
+              <p class="comparison-note" id="comparison-note">Both strategies share identical $250,000 starting balance, 6.0% return, 2026 brackets, income, and state rate. Timing shifts tax-deferred compounding, so gross payouts differ ($327,149 vs. $424,971).</p>
 
               <!-- Block 3: Restrained Keyboard-Accessible SVG Chart -->
               <div class="chart-section" style="margin-top:var(--space-5);">
@@ -688,15 +686,181 @@
                         <th scope="col">Tax diff. (Smoothed − Alt.)</th>
                       </tr>
                     </thead>
-                    <tbody id="schedule-tbody"></tbody>
-                    <tfoot id="schedule-tfoot"></tfoot>
+                    <tbody id="schedule-tbody">
+        <tr data-year="1">
+          <th scope="row"><strong>Yr 1 (2026)</strong> <span class="sub-age">Age 45</span><span class="rmd-tag" title="Mandatory IRS Table I minimum: $6,098 (divisor 41)">RMD</span></th>
+          <td class="col-optimized tabular-nums">$44,147</td>
+          <td class="tabular-nums">$6,098</td>
+          <td class="tabular-nums">$220,853</td>
+          <td class="tabular-nums">$258,902</td>
+          <td class="tabular-nums">$8,340</td>
+          <td class="tabular-nums">$1,067</td>
+          <td class="tabular-nums diff-higher">+$7,273</td>
+        </tr>
+      
+        <tr data-year="2">
+          <th scope="row"><strong>Yr 2 (2027)</strong> <span class="sub-age">Age 46</span><span class="rmd-tag" title="Mandatory IRS Table I minimum: $5,521 (divisor 40)">RMD</span></th>
+          <td class="col-optimized tabular-nums">$41,772</td>
+          <td class="tabular-nums">$6,473</td>
+          <td class="tabular-nums">$192,332</td>
+          <td class="tabular-nums">$267,964</td>
+          <td class="tabular-nums">$7,925</td>
+          <td class="tabular-nums">$1,133</td>
+          <td class="tabular-nums diff-higher">+$6,792</td>
+        </tr>
+      
+        <tr data-year="3">
+          <th scope="row"><strong>Yr 3 (2028)</strong> <span class="sub-age">Age 47</span><span class="rmd-tag" title="Mandatory IRS Table I minimum: $4,932 (divisor 39)">RMD</span></th>
+          <td class="col-optimized tabular-nums">$39,338</td>
+          <td class="tabular-nums">$6,871</td>
+          <td class="tabular-nums">$164,534</td>
+          <td class="tabular-nums">$277,171</td>
+          <td class="tabular-nums">$7,499</td>
+          <td class="tabular-nums">$1,202</td>
+          <td class="tabular-nums diff-higher">+$6,296</td>
+        </tr>
+      
+        <tr data-year="4">
+          <th scope="row"><strong>Yr 4 (2029)</strong> <span class="sub-age">Age 48</span><span class="rmd-tag" title="Mandatory IRS Table I minimum: $4,330 (divisor 38)">RMD</span></th>
+          <td class="col-optimized tabular-nums">$36,842</td>
+          <td class="tabular-nums">$7,294</td>
+          <td class="tabular-nums">$137,564</td>
+          <td class="tabular-nums">$286,507</td>
+          <td class="tabular-nums">$7,062</td>
+          <td class="tabular-nums">$1,276</td>
+          <td class="tabular-nums diff-higher">+$5,786</td>
+        </tr>
+      
+        <tr data-year="5">
+          <th scope="row"><strong>Yr 5 (2030)</strong> <span class="sub-age">Age 49</span><span class="rmd-tag" title="Mandatory IRS Table I minimum: $3,718 (divisor 37)">RMD</span></th>
+          <td class="col-optimized tabular-nums">$34,285</td>
+          <td class="tabular-nums">$7,743</td>
+          <td class="tabular-nums">$111,533</td>
+          <td class="tabular-nums">$295,954</td>
+          <td class="tabular-nums">$6,615</td>
+          <td class="tabular-nums">$1,355</td>
+          <td class="tabular-nums diff-higher">+$5,259</td>
+        </tr>
+      
+        <tr data-year="6">
+          <th scope="row"><strong>Yr 6 (2031)</strong> <span class="sub-age">Age 50</span><span class="rmd-tag" title="Mandatory IRS Table I minimum: $3,098 (divisor 36)">RMD</span></th>
+          <td class="col-optimized tabular-nums">$31,663</td>
+          <td class="tabular-nums">$8,221</td>
+          <td class="tabular-nums">$86,561</td>
+          <td class="tabular-nums">$305,491</td>
+          <td class="tabular-nums">$6,156</td>
+          <td class="tabular-nums">$1,439</td>
+          <td class="tabular-nums diff-higher">+$4,717</td>
+        </tr>
+      
+        <tr data-year="7">
+          <th scope="row"><strong>Yr 7 (2032)</strong> <span class="sub-age">Age 51</span><span class="rmd-tag" title="Mandatory IRS Table I minimum: $2,473 (divisor 35)">RMD</span></th>
+          <td class="col-optimized tabular-nums">$28,976</td>
+          <td class="tabular-nums">$8,728</td>
+          <td class="tabular-nums">$62,779</td>
+          <td class="tabular-nums">$315,092</td>
+          <td class="tabular-nums">$5,686</td>
+          <td class="tabular-nums">$1,527</td>
+          <td class="tabular-nums diff-higher">+$4,158</td>
+        </tr>
+      
+        <tr data-year="8">
+          <th scope="row"><strong>Yr 8 (2033)</strong> <span class="sub-age">Age 52</span><span class="rmd-tag" title="Mandatory IRS Table I minimum: $1,846 (divisor 34)">RMD</span></th>
+          <td class="col-optimized tabular-nums">$26,222</td>
+          <td class="tabular-nums">$9,267</td>
+          <td class="tabular-nums">$40,324</td>
+          <td class="tabular-nums">$324,730</td>
+          <td class="tabular-nums">$5,204</td>
+          <td class="tabular-nums">$1,622</td>
+          <td class="tabular-nums diff-higher">+$3,582</td>
+        </tr>
+      
+        <tr data-year="9">
+          <th scope="row"><strong>Yr 9 (2034)</strong> <span class="sub-age">Age 53</span><span class="rmd-tag" title="Mandatory IRS Table I minimum: $1,222 (divisor 33)">RMD</span></th>
+          <td class="col-optimized tabular-nums">$23,399</td>
+          <td class="tabular-nums">$9,840</td>
+          <td class="tabular-nums">$19,344</td>
+          <td class="tabular-nums">$334,373</td>
+          <td class="tabular-nums">$4,709</td>
+          <td class="tabular-nums">$1,722</td>
+          <td class="tabular-nums diff-higher">+$2,987</td>
+        </tr>
+      
+        <tr data-year="10">
+          <th scope="row"><strong>Yr 10 (2035)</strong> <span class="sub-age">Age 54</span></th>
+          <td class="col-optimized tabular-nums">$20,505</td>
+          <td class="tabular-nums">$354,436</td>
+          <td class="tabular-nums">$0</td>
+          <td class="tabular-nums">$0</td>
+          <td class="tabular-nums">$4,203</td>
+          <td class="tabular-nums">$103,610</td>
+          <td class="tabular-nums diff-lower">-$99,407</td>
+        </tr>
+      </tbody>
+                    <tfoot id="schedule-tfoot">
+        <tr>
+          <th scope="row">10-year totals</th>
+          <td class="tabular-nums">$327,149</td>
+          <td class="tabular-nums">$424,971</td>
+          <td class="tabular-nums">$0</td>
+          <td class="tabular-nums">$0</td>
+          <td class="tabular-nums">$63,398</td>
+          <td class="tabular-nums">$115,953</td>
+          <td class="tabular-nums diff-lower">-$52,555</td>
+        </tr>
+        <tr class="tfoot-net-row">
+          <th scope="row">Net after-tax (nominal)</th>
+          <td colspan="2" class="tabular-nums">Diff: -$45,266</td>
+          <td colspan="2" class="tabular-nums">Year 10 tax: $4,203 vs. $103,610</td>
+          <td class="tabular-nums">$263,751</td>
+          <td class="tabular-nums">$309,018</td>
+          <td class="tabular-nums">-$45,266</td>
+        </tr>
+      </tfoot>
                   </table>
                 </div>
                 <div class="schedule-cards-container" id="schedule-cards-container" style="display:none;"></div>
               </div>
 
               <!-- Block 5: Provenance, Modified Inputs, Official Sources & Unsupported Situations -->
-              <div class="cs-card provenance-panel" style="margin-top:var(--space-4);" id="decade-takeaway"></div>
+              <div class="cs-card provenance-panel" style="margin-top:var(--space-4);" id="decade-takeaway">
+      <div class="provenance-grid">
+        <div class="provenance-block" id="modified-inputs-box">
+          <h4>Active &amp; modified inputs (Tax Year 2026)</h4>
+          <p class="modified-none">Using calculator default example assumptions. Adjust any field to compare your own figures locally.</p>
+          <p class="provenance-shared">Projection uses <strong>frozen 2026 federal brackets</strong> (IRS Rev. Proc. 2025-32, released October 9, 2025) — no future inflation indexing. Shared assumptions: $250,000 balance, 6.0% return, Married filing jointly, $32,200 std. deduction, flat 5.5% state tax.</p>
+        </div>
+
+        <div class="provenance-block">
+          <h4>Where these estimates come from</h4>
+          <ul class="provenance-list">
+            <li><strong>Balance &amp; RMD floor:</strong> Applies annual return to prior Dec 31 balance. If death occurred on/after RBD (April 1 following cohort RMD age 70½/72/73/75), Years 1–9 enforce IRS Pub 590-B Table I minimums (excluding any unpaid year-of-death RMD due separately). Both schedules reach <strong>$0</strong> by <strong>Dec 31, 2035</strong>.</li>
+            <li><strong>Incremental tax math:</strong> Computes <code>Tax(base + withdrawal) − Tax(base)</code> using 2026 federal brackets plus flat 5.5% state tax.</li>
+            <li><strong>Nominal vs. time-adjusted:</strong> Primary cards show nominal uninvested payouts; optional PV and after-tax reinvestment comparisons live under Investment &amp; time-value assumptions.</li>
+          </ul>
+        </div>
+
+        <div class="provenance-block">
+          <h4>Official tax-rule sources &amp; disclaimer</h4>
+          <ul class="provenance-list">
+            <li><a href="https://www.irs.gov/filing/federal-income-tax-rates-and-brackets" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32</a> (released October 9, 2025)</li>
+            <li><a href="https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-ira-contribution-limits" target="_blank" rel="noopener noreferrer">IRS Notice 2025-67 (IR-2025-111)</a> (released November 13, 2025)</li>
+            <li><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Publication 590-B, Tables I–III</a> &amp; T.D. 10001 (July 19, 2024; IRC § 401(a)(9)(C) &amp; (H))</li>
+            <li>IRS Notices 2022-53, 2023-54 &amp; 2024-35 (2021–2024 RMD relief) · State exemptions: IL (35 ILCS 5/203(a)(2)(F)), PA (61 Pa. Code § 101.6 PIT), MS (Miss. Code Ann. § 27-7-15(4)(i))</li>
+          </ul>
+          <p class="advice-boundary"><strong>Calculation, not financial advice:</strong> Illustrative mathematical projection — not tax, legal, or investment advice, and future results are not guaranteed. Have complex cases reviewed by a licensed CPA or CFP.</p>
+        </div>
+
+        <div class="provenance-block">
+          <h4>Situations not supported &amp; limitations</h4>
+          <ul class="provenance-list">
+            <li>Surviving spouses, EDBs (minor children, disabled, chronically ill, ≤10 yrs younger), inherited Roth IRAs, estates, charities, non-qualifying trusts, pre-2020 deaths, and unpaid year-of-death RMD sizing.</li>
+            <li>Unmodeled factors: decedent ghost-life Table I override, post-2026 bracket indexing, progressive state brackets, 3.8% NIIT, Medicare IRMAA, AMT, Form 8606 basis, and state inheritance/estate taxes.</li>
+          </ul>
+          <p class="provenance-links"><a href="/methodology.html">Full methodology &amp; dated rule matrix &rarr;</a> · <a href="/privacy.html">Local-only privacy guarantee &rarr;</a></p>
+        </div>
+      </div>
+    </div>
             </div>
 
           </section>
@@ -808,29 +972,29 @@
               <div class="warning-banner" id="rvt-warning-banner" role="status" hidden></div>
               <div class="hero-result-card">
                 <div class="hero-result-top">
-                  <span class="hero-plan-badge" id="rvt-winner-badge">Higher projected balance</span>
+                  <span class="hero-plan-badge" id="rvt-winner-badge">Higher projected balance: Roth IRA (2026 rules)</span>
                   <span class="results-block-hint" id="rvt-years-label">At age 65 (30 yrs)</span>
                 </div>
                 <div class="hero-metrics-grid">
                   <div class="hero-metric is-primary">
                     <div class="hero-metric-label">Projected difference</div>
-                    <div id="rvt-advantage" class="hero-metric-value tabular-nums">$0</div>
+                    <div id="rvt-advantage" class="hero-metric-value tabular-nums">$6,586</div>
                     <div class="hero-metric-sub">After-tax delta (illustrative)</div>
                   </div>
                   <div class="hero-metric">
                     <div class="hero-metric-label">Roth IRA (tax-free*)</div>
-                    <div id="rvt-roth-final" class="hero-metric-value tabular-nums">$0</div>
+                    <div id="rvt-roth-final" class="hero-metric-value tabular-nums">$948,354</div>
                     <div class="hero-metric-sub">*Qualified after age 59½ &amp; 5 yrs</div>
                   </div>
                   <div class="hero-metric">
                     <div class="hero-metric-label">Traditional + side fund</div>
-                    <div id="rvt-trad-final" class="hero-metric-value tabular-nums">$0</div>
-                    <div class="hero-metric-sub">Account: <span id="rvt-trad-account-only">$0</span> · Side fund: <span id="rvt-trad-side-fund">$0</span></div>
+                    <div id="rvt-trad-final" class="hero-metric-value tabular-nums">$941,768</div>
+                    <div class="hero-metric-sub">Account: <span id="rvt-trad-account-only">$758,683</span> · Side fund: <span id="rvt-trad-side-fund">$183,084</span></div>
                   </div>
                 </div>
-                <p class="cashflow-note" id="rvt-cashflow-note"></p>
+                <p class="cashflow-note" id="rvt-cashflow-note">Equal out-of-pocket cash flow: $7,500/yr after-tax into Roth vs. $7,500/yr pre-tax into Traditional + $2,025/yr upfront tax savings invested in a taxable side fund (15% LTCG drag).</p>
                 <p class="form-help" id="rvt-existing-balance-note" hidden></p>
-                <p class="savings-basis" id="rvt-winner-desc"></p>
+                <p class="savings-basis" id="rvt-winner-desc">Even with a lower retirement rate (20.0% vs. 27.0%), taxable capital-gains drag on the side fund narrows Traditional's edge. Source: IRS Notice 2025-67 (IR-2025-111). Illustrative — not guaranteed.</p>
               </div>
 
               <div class="chart-section">
@@ -863,7 +1027,63 @@
                         <th scope="col">Trad. + side fund</th>
                       </tr>
                     </thead>
-                    <tbody id="rvt-schedule-tbody"></tbody>
+                    <tbody id="rvt-schedule-tbody">
+        <tr>
+          <th scope="row"><strong>Age 36</strong> <span class="sub-age">(Yr 1)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$34,775</td>
+          <td class="col-optimized tabular-nums">$34,775</td>
+          <td class="tabular-nums">$29,965</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 40</strong> <span class="sub-age">(Yr 5)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$81,213</td>
+          <td class="col-optimized tabular-nums">$81,213</td>
+          <td class="tabular-nums">$77,081</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 45</strong> <span class="sub-age">(Yr 10)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$160,056</td>
+          <td class="col-optimized tabular-nums">$160,056</td>
+          <td class="tabular-nums">$156,528</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 50</strong> <span class="sub-age">(Yr 15)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$270,636</td>
+          <td class="col-optimized tabular-nums">$270,636</td>
+          <td class="tabular-nums">$267,346</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 55</strong> <span class="sub-age">(Yr 20)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$425,731</td>
+          <td class="col-optimized tabular-nums">$425,731</td>
+          <td class="tabular-nums">$422,163</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 60</strong> <span class="sub-age">(Yr 25)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$643,259</td>
+          <td class="col-optimized tabular-nums">$643,259</td>
+          <td class="tabular-nums">$638,689</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 65</strong> <span class="sub-age">(Yr 30)</span></th>
+          <td class="tabular-nums">$7,500</td>
+          <td class="tabular-nums">$948,354</td>
+          <td class="col-optimized tabular-nums">$948,354</td>
+          <td class="tabular-nums">$941,768</td>
+        </tr>
+      </tbody>
                   </table>
                 </div>
               </div>
@@ -933,26 +1153,26 @@
               <div class="hero-result-card">
                 <div class="hero-result-top">
                   <span class="hero-plan-badge">IRS Pub 590-B Table III</span>
-                  <span class="results-block-hint">10-year total RMDs: <strong id="rmd-total-10yr" class="tabular-nums">$0</strong></span>
+                  <span class="results-block-hint">10-year total RMDs: <strong id="rmd-total-10yr" class="tabular-nums">$234,557</strong></span>
                 </div>
                 <div class="hero-metrics-grid">
                   <div class="hero-metric is-primary">
                     <div class="hero-metric-label">This year's RMD</div>
-                    <div id="rmd-year1-amount" class="hero-metric-value tabular-nums">$0</div>
-                    <div class="hero-metric-sub" id="rmd-deadline-sub">Annual deadline: December 31</div>
+                    <div id="rmd-year1-amount" class="hero-metric-value tabular-nums">$18,868</div>
+                    <div class="hero-metric-sub" id="rmd-deadline-sub">First RMD RBD: April 1, 2027</div>
                   </div>
                   <div class="hero-metric">
                     <div class="hero-metric-label">IRS divisor (% of bal.)</div>
-                    <div id="rmd-year1-divisor" class="hero-metric-value tabular-nums">26.5</div>
+                    <div id="rmd-year1-divisor" class="hero-metric-value tabular-nums">26.5 (3.77%)</div>
                     <div class="hero-metric-sub">Uniform Lifetime Table</div>
                   </div>
                   <div class="hero-metric">
                     <div class="hero-metric-label">Net after est. tax</div>
-                    <div id="rmd-year1-net" class="hero-metric-value tabular-nums">$0</div>
-                    <div class="hero-metric-sub">Est. tax at assumed rate: <span id="rmd-year1-tax">$0</span></div>
+                    <div id="rmd-year1-net" class="hero-metric-value tabular-nums">$14,717</div>
+                    <div class="hero-metric-sub">Est. tax at assumed rate: <span id="rmd-year1-tax">$4,151</span></div>
                   </div>
                 </div>
-                <p class="savings-basis" id="rmd-year1-sub"></p>
+                <p class="savings-basis" id="rmd-year1-sub">Prior Dec 31 balance $500,000 ÷ IRS Table III factor 26.5 (age 73, birth year 1953). First RMD may be delayed until April 1, 2027 (your RBD), though deferring past Dec 31, 2026 requires taking two taxable RMDs in 2027.</p>
               </div>
 
               <div class="chart-section">
@@ -982,7 +1202,97 @@
                         <th scope="col">End balance</th>
                       </tr>
                     </thead>
-                    <tbody id="rmd-schedule-tbody"></tbody>
+                    <tbody id="rmd-schedule-tbody">
+        <tr>
+          <th scope="row"><strong>Age 73</strong> <span class="sub-age">(2026)</span></th>
+          <td class="tabular-nums">$500,000</td>
+          <td class="tabular-nums">26.5</td>
+          <td class="col-optimized tabular-nums">$18,868</td>
+          <td class="tabular-nums">$4,151</td>
+          <td class="tabular-nums">$506,132</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 74</strong> <span class="sub-age">(2027)</span></th>
+          <td class="tabular-nums">$506,132</td>
+          <td class="tabular-nums">25.5</td>
+          <td class="col-optimized tabular-nums">$19,848</td>
+          <td class="tabular-nums">$4,367</td>
+          <td class="tabular-nums">$511,590</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 75</strong> <span class="sub-age">(2028)</span></th>
+          <td class="tabular-nums">$511,590</td>
+          <td class="tabular-nums">24.6</td>
+          <td class="col-optimized tabular-nums">$20,796</td>
+          <td class="tabular-nums">$4,575</td>
+          <td class="tabular-nums">$516,374</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 76</strong> <span class="sub-age">(2029)</span></th>
+          <td class="tabular-nums">$516,374</td>
+          <td class="tabular-nums">23.7</td>
+          <td class="col-optimized tabular-nums">$21,788</td>
+          <td class="tabular-nums">$4,793</td>
+          <td class="tabular-nums">$520,404</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 77</strong> <span class="sub-age">(2030)</span></th>
+          <td class="tabular-nums">$520,404</td>
+          <td class="tabular-nums">22.9</td>
+          <td class="col-optimized tabular-nums">$22,725</td>
+          <td class="tabular-nums">$5,000</td>
+          <td class="tabular-nums">$523,699</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 78</strong> <span class="sub-age">(2031)</span></th>
+          <td class="tabular-nums">$523,699</td>
+          <td class="tabular-nums">22.0</td>
+          <td class="col-optimized tabular-nums">$23,805</td>
+          <td class="tabular-nums">$5,237</td>
+          <td class="tabular-nums">$526,080</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 79</strong> <span class="sub-age">(2032)</span></th>
+          <td class="tabular-nums">$526,080</td>
+          <td class="tabular-nums">21.1</td>
+          <td class="col-optimized tabular-nums">$24,933</td>
+          <td class="tabular-nums">$5,485</td>
+          <td class="tabular-nums">$527,451</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 80</strong> <span class="sub-age">(2033)</span></th>
+          <td class="tabular-nums">$527,451</td>
+          <td class="tabular-nums">20.2</td>
+          <td class="col-optimized tabular-nums">$26,111</td>
+          <td class="tabular-nums">$5,745</td>
+          <td class="tabular-nums">$527,712</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 81</strong> <span class="sub-age">(2034)</span></th>
+          <td class="tabular-nums">$527,712</td>
+          <td class="tabular-nums">19.4</td>
+          <td class="col-optimized tabular-nums">$27,202</td>
+          <td class="tabular-nums">$5,984</td>
+          <td class="tabular-nums">$526,896</td>
+        </tr>
+      
+        <tr>
+          <th scope="row"><strong>Age 82</strong> <span class="sub-age">(2035)</span></th>
+          <td class="tabular-nums">$526,896</td>
+          <td class="tabular-nums">18.5</td>
+          <td class="col-optimized tabular-nums">$28,481</td>
+          <td class="tabular-nums">$6,266</td>
+          <td class="tabular-nums">$524,760</td>
+        </tr>
+      </tbody>
                   </table>
                 </div>
               </div>
