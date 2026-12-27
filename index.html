@@ -305,6 +305,21 @@
                 </div>
               </div>
 
+              <!-- Scope Selector: Supported vs. Unsupported Beneficiary/Account Cases -->
+              <div class="form-group">
+                <label class="form-label" for="input-beneficiary-scope">
+                  <span>Account &amp; beneficiary scenario</span>
+                </label>
+                <select id="input-beneficiary-scope" class="form-control" aria-describedby="help-beneficiary-scope">
+                  <option value="nedb_traditional" selected>Traditional IRA — Non-spouse adult beneficiary (10-year rule)</option>
+                  <option value="surviving_spouse">Traditional IRA — Surviving spouse (spousal rules)</option>
+                  <option value="edb_stretch">Traditional IRA — Eligible beneficiary (minor child, disabled, chronically ill, ≤10 yrs younger)</option>
+                  <option value="roth_inherited">Inherited Roth IRA — Non-spouse beneficiary (tax-free 10-year rule)</option>
+                  <option value="estate_trust_charity">Traditional IRA — Estate, charity, or non-qualifying trust</option>
+                </select>
+                <p class="form-help" id="help-beneficiary-scope">This optimizer models post-2019 inherited Traditional IRAs subject to the SECURE Act 10-year rule.</p>
+              </div>
+
               <!-- Essential 1: Balance -->
               <div class="form-group">
                 <label class="form-label" for="input-balance">
@@ -460,144 +475,163 @@
               </button>
             </div>
 
-            <!-- Block 1: Single Unified Hero Result Card -->
-            <div class="hero-result-card">
-              <div class="hero-result-top">
-                <span class="hero-plan-badge" id="hero-plan-badge">Recommended: Bracket smoothing</span>
-                <div class="action-buttons">
-                  <button type="button" id="btn-print-report" class="btn btn-primary btn-sm">
-                    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>
-                    </svg>
-                    Print / PDF
-                  </button>
-                  <button type="button" id="btn-share-link" class="btn btn-outline btn-sm">
-                    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-                    </svg>
-                    Share link
-                  </button>
-                </div>
-              </div>
-
-              <div class="hero-metrics-grid">
-                <div class="hero-metric is-primary">
-                  <div class="hero-metric-label">Year 1 withdrawal</div>
-                  <div id="hero-y1-withdrawal" class="hero-metric-value tabular-nums">$0</div>
-                  <div class="hero-metric-sub" id="hero-y1-tax">Est. Year 1 tax: $0</div>
-                </div>
-                <div class="hero-metric">
-                  <div class="hero-metric-label">Est. 10-yr tax difference</div>
-                  <div id="display-savings" class="hero-metric-value tabular-nums" aria-live="polite" aria-atomic="true">$0</div>
-                  <div class="hero-metric-sub">Projected vs. Year-10 baseline (not guaranteed)</div>
-                </div>
-                <div class="hero-metric">
-                  <div class="hero-metric-label">Net after-tax payout</div>
-                  <div id="hero-net-total" class="hero-metric-value tabular-nums">$0</div>
-                  <div class="hero-metric-sub" id="hero-net-sub">After federal &amp; state taxes</div>
-                </div>
-              </div>
-
-              <p class="savings-basis" id="savings-basis">Calculating your optimal 10-year distribution path…</p>
-            </div>
-
-            <!-- Block 2: Interactive 3-Strategy Comparison Cards -->
-            <div class="results-block-head" style="margin-top:0;">
-              <h3>Compare all three strategies</h3>
-              <span class="results-block-hint">Click any card to inspect its schedule</span>
-            </div>
-
-            <div class="comparison-grid">
-              <div class="scenario-card" data-scenario="1" role="button" tabindex="0" aria-pressed="false">
-                <span class="badge-recommended" data-rec-badge hidden>Lowest tax</span>
-                <div class="scenario-header">
-                  <div class="scenario-title">Wait for Year 10</div>
-                  <div class="scenario-desc">Minimums only, then liquidate everything in Year 10</div>
-                </div>
-                <div class="scenario-metrics">
-                  <div class="metric-row total-tax"><span class="label">Total 10-yr tax</span><span id="s1-total-tax" class="value tabular-nums">$0</span></div>
-                  <div class="metric-row"><span class="label">Net after-tax</span><span id="s1-net" class="value tabular-nums">$0</span></div>
-                  <div class="metric-row"><span class="label">Year 10 tax</span><span id="s1-year10-tax" class="value tabular-nums" style="color:var(--danger);">$0</span></div>
-                </div>
-              </div>
-
-              <div class="scenario-card" data-scenario="2" role="button" tabindex="0" aria-pressed="false">
-                <span class="badge-recommended" data-rec-badge hidden>Lowest tax</span>
-                <div class="scenario-header">
-                  <div class="scenario-title">Equal annual plan</div>
-                  <div class="scenario-desc">Spread the remaining balance evenly across years 1–10</div>
-                </div>
-                <div class="scenario-metrics">
-                  <div class="metric-row"><span class="label">Total 10-yr tax</span><span id="s2-total-tax" class="value tabular-nums">$0</span></div>
-                  <div class="metric-row"><span class="label">Net after-tax</span><span id="s2-net" class="value tabular-nums">$0</span></div>
-                  <div class="metric-row"><span class="label">Year 10 tax</span><span id="s2-year10-tax" class="value tabular-nums">$0</span></div>
-                </div>
-              </div>
-
-              <div class="scenario-card" data-scenario="3" role="button" tabindex="0" aria-pressed="false">
-                <span class="badge-recommended" data-rec-badge hidden>Lowest tax</span>
-                <div class="scenario-header">
-                  <div class="scenario-title">Bracket smoothing</div>
-                  <div class="scenario-desc">Optimized income cap to minimize total 10-year tax</div>
-                </div>
-                <div class="scenario-metrics">
-                  <div class="metric-row total-tax"><span class="label">Total 10-yr tax</span><span id="s3-total-tax" class="value tabular-nums">$0</span></div>
-                  <div class="metric-row"><span class="label">Net after-tax</span><span id="s3-net" class="value tabular-nums">$0</span></div>
-                  <div class="metric-row"><span class="label">Year 10 tax</span><span id="s3-year10-tax" class="value tabular-nums">$0</span></div>
-                </div>
+            <!-- Unsupported Scenario Guard (shown when beneficiary/account/date is outside model scope) -->
+            <div class="unsupported-scope-card" id="inherited-unsupported-card" role="alert" hidden>
+              <span class="unsupported-badge">Outside Supported Model Scope</span>
+              <h3 id="unsupported-scope-title">Scenario not supported by this 10-year optimizer</h3>
+              <p id="unsupported-scope-reason"></p>
+              <p class="unsupported-citation" id="unsupported-scope-authority"></p>
+              <div class="unsupported-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-reset-supported-scope">Return to supported Non-Spouse Traditional IRA</button>
+                <a class="btn btn-outline btn-sm" href="/methodology.html">Review dated rule matrix</a>
+                <a class="btn btn-outline btn-sm" href="/guides/eligible-vs-non-eligible-beneficiaries.html">Beneficiary rules guide</a>
               </div>
             </div>
 
-            <p class="comparison-note" id="comparison-note"></p>
+            <div id="inherited-supported-results">
+              <!-- Live Invalid Assumption Banner -->
+              <div class="validation-banner" id="inherited-validation-banner" role="status" hidden></div>
 
-            <!-- Block 3: Keyboard-Accessible SVG Chart -->
-            <div class="chart-section" style="margin-top:var(--space-5);">
-              <div class="chart-header">
-                <div class="chart-title">Annual withdrawals: waiting vs. selected plan</div>
-                <div class="chart-legend">
-                  <div class="legend-item"><span class="legend-color" style="background:var(--danger);"></span> Wait for Year 10</div>
-                  <div class="legend-item"><span class="legend-color" style="background:var(--accent);"></span> <span id="chart-legend-active">Bracket smoothing</span></div>
+              <!-- Block 1: Unified Hero Comparison Card -->
+              <div class="hero-result-card">
+                <div class="hero-result-top">
+                  <span class="hero-plan-badge" id="hero-plan-badge">Tax Year 2026 Illustration · Not Financial Advice</span>
+                  <div class="action-buttons">
+                    <button type="button" id="btn-print-report" class="btn btn-primary btn-sm">
+                      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>
+                      </svg>
+                      Print summary
+                    </button>
+                    <button type="button" id="btn-export-csv" class="btn btn-outline btn-sm">
+                      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                      </svg>
+                      Export CSV
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Compliant Alternative Picker -->
+                <div class="alt-picker-bar">
+                  <span class="alt-picker-label">Compare bracket smoothing against:</span>
+                  <div class="alt-picker-group" role="group" aria-label="Choose compliant alternative strategy">
+                    <button type="button" class="btn-alt-choice active" id="btn-alt-wait" data-alt="1" aria-pressed="true">Defer to Year 10 (annual minimums only)</button>
+                    <button type="button" class="btn-alt-choice" id="btn-alt-equal" data-alt="2" aria-pressed="false">Equal annual installments (1/N)</button>
+                  </div>
+                </div>
+
+                <div class="hero-metrics-grid">
+                  <div class="hero-metric is-primary">
+                    <div class="hero-metric-label">Year 1 withdrawal (Smoothed)</div>
+                    <div id="hero-y1-withdrawal" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub" id="hero-y1-tax">Alt: $0 · Est. 2026 tax: $0</div>
+                  </div>
+                  <div class="hero-metric">
+                    <div class="hero-metric-label">Est. 10-yr tax difference</div>
+                    <div id="display-savings" class="hero-metric-value tabular-nums" aria-live="polite" aria-atomic="true">$0</div>
+                    <div class="hero-metric-sub">Illustrative projection vs. selected alternative (not guaranteed)</div>
+                  </div>
+                  <div class="hero-metric">
+                    <div class="hero-metric-label">Net after-tax proceeds (Smoothed)</div>
+                    <div id="hero-net-total" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub" id="hero-net-sub">Alt: $0 · Net diff: $0</div>
+                  </div>
+                </div>
+
+                <p class="savings-basis" id="savings-basis">Calculating your 10-year distribution comparison…</p>
+              </div>
+
+              <!-- Block 2: Side-by-Side 2-Strategy Comparison Cards (Identical Assumptions) -->
+              <div class="results-block-head" style="margin-top:0;">
+                <h3>Side-by-side strategy summary</h3>
+                <span class="results-block-hint">Identical balance, growth, Tax Year 2026, income &amp; state assumptions</span>
+              </div>
+
+              <div class="comparison-grid cols-2">
+                <div class="scenario-card selected" id="card-opt-summary">
+                  <span class="badge-recommended" id="opt-card-badge">Optimized schedule</span>
+                  <div class="scenario-header">
+                    <div class="scenario-title">Bracket smoothing</div>
+                    <div class="scenario-desc">Solves for a level annual federal taxable-income ceiling while meeting any Table I RMDs and depleting to $0 in Year 10.</div>
+                  </div>
+                  <div class="scenario-metrics">
+                    <div class="metric-row"><span class="label">Total 10-yr withdrawals</span><span id="opt-total-withdrawn" class="value tabular-nums">$0</span></div>
+                    <div class="metric-row total-tax"><span class="label">Total est. tax (eff. rate)</span><span id="opt-total-tax" class="value tabular-nums">$0</span></div>
+                    <div class="metric-row"><span class="label">Year 10 tax</span><span id="opt-year10-tax" class="value tabular-nums">$0</span></div>
+                    <div class="metric-row"><span class="label">Net after-tax proceeds</span><span id="opt-net" class="value tabular-nums">$0</span></div>
+                  </div>
+                </div>
+
+                <div class="scenario-card" id="card-alt-summary">
+                  <span class="badge-alt-plan" id="alt-card-badge">Compliant alternative</span>
+                  <div class="scenario-header">
+                    <div class="scenario-title" id="alt-card-title">Defer to Year 10 (annual minimums only)</div>
+                    <div class="scenario-desc" id="alt-card-desc">Withdraws only mandatory Table I RMDs in Years 1–9 ($0 if before RBD), then liquidates 100% by Dec 31 of Year 10.</div>
+                  </div>
+                  <div class="scenario-metrics">
+                    <div class="metric-row"><span class="label">Total 10-yr withdrawals</span><span id="alt-total-withdrawn" class="value tabular-nums">$0</span></div>
+                    <div class="metric-row total-tax"><span class="label">Total est. tax (eff. rate)</span><span id="alt-total-tax" class="value tabular-nums">$0</span></div>
+                    <div class="metric-row"><span class="label">Year 10 tax</span><span id="alt-year10-tax" class="value tabular-nums">$0</span></div>
+                    <div class="metric-row"><span class="label">Net after-tax proceeds</span><span id="alt-net" class="value tabular-nums">$0</span></div>
+                  </div>
                 </div>
               </div>
-              <div id="chart-interactive-tooltip" class="chart-tooltip-box">
-                <span class="cit-prompt">Hover, tap, or tab to a year bar to inspect withdrawals and taxes.</span>
+
+              <p class="comparison-note" id="comparison-note"></p>
+
+              <!-- Block 3: Restrained Keyboard-Accessible SVG Chart -->
+              <div class="chart-section" style="margin-top:var(--space-5);">
+                <div class="chart-header">
+                  <div class="chart-title" id="chart-comparison-title">Annual withdrawals: Bracket smoothing vs. Defer to Year 10</div>
+                  <div class="chart-legend">
+                    <div class="legend-item"><span class="legend-color" style="background:var(--accent);"></span> Bracket smoothing</div>
+                    <div class="legend-item"><span class="legend-color" style="background:var(--chart-alt-from);"></span> <span id="chart-legend-alt">Defer to Year 10</span></div>
+                  </div>
+                </div>
+                <div id="chart-interactive-tooltip" class="chart-tooltip-box">
+                  <span class="cit-prompt">Hover, tap, or use Tab / Arrow keys on a year bar to compare withdrawals, balances, and estimated taxes.</span>
+                </div>
+                <div id="chart-container" class="chart-svg-wrapper"></div>
               </div>
-              <div id="chart-container" class="chart-svg-wrapper"></div>
+
+              <!-- Block 4: Accessible 8-Column Side-by-Side Comparison Table + Cards -->
+              <div class="schedule-table-wrap" id="inh-schedule-wrap">
+                <div class="schedule-table-header">
+                  <div>
+                    <h4 id="schedule-active-label">Annual comparison — Bracket smoothing vs. Defer to Year 10</h4>
+                    <span class="table-scroll-hint">Swipe horizontally on narrow screens or switch to Cards</span>
+                  </div>
+                  <div class="view-toggle-group">
+                    <button type="button" class="btn-toggle active" id="btn-view-table">Table</button>
+                    <button type="button" class="btn-toggle" id="btn-view-cards">Cards</button>
+                  </div>
+                </div>
+                <div class="table-scroll-container" id="schedule-table-container" tabindex="0" role="region" aria-label="Inherited IRA side-by-side 10-year comparison table">
+                  <table class="schedule-table schedule-table-compare">
+                    <caption class="schedule-caption" id="schedule-table-caption">Tax Year 2026 side-by-side comparison of Bracket smoothing vs. Defer to Year 10 under identical assumptions.</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Period</th>
+                        <th scope="col">Smoothed withdrawal</th>
+                        <th scope="col">Alt. withdrawal</th>
+                        <th scope="col">Smoothed end bal.</th>
+                        <th scope="col">Alt. end bal.</th>
+                        <th scope="col">Smoothed est. tax</th>
+                        <th scope="col">Alt. est. tax</th>
+                        <th scope="col">Tax diff. (Smoothed − Alt.)</th>
+                      </tr>
+                    </thead>
+                    <tbody id="schedule-tbody"></tbody>
+                    <tfoot id="schedule-tfoot"></tfoot>
+                  </table>
+                </div>
+                <div class="schedule-cards-container" id="schedule-cards-container" style="display:none;"></div>
+              </div>
+
+              <!-- Block 5: Provenance, Modified Inputs, Official Sources & Unsupported Situations -->
+              <div class="cs-card provenance-panel" style="margin-top:var(--space-4);" id="decade-takeaway"></div>
             </div>
-
-            <!-- Block 4: Compact 6-Column Schedule + Concise 3-Bullet Takeaway -->
-            <div class="schedule-table-wrap" id="inh-schedule-wrap">
-              <div class="schedule-table-header">
-                <div>
-                  <h4 id="schedule-active-label">Bracket smoothing — year-by-year schedule</h4>
-                  <span class="table-scroll-hint">Swipe horizontally on narrow screens or switch to Cards</span>
-                </div>
-                <div class="view-toggle-group">
-                  <button type="button" class="btn-toggle active" id="btn-view-table">Table</button>
-                  <button type="button" class="btn-toggle" id="btn-view-cards">Cards</button>
-                </div>
-              </div>
-              <div class="table-scroll-container" id="schedule-table-container" tabindex="0" role="region" aria-label="Inherited IRA 10-year schedule table">
-                <table class="schedule-table">
-                  <caption class="visually-hidden">Year-by-year inherited IRA balance, withdrawal, estimated tax, effective tax rate, and ending balance</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Period</th>
-                      <th scope="col">Start balance</th>
-                      <th scope="col">Withdrawal</th>
-                      <th scope="col">Est. tax</th>
-                      <th scope="col">Eff. rate</th>
-                      <th scope="col">End balance</th>
-                    </tr>
-                  </thead>
-                  <tbody id="schedule-tbody"></tbody>
-                </table>
-              </div>
-              <div class="schedule-cards-container" id="schedule-cards-container" style="display:none;"></div>
-            </div>
-
-            <div class="cs-card" style="margin-top:var(--space-4);" id="decade-takeaway"></div>
 
           </section>
         </div>
@@ -856,9 +890,9 @@
           <article class="step-card">
             <div class="step-card-head">
               <span class="step-number" aria-hidden="true">3</span>
-              <h3 class="step-title">Share or print for your CPA</h3>
+              <h3 class="step-title">Print or export CSV locally</h3>
             </div>
-            <p class="step-desc">Copy a shareable link that preserves your exact inputs, or print a clean PDF summary with zero clutter to bring to your tax advisor.</p>
+            <p class="step-desc">Print a clean CPA summary or download a local CSV with full assumptions and official sources — no uploads, accounts, or balance-containing share URLs.</p>
           </article>
         </div>
       </div>

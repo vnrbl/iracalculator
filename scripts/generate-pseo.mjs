@@ -361,7 +361,7 @@ for (const code of WAVE_1_STATES) {
         <h3>Run your exact ${stateObj.name} numbers</h3>
         <p>Launch the Inherited IRA 10-Year Rule Optimizer pre-filled for ${stateObj.name} (${profile.rateLabel}).</p>
       </div>
-      <a class="btn btn-primary" href="/#tab=inherited&amp;bal=250000&amp;state=${profile.effectiveKey}">Open ${stateObj.name} Calculator</a>
+      <a class="btn btn-primary" href="/#tab=inherited&amp;state=${profile.effectiveKey}">Open ${stateObj.name} Calculator</a>
     </div>
 
     <h2>${stateObj.name} planning notes</h2>

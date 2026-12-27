@@ -260,7 +260,7 @@ export const STATE_TAX_RATES = STATE_TAX_LIST.reduce(
 
 export const STATE_TAX_LABELS = STATE_TAX_LIST.reduce(
   (map, s) => {
-    const pct = (s.rate * 100).toFixed(s.rate === 0 ? 0 : 2).replace(/\.?0+$/, '');
+    const pct = s.rate === 0 ? '0' : (s.rate * 100).toFixed(2).replace(/\.?0+$/, '');
     map[s.code] = s.note ? `${s.name} (${pct}% — ${s.note})` : `${s.name} (${pct}%)`;
     return map;
   },
@@ -277,7 +277,8 @@ export const STATE_TAX_LABELS = STATE_TAX_LIST.reduce(
  * Round to nearest cent using epsilon protection for binary floating-point edge values.
  */
 export function roundCents(val) {
-  return Math.round((Number(val) + Number.EPSILON) * 100) / 100;
+  const r = Math.round((Number(val) + Number.EPSILON) * 100) / 100;
+  return r === 0 ? 0 : r;
 }
 
 /**
@@ -916,4 +917,493 @@ export function runRmdSimulation(rawParams = {}) {
     totalNet: totalRmd - totalTax,
     schedule
   };
+}
+
+// =========================================================================
+// COMPARISON, VALIDATION, PROVENANCE & LOCAL CSV EXPORT HELPERS
+// =========================================================================
+
+export const DEFAULT_INHERITED_PARAMS = {
+  accountType: 'traditional_inherited',
+  beneficiaryClass: 'non_eligible_designated_beneficiary',
+  balance: 250000,
+  baseIncome: 95000,
+  incomeType: 'gross',
+  filingStatus: 'married',
+  diedAfterRBD: true,
+  ownerDeathYear: 2025,
+  annualGrowthRate: 6.0,
+  stateRateKey: 'MED',
+  customStateRate: 5.0,
+  beneficiaryAge: 45,
+  incomeGrowthRate: 2.5
+};
+
+export const ALTERNATIVE_DEFINITIONS = {
+  1: {
+    key: 1,
+    id: 'wait-year-10',
+    name: 'Defer to Year 10 (annual minimums only)',
+    shortName: 'Defer to Year 10',
+    ruleSummary: 'Withdraws only the mandatory IRS Pub 590-B Table I annual RMD in Years 1–9 ($0 if owner died before RBD), then liquidates 100% of the remaining balance by December 31 of Year 10.'
+  },
+  2: {
+    key: 2,
+    id: 'equal-annual',
+    name: 'Equal annual installments (1/N)',
+    shortName: 'Equal annual (1/N)',
+    ruleSummary: 'Withdraws 1/(11 − y) of the pre-withdrawal balance each year (floored at any mandatory Table I RMD), depleting the account to $0 by December 31 of Year 10.'
+  }
+};
+
+const OPTIMIZED_META = {
+  key: 3,
+  id: 'bracket-smoothing',
+  name: 'Bracket smoothing',
+  shortName: 'Bracket smoothing',
+  ruleSummary: 'Solves for a level annual federal taxable-income ceiling across Years 1–10 while meeting every mandatory Table I RMD floor and depleting the account to $0 by December 31 of Year 10.'
+};
+
+/**
+ * Strictly validate inherited-IRA assumptions and supported beneficiary scope
+ * without silently coercing invalid values into defaults.
+ */
+export function validateInheritedAssumptions(rawParams = {}) {
+  const scope = classifyInheritedScenario({
+    accountType: rawParams.accountType ?? DEFAULT_INHERITED_PARAMS.accountType,
+    beneficiaryClass: rawParams.beneficiaryClass ?? DEFAULT_INHERITED_PARAMS.beneficiaryClass,
+    ownerDeathYear: rawParams.ownerDeathYear ?? DEFAULT_INHERITED_PARAMS.ownerDeathYear,
+    diedAfterRBD: rawParams.diedAfterRBD ?? DEFAULT_INHERITED_PARAMS.diedAfterRBD
+  });
+
+  const errors = [];
+  const parseStrict = (v) => {
+    if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return NaN;
+    return typeof v === 'number' ? v : Number(String(v).trim());
+  };
+
+  if (rawParams.balance !== undefined) {
+    const bal = parseStrict(rawParams.balance);
+    if (!Number.isFinite(bal) || bal < 0 || bal > 50000000) {
+      errors.push({ field: 'balance', code: 'invalid_balance', message: 'Starting balance must be between $0 and $50,000,000.' });
+    }
+  }
+  if (rawParams.baseIncome !== undefined) {
+    const inc = parseStrict(rawParams.baseIncome);
+    if (!Number.isFinite(inc) || inc < 0 || inc > 10000000) {
+      errors.push({ field: 'baseIncome', code: 'invalid_income', message: 'Annual non-IRA income must be between $0 and $10,000,000.' });
+    }
+  }
+  if (rawParams.annualGrowthRate !== undefined) {
+    const g = parseStrict(rawParams.annualGrowthRate);
+    if (!Number.isFinite(g) || g < -30 || g > 20) {
+      errors.push({ field: 'annualGrowthRate', code: 'invalid_growth', message: 'Expected annual return must be between -30% and 20%.' });
+    }
+  }
+  if (rawParams.incomeGrowthRate !== undefined) {
+    const ig = parseStrict(rawParams.incomeGrowthRate);
+    if (!Number.isFinite(ig) || ig < 0 || ig > 15) {
+      errors.push({ field: 'incomeGrowthRate', code: 'invalid_income_growth', message: 'Annual income growth must be between 0% and 15%.' });
+    }
+  }
+  if (rawParams.beneficiaryAge !== undefined) {
+    const age = parseStrict(rawParams.beneficiaryAge);
+    if (!Number.isFinite(age) || !Number.isInteger(age) || age < 0 || age > 120) {
+      errors.push({ field: 'beneficiaryAge', code: 'invalid_age', message: 'Beneficiary age in Year 1 must be a whole number between 0 and 120.' });
+    }
+  }
+  if (rawParams.filingStatus !== undefined && !['single', 'married', 'hoh'].includes(rawParams.filingStatus)) {
+    errors.push({ field: 'filingStatus', code: 'invalid_filing_status', message: 'Filing status must be Single, Married filing jointly, or Head of household.' });
+  }
+  if (rawParams.incomeType !== undefined && !['gross', 'taxable'].includes(rawParams.incomeType)) {
+    errors.push({ field: 'incomeType', code: 'invalid_income_type', message: 'Income basis must be gross or taxable.' });
+  }
+  if (rawParams.stateRateKey !== undefined) {
+    const key = rawParams.stateRateKey;
+    const validKey = key === 'CUSTOM' || Object.prototype.hasOwnProperty.call(STATE_TAX_RATES, key);
+    if (!validKey) {
+      errors.push({ field: 'stateRateKey', code: 'invalid_state', message: `Unsupported state selection "${key}".` });
+    } else if (key === 'CUSTOM') {
+      const cs = parseStrict(rawParams.customStateRate);
+      if (!Number.isFinite(cs) || cs < 0 || cs > 20) {
+        errors.push({ field: 'customStateRate', code: 'invalid_custom_state', message: 'Custom state tax rate must be between 0% and 20%.' });
+      }
+    }
+  }
+  if (rawParams.ownerDeathYear !== undefined) {
+    const dy = validateOwnerDeathYear(rawParams.ownerDeathYear);
+    if (!dy.valid) {
+      errors.push({ field: 'ownerDeathYear', code: dy.code, message: dy.message });
+    }
+  }
+
+  return {
+    valid: scope.supported && errors.length === 0,
+    supported: scope.supported,
+    scope,
+    errors
+  };
+}
+
+function fmtUsdPlain(val) {
+  const n = Math.round(Number(val));
+  return `${n < 0 ? '-$' : '$'}${Math.abs(n).toLocaleString('en-US')}`;
+}
+
+function fmtPctPlain(val, digits = 1) {
+  return `${Number(val).toFixed(digits)}%`;
+}
+
+/**
+ * Describe which inherited-IRA assumptions differ from calculator defaults.
+ */
+export function describeModifiedInputs(rawParams = {}, defaults = DEFAULT_INHERITED_PARAMS) {
+  const changes = [];
+  const p = { ...defaults, ...rawParams };
+
+  const numChanged = (a, b) => Math.abs(parseFinite(a, b) - b) > 1e-9;
+
+  if (numChanged(p.balance, defaults.balance)) {
+    changes.push({
+      field: 'balance',
+      label: 'Starting balance',
+      currentDisplay: fmtUsdPlain(parseFinite(p.balance, defaults.balance)),
+      defaultDisplay: fmtUsdPlain(defaults.balance)
+    });
+  }
+  if (numChanged(p.baseIncome, defaults.baseIncome)) {
+    changes.push({
+      field: 'baseIncome',
+      label: 'Annual non-IRA income',
+      currentDisplay: fmtUsdPlain(parseFinite(p.baseIncome, defaults.baseIncome)),
+      defaultDisplay: fmtUsdPlain(defaults.baseIncome)
+    });
+  }
+  if (p.incomeType !== defaults.incomeType) {
+    changes.push({
+      field: 'incomeType',
+      label: 'Income basis',
+      currentDisplay: p.incomeType === 'taxable' ? 'Taxable income' : 'Gross income',
+      defaultDisplay: defaults.incomeType === 'taxable' ? 'Taxable income' : 'Gross income'
+    });
+  }
+  if (p.filingStatus !== defaults.filingStatus) {
+    changes.push({
+      field: 'filingStatus',
+      label: 'Filing status',
+      currentDisplay: FILING_STATUS_LABELS[p.filingStatus] || p.filingStatus,
+      defaultDisplay: FILING_STATUS_LABELS[defaults.filingStatus] || defaults.filingStatus
+    });
+  }
+  if (Boolean(p.diedAfterRBD) !== Boolean(defaults.diedAfterRBD)) {
+    changes.push({
+      field: 'diedAfterRBD',
+      label: 'Owner RBD status',
+      currentDisplay: p.diedAfterRBD ? 'On/after RBD (annual RMDs)' : 'Before RBD (no Years 1–9 RMDs)',
+      defaultDisplay: defaults.diedAfterRBD ? 'On/after RBD (annual RMDs)' : 'Before RBD (no Years 1–9 RMDs)'
+    });
+  }
+  const dyVal = String(p.ownerDeathYear).trim();
+  if (dyVal !== String(defaults.ownerDeathYear)) {
+    changes.push({
+      field: 'ownerDeathYear',
+      label: 'Owner year of death',
+      currentDisplay: dyVal,
+      defaultDisplay: String(defaults.ownerDeathYear)
+    });
+  }
+  if (numChanged(p.annualGrowthRate, defaults.annualGrowthRate)) {
+    changes.push({
+      field: 'annualGrowthRate',
+      label: 'Expected annual return',
+      currentDisplay: fmtPctPlain(parseFinite(p.annualGrowthRate, defaults.annualGrowthRate), 1),
+      defaultDisplay: fmtPctPlain(defaults.annualGrowthRate, 1)
+    });
+  }
+  if (p.stateRateKey !== defaults.stateRateKey || (p.stateRateKey === 'CUSTOM' && numChanged(p.customStateRate, defaults.customStateRate))) {
+    const curLabel = p.stateRateKey === 'CUSTOM'
+      ? `Custom (${fmtPctPlain(parseFinite(p.customStateRate, 0), 1)})`
+      : (STATE_TAX_LABELS[p.stateRateKey] || p.stateRateKey);
+    const defLabel = STATE_TAX_LABELS[defaults.stateRateKey] || defaults.stateRateKey;
+    changes.push({
+      field: 'stateRateKey',
+      label: 'State income tax',
+      currentDisplay: curLabel,
+      defaultDisplay: defLabel
+    });
+  }
+  if (Math.round(parseFinite(p.beneficiaryAge, defaults.beneficiaryAge)) !== defaults.beneficiaryAge) {
+    changes.push({
+      field: 'beneficiaryAge',
+      label: 'Beneficiary age (Yr 1)',
+      currentDisplay: `Age ${Math.round(parseFinite(p.beneficiaryAge, defaults.beneficiaryAge))}`,
+      defaultDisplay: `Age ${defaults.beneficiaryAge}`
+    });
+  }
+  if (numChanged(p.incomeGrowthRate, defaults.incomeGrowthRate)) {
+    changes.push({
+      field: 'incomeGrowthRate',
+      label: 'Annual income growth',
+      currentDisplay: fmtPctPlain(parseFinite(p.incomeGrowthRate, defaults.incomeGrowthRate), 1),
+      defaultDisplay: fmtPctPlain(defaults.incomeGrowthRate, 1)
+    });
+  }
+
+  return changes;
+}
+
+/**
+ * Build an aligned side-by-side comparison between the optimized schedule
+ * (Bracket smoothing, scenario3) and one clearly defined compliant alternative
+ * (1 = Defer to Year 10, 2 = Equal annual 1/N) under identical assumptions.
+ */
+export function buildScenarioComparison(simResult, alternativeKey = 1) {
+  const altKey = alternativeKey === 2 ? 2 : 1;
+  const opt = simResult.scenario3;
+  const alt = altKey === 2 ? simResult.scenario2 : simResult.scenario1;
+  const altMeta = ALTERNATIVE_DEFINITIONS[altKey];
+
+  const rows = opt.schedule.map((o, idx) => {
+    const a = alt.schedule[idx];
+    return {
+      year: o.year,
+      calendarYear: o.calendarYear,
+      age: o.age,
+      minRMD: o.minRMD,
+      rmdDivisor: o.rmdDivisor,
+      penaltyReliefYear: o.penaltyReliefYear,
+      optStartBalance: o.startingBalance,
+      altStartBalance: a.startingBalance,
+      optGrowth: o.growth,
+      altGrowth: a.growth,
+      optWithdrawal: o.withdrawal,
+      altWithdrawal: a.withdrawal,
+      withdrawalDiff: o.withdrawal - a.withdrawal,
+      optEndBalance: o.endingBalance,
+      altEndBalance: a.endingBalance,
+      balanceDiff: o.endingBalance - a.endingBalance,
+      optFederalTax: o.federalTax,
+      optStateTax: o.stateTax,
+      optTax: o.taxes,
+      optEffectiveRate: o.effectiveRate,
+      optTopBracket: o.topBracket,
+      altFederalTax: a.federalTax,
+      altStateTax: a.stateTax,
+      altTax: a.taxes,
+      altEffectiveRate: a.effectiveRate,
+      altTopBracket: a.topBracket,
+      taxDiff: o.taxes - a.taxes
+    };
+  });
+
+  const totals = {
+    optTotalWithdrawn: opt.totalWithdrawn,
+    altTotalWithdrawn: alt.totalWithdrawn,
+    withdrawnDiff: opt.totalWithdrawn - alt.totalWithdrawn,
+    optTotalGrowth: opt.totalGrowth,
+    altTotalGrowth: alt.totalGrowth,
+    growthDiff: opt.totalGrowth - alt.totalGrowth,
+    optTotalTax: opt.totalTax,
+    altTotalTax: alt.totalTax,
+    taxDiff: opt.totalTax - alt.totalTax,
+    estimatedTaxReduction: alt.totalTax - opt.totalTax,
+    optNetAfterTax: opt.netAfterTax,
+    altNetAfterTax: alt.netAfterTax,
+    netAfterTaxDiff: opt.netAfterTax - alt.netAfterTax,
+    optEffectiveRate: opt.effectiveRate,
+    altEffectiveRate: alt.effectiveRate,
+    effectiveRateDiff: opt.effectiveRate - alt.effectiveRate,
+    optYear10Tax: opt.year10Tax,
+    altYear10Tax: alt.year10Tax,
+    year10TaxDiff: opt.year10Tax - alt.year10Tax,
+    finalYearOptBalance: rows[rows.length - 1].optEndBalance,
+    finalYearAltBalance: rows[rows.length - 1].altEndBalance
+  };
+
+  return {
+    taxYear: TAX_YEAR,
+    sharedAssumptions: {
+      ...simResult.params,
+      stateRate: simResult.stateRate,
+      stdDeduction: simResult.stdDeduction,
+      year1TaxableBase: simResult.year1TaxableBase,
+      firstDistributionYear: simResult.firstDistributionYear,
+      finalDeadlineYear: simResult.finalDeadlineYear,
+      finalDeadlineDate: simResult.finalDeadlineDate
+    },
+    optimizedMeta: OPTIMIZED_META,
+    alternativeMeta: altMeta,
+    alternativeKey: altKey,
+    rows,
+    totals
+  };
+}
+
+function csvCell(value) {
+  const str = String(value ?? '');
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function csvMoney(value) {
+  return roundCents(value).toFixed(2);
+}
+
+/**
+ * Pure RFC-4180 CSV export of the 2-scenario inherited-IRA comparison.
+ * Generated strictly in browser memory — zero network calls.
+ */
+export function buildComparisonCsv(simResult, alternativeKey = 1) {
+  const comp = buildScenarioComparison(simResult, alternativeKey);
+  const a = comp.sharedAssumptions;
+  const modified = describeModifiedInputs(simResult.params, DEFAULT_INHERITED_PARAMS);
+  const modifiedSummary = modified.length > 0
+    ? modified.map(m => `${m.label}: ${m.defaultDisplay} -> ${m.currentDisplay}`).join('; ')
+    : 'None (using default example assumptions)';
+
+  const stateLabel = a.stateRateKey === 'CUSTOM'
+    ? `Custom (${roundCents(a.stateRate * 100).toFixed(2)}%)`
+    : (STATE_TAX_LABELS[a.stateRateKey] || a.stateRateKey);
+
+  const lines = [
+    ['Report', 'Inherited IRA 10-Year Withdrawal Comparison'],
+    ['Disclaimer', 'Mathematical Tax Illustration — Not Financial, Tax, or Legal Advice (Projections Not Guaranteed)'],
+    ['Tax Year', String(comp.taxYear)],
+    ['Official Sources', 'IRS Rev. Proc. 2025-32; IRC Sec. 401(a)(9)(H); 26 CFR 1.401(a)(9)-4 & -5 (T.D. 10001); IRS Pub 590-B Table I; IRS Notices 2022-53, 2023-54, 2024-35'],
+    ['Supported Scope', 'Inherited Traditional IRA, Non-Eligible Designated Beneficiary (NEDB), Owner Death 2020-2026'],
+    ['Starting Balance ($)', csvMoney(a.balance)],
+    ['Owner Year of Death', String(a.ownerDeathYear)],
+    ['Final Depletion Deadline', a.finalDeadlineDate],
+    ['Owner RBD Status', a.diedAfterRBD ? 'On or after RBD (age 73; annual Table I RMDs required)' : 'Before RBD (no Years 1-9 RMDs required)'],
+    ['Beneficiary Age (Year 1)', String(a.beneficiaryAge)],
+    ['Filing Status', FILING_STATUS_LABELS[a.filingStatus] || a.filingStatus],
+    ['Annual Non-IRA Income ($)', csvMoney(a.baseIncome)],
+    ['Income Basis', a.incomeType === 'gross' ? 'Gross income (2026 standard deduction applied)' : 'Taxable income (no additional standard deduction)'],
+    ['2026 Standard Deduction Applied ($)', csvMoney(a.stdDeduction)],
+    ['Annual Income Growth (%)', roundCents(a.incomeGrowthRate).toFixed(2)],
+    ['Expected Annual Return (%)', roundCents(a.annualGrowthRate).toFixed(2)],
+    ['State Tax Selection', stateLabel],
+    ['Modeled State Tax Rate (%)', roundCents(a.stateRate * 100).toFixed(2)],
+    ['Modified Inputs vs Defaults', modifiedSummary],
+    ['Optimized Strategy', `${comp.optimizedMeta.name} — ${comp.optimizedMeta.ruleSummary}`],
+    ['Compared Alternative Strategy', `${comp.alternativeMeta.name} — ${comp.alternativeMeta.ruleSummary}`],
+    [],
+    [
+      'Year',
+      'Calendar Year',
+      'Beneficiary Age',
+      'IRS Table I Divisor',
+      'Mandatory Min RMD ($)',
+      'Smoothed Start Balance ($)',
+      'Smoothed Growth ($)',
+      'Smoothed Withdrawal ($)',
+      'Smoothed Federal Tax ($)',
+      'Smoothed State Tax ($)',
+      'Smoothed Total Tax ($)',
+      'Smoothed Eff. Rate (%)',
+      'Smoothed End Balance ($)',
+      `${comp.alternativeMeta.shortName} Start Balance ($)`,
+      `${comp.alternativeMeta.shortName} Growth ($)`,
+      `${comp.alternativeMeta.shortName} Withdrawal ($)`,
+      `${comp.alternativeMeta.shortName} Federal Tax ($)`,
+      `${comp.alternativeMeta.shortName} State Tax ($)`,
+      `${comp.alternativeMeta.shortName} Total Tax ($)`,
+      `${comp.alternativeMeta.shortName} Eff. Rate (%)`,
+      `${comp.alternativeMeta.shortName} End Balance ($)`,
+      'Withdrawal Diff (Smoothed - Alt) ($)',
+      'End Balance Diff (Smoothed - Alt) ($)',
+      'Tax Diff (Smoothed - Alt) ($)'
+    ]
+  ];
+
+  for (const r of comp.rows) {
+    lines.push([
+      String(r.year),
+      String(r.calendarYear),
+      String(r.age),
+      r.rmdDivisor === null ? '' : r.rmdDivisor.toFixed(1),
+      csvMoney(r.minRMD),
+      csvMoney(r.optStartBalance),
+      csvMoney(r.optGrowth),
+      csvMoney(r.optWithdrawal),
+      csvMoney(r.optFederalTax),
+      csvMoney(r.optStateTax),
+      csvMoney(r.optTax),
+      roundCents(r.optEffectiveRate).toFixed(2),
+      csvMoney(r.optEndBalance),
+      csvMoney(r.altStartBalance),
+      csvMoney(r.altGrowth),
+      csvMoney(r.altWithdrawal),
+      csvMoney(r.altFederalTax),
+      csvMoney(r.altStateTax),
+      csvMoney(r.altTax),
+      roundCents(r.altEffectiveRate).toFixed(2),
+      csvMoney(r.altEndBalance),
+      csvMoney(r.withdrawalDiff),
+      csvMoney(r.balanceDiff),
+      csvMoney(r.taxDiff)
+    ]);
+  }
+
+  const t = comp.totals;
+  const optFedTotal = simResult.scenario3.totalFederalTax;
+  const optStateTotal = simResult.scenario3.totalStateTax;
+  const altSc = comp.alternativeKey === 2 ? simResult.scenario2 : simResult.scenario1;
+  lines.push([
+    '10-Year Totals',
+    `${a.firstDistributionYear}-${a.finalDeadlineYear}`,
+    '',
+    '',
+    '',
+    csvMoney(a.balance),
+    csvMoney(t.optTotalGrowth),
+    csvMoney(t.optTotalWithdrawn),
+    csvMoney(optFedTotal),
+    csvMoney(optStateTotal),
+    csvMoney(t.optTotalTax),
+    roundCents(t.optEffectiveRate).toFixed(2),
+    csvMoney(t.finalYearOptBalance),
+    csvMoney(a.balance),
+    csvMoney(t.altTotalGrowth),
+    csvMoney(t.altTotalWithdrawn),
+    csvMoney(altSc.totalFederalTax),
+    csvMoney(altSc.totalStateTax),
+    csvMoney(t.altTotalTax),
+    roundCents(t.altEffectiveRate).toFixed(2),
+    csvMoney(t.finalYearAltBalance),
+    csvMoney(t.withdrawnDiff),
+    csvMoney(t.finalYearOptBalance - t.finalYearAltBalance),
+    csvMoney(t.taxDiff)
+  ]);
+
+  lines.push([
+    'Net After-Tax Proceeds',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    csvMoney(t.optNetAfterTax),
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    csvMoney(t.altNetAfterTax),
+    '',
+    '',
+    '',
+    '',
+    csvMoney(t.netAfterTaxDiff)
+  ]);
+
+  return lines.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }

@@ -117,7 +117,7 @@
         <h1>Privacy Policy</h1>
         <div class="article-meta">
           <span>Effective December 27, 2026</span>
-          <span>Local-only computation · Fragment-only share links</span>
+          <span>Local-only computation · No balance-containing URLs · Local print &amp; CSV</span>
         </div>
       </div>
     </header>
@@ -129,12 +129,13 @@
           At <strong>IRACALCULATOR</strong> ("we", "our", "us"), accessible at iracalculator.online, we put your privacy first. The site is built around client-side computation: <strong>we do not collect, transmit, or store any personal financial balances, incomes, or tax records entered into our calculators.</strong> All calculations run exclusively in your device's browser memory.
         </p>
 
-        <h2>2. Local storage, share links &amp; technical logs</h2>
+        <h2>2. Local storage, URLs, exports &amp; technical logs</h2>
         <p>Every financial input stays exclusively in your browser memory. Specifically:</p>
         <ul>
-          <li><strong>Fragment-only share links:</strong> When you click <em>Share link</em>, parameters are encoded inside the URL fragment (<code>#tab=...&amp;bal=...</code>). Under RFC 3986, URL fragments are never transmitted in HTTP requests or logged by servers. Legacy <code>?query</code> links are automatically scrubbed into the fragment via <code>history.replaceState</code> on page load.</li>
+          <li><strong>No balance-containing share URLs:</strong> Financial balances, incomes, and tax rates are never encoded into share links or URLs. If any older parameterized link is opened, query or hash parameters are immediately scrubbed from the address bar via <code>history.replaceState</code>.</li>
+          <li><strong>Local printable summary &amp; CSV export:</strong> Clicking <em>Print summary</em> renders a print sheet directly in your browser via <code>window.print()</code>, and clicking <em>Export CSV</em> builds a file locally using a browser <code>Blob</code> download — nothing is uploaded.</li>
           <li><strong>Browser storage keys:</strong> Only two non-financial preference keys may be stored locally: <code>ira_theme_mode</code> (light/dark/system) and <code>ira_consent_choice</code> (banner dismissal).</li>
-          <li><strong>No telemetry or beacons:</strong> No calculator script calls <code>fetch</code>, <code>XMLHttpRequest</code>, or <code>navigator.sendBeacon</code>.</li>
+          <li><strong>No hidden analytics, telemetry, or accounts:</strong> No account registration is required, and no calculator script calls <code>fetch</code>, <code>XMLHttpRequest</code>, or <code>navigator.sendBeacon</code>.</li>
           <li><strong>Standard hosting logs:</strong> Like most websites, Cloudflare edge hosting processes standard network metadata (IP address, browser type, requested HTML/asset path) and Google Fonts serves static webfont files.</li>
         </ul>
 

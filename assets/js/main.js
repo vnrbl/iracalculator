@@ -1,6 +1,6 @@
 /**
  * IRACALCULATOR (iracalculator.online) — MAIN INTERACTION & ACCESSIBILITY SCRIPTS
- * Theme Switcher, Mobile Navigation, Interactive Tooltips, FAQ Accordions, Share & Validation
+ * Theme Switcher, Mobile Navigation, Interactive Tooltips, FAQ Accordions & Validation
  */
 
 (function () {
@@ -285,42 +285,7 @@
     });
 
     // -------------------------------------------------------------
-    // 4. Share / Copy Calculation Link (serializes active tab & inputs)
-    // -------------------------------------------------------------
-    const shareBtn = document.getElementById('btn-share-link');
-    if (shareBtn) {
-      shareBtn.addEventListener('click', () => {
-        const shareUrl = typeof window.iraBuildShareUrl === 'function'
-          ? window.iraBuildShareUrl()
-          : window.location.href;
-
-        const onCopied = () => {
-          const originalHTML = shareBtn.innerHTML;
-          shareBtn.innerHTML = `
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 6L9 17l-5-5"/>
-            </svg>
-            <span>Link copied!</span>
-          `;
-          shareBtn.classList.add('btn-success');
-          setTimeout(() => {
-            shareBtn.innerHTML = originalHTML;
-            shareBtn.classList.remove('btn-success');
-          }, 2500);
-        };
-
-        if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(shareUrl).then(onCopied).catch(() => {
-            prompt('Copy calculation link:', shareUrl);
-          });
-        } else {
-          prompt('Copy calculation link:', shareUrl);
-        }
-      });
-    }
-
-    // -------------------------------------------------------------
-    // 5. Scroll Animations (IntersectionObserver)
+    // 4. Scroll Animations (IntersectionObserver)
     // -------------------------------------------------------------
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver((entries) => {
@@ -377,6 +342,13 @@
         max: 15,
         minMsg: "Income growth can't be negative.",
         maxMsg: 'Enter income growth between 0% and 15%.'
+      },
+      {
+        id: 'input-custom-state',
+        min: 0,
+        max: 20,
+        minMsg: "Custom state tax rate can't be negative.",
+        maxMsg: 'Enter a custom state tax rate between 0% and 20%.'
       },
       {
         id: 'rvt-balance',
@@ -459,7 +431,7 @@
 
       input.addEventListener('blur', validate);
       input.addEventListener('input', () => {
-        if (input.classList.contains('invalid')) validate();
+        if (input.value.trim() !== '' || input.classList.contains('invalid')) validate();
       });
     });
 

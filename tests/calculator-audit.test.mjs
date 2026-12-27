@@ -8,19 +8,27 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   TAX_BRACKETS_2026,
   STANDARD_DEDUCTION_2026,
+  STATE_TAX_LABELS,
   IRA_LIMITS_2026,
   SINGLE_LIFE_TABLE,
   UNIFORM_LIFETIME_TABLE,
   INHERITED_IRA_RULE_MATRIX,
+  DEFAULT_INHERITED_PARAMS,
+  ALTERNATIVE_DEFINITIONS,
   roundCents,
   parseFinite,
   resolveStateRate,
   toTaxableBase,
   validateOwnerDeathYear,
+  validateInheritedAssumptions,
   classifyInheritedScenario,
+  describeModifiedInputs,
   getSingleLifeDivisor,
   getUniformLifetimeDivisor,
   calculateFederalTax,
@@ -28,6 +36,8 @@ import {
   getTopBracketRate,
   getIraLimit2026,
   runInheritedSimulation,
+  buildScenarioComparison,
+  buildComparisonCsv,
   runRothVsTradSimulation,
   runRmdSimulation
 } from '../assets/js/tax-data.js';
@@ -470,5 +480,248 @@ test('Zero-growth convex dominance: S3 total tax <= S2 total tax <= S1 total tax
     });
     assert.ok(res.scenario3.totalTax <= res.scenario2.totalTax + 1.0, `Trial ${i}: S3 must beat or tie S2 at 0% growth`);
     assert.ok(res.scenario2.totalTax <= res.scenario1.totalTax + 1.0, `Trial ${i}: S2 must beat or tie S1 at 0% growth`);
+  }
+});
+
+// =========================================================================
+// 7. SIDE-BY-SIDE COMPARISON, ROUNDING, VALIDATION, CSV & PRIVACY GUARDRAILS
+// =========================================================================
+test('Comparison Reference Fixture 1: Pre-RBD 0% growth vs Defer-to-Year-10 and Equal-Annual', () => {
+  const sim = runInheritedSimulation({
+    balance: 200000,
+    annualGrowthRate: 0,
+    baseIncome: 50400,
+    incomeGrowthRate: 0,
+    filingStatus: 'single',
+    incomeType: 'taxable',
+    stateRateKey: 'TX',
+    diedAfterRBD: false,
+    beneficiaryAge: 45,
+    ownerDeathYear: 2025
+  });
+
+  // Alternative 1: Defer to Year 10
+  const vsWait = buildScenarioComparison(sim, 1);
+  assert.equal(vsWait.taxYear, 2026);
+  assert.equal(vsWait.alternativeMeta.name, ALTERNATIVE_DEFINITIONS[1].name);
+  assert.equal(vsWait.rows.length, 10);
+
+  for (let i = 0; i < 9; i++) {
+    const r = vsWait.rows[i];
+    approxEq(r.optWithdrawal, 20000, 1e-4, `Yr ${i + 1} opt w/d`);
+    approxEq(r.altWithdrawal, 0, 1e-6, `Yr ${i + 1} alt w/d`);
+    approxEq(r.withdrawalDiff, 20000, 1e-4, `Yr ${i + 1} w/d diff`);
+    approxEq(r.optEndBalance, 200000 - 20000 * (i + 1), 1e-4, `Yr ${i + 1} opt end`);
+    approxEq(r.altEndBalance, 200000, 1e-6, `Yr ${i + 1} alt end`);
+    approxEq(r.optTax, 4400, 1e-4, `Yr ${i + 1} opt tax`);
+    approxEq(r.altTax, 0, 1e-6, `Yr ${i + 1} alt tax`);
+    approxEq(r.taxDiff, 4400, 1e-4, `Yr ${i + 1} tax diff`);
+  }
+
+  const y10 = vsWait.rows[9];
+  approxEq(y10.optWithdrawal, 20000, 1e-4);
+  approxEq(y10.altWithdrawal, 200000, 1e-6);
+  assert.equal(y10.optEndBalance, 0);
+  assert.equal(y10.altEndBalance, 0);
+  approxEq(y10.optTax, 4400, 1e-4);
+  approxEq(y10.altTax, 50784, 1e-4);
+  approxEq(y10.taxDiff, -46384, 1e-4);
+
+  approxEq(vsWait.totals.taxDiff, -6784, 1e-4);
+  approxEq(vsWait.totals.estimatedTaxReduction, 6784, 1e-4);
+  approxEq(vsWait.totals.netAfterTaxDiff, 6784, 1e-4);
+  assert.equal(vsWait.totals.finalYearOptBalance, 0);
+  assert.equal(vsWait.totals.finalYearAltBalance, 0);
+
+  // Alternative 2: Equal annual installments (1/N) -> identical $20k/yr, zero differences
+  const vsEqual = buildScenarioComparison(sim, 2);
+  assert.equal(vsEqual.alternativeMeta.name, ALTERNATIVE_DEFINITIONS[2].name);
+  for (const r of vsEqual.rows) {
+    approxEq(r.withdrawalDiff, 0, 1e-4, `Yr ${r.year} equal w/d diff`);
+    approxEq(r.balanceDiff, 0, 1e-4, `Yr ${r.year} equal bal diff`);
+    approxEq(r.taxDiff, 0, 1e-4, `Yr ${r.year} equal tax diff`);
+  }
+  assert.equal(vsEqual.totals.finalYearOptBalance, 0);
+  assert.equal(vsEqual.totals.finalYearAltBalance, 0);
+  approxEq(vsEqual.totals.taxDiff, 0, 1e-4);
+});
+
+test('Comparison Reference Fixture 2: Post-RBD +5% growth IL 0% state independent conservation', () => {
+  // Married $120,000 gross - $32,200 std ded = $87,800 taxable base; Age 55 Table I divisor = 31.6
+  const sim = runInheritedSimulation({
+    balance: 300000,
+    annualGrowthRate: 5,
+    baseIncome: 120000,
+    incomeGrowthRate: 0,
+    filingStatus: 'married',
+    incomeType: 'gross',
+    stateRateKey: 'IL',
+    diedAfterRBD: true,
+    beneficiaryAge: 55,
+    ownerDeathYear: 2025
+  });
+  const comp = buildScenarioComparison(sim, 1);
+  assert.equal(comp.sharedAssumptions.year1TaxableBase, 87800);
+  assert.equal(comp.sharedAssumptions.stateRate, 0);
+  assert.equal(comp.rows[0].rmdDivisor, 31.6);
+  approxEq(comp.rows[0].minRMD, 300000 / 31.6, 1e-6, 'Year 1 RMD');
+  approxEq(comp.rows[0].altWithdrawal, 300000 / 31.6, 1e-6, 'Alt Year 1 withdrawal equals RMD');
+
+  for (const r of comp.rows) {
+    approxEq(r.optStartBalance + r.optGrowth - r.optWithdrawal, r.optEndBalance, 1e-5, `Yr ${r.year} opt conservation`);
+    approxEq(r.altStartBalance + r.altGrowth - r.altWithdrawal, r.altEndBalance, 1e-5, `Yr ${r.year} alt conservation`);
+    approxEq(r.taxDiff, r.optTax - r.altTax, 1e-5, `Yr ${r.year} tax diff`);
+    assert.equal(r.optStateTax, 0);
+    assert.equal(r.altStateTax, 0);
+  }
+  assert.equal(comp.totals.finalYearOptBalance, 0);
+  assert.equal(comp.totals.finalYearAltBalance, 0);
+});
+
+test('Zero balance, -0 rounding normalization, and fractional-cent final-year depletion', () => {
+  assert.equal(Object.is(roundCents(-1e-9), 0), true, 'roundCents must normalize -0 to +0');
+  assert.equal(Object.is(roundCents(0), 0), true);
+
+  const zeroSim = runInheritedSimulation({ balance: 0, annualGrowthRate: 6, baseIncome: 95000, stateRateKey: 'MED' });
+  const zeroComp = buildScenarioComparison(zeroSim, 1);
+  for (const r of zeroComp.rows) {
+    assert.equal(r.optWithdrawal, 0);
+    assert.equal(r.altWithdrawal, 0);
+    assert.equal(r.optEndBalance, 0);
+    assert.equal(r.altEndBalance, 0);
+    assert.equal(r.optTax, 0);
+    assert.equal(r.altTax, 0);
+    assert.equal(r.taxDiff, 0);
+  }
+  assert.equal(zeroComp.totals.optEffectiveRate, 0);
+  assert.equal(zeroComp.totals.altEffectiveRate, 0);
+  const zeroCsv = buildComparisonCsv(zeroSim, 1);
+  assert.ok(zeroCsv.includes('10-Year Totals,2026-2035,,,,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00'));
+
+  const fracSim = runInheritedSimulation({
+    balance: 123456.78,
+    annualGrowthRate: 3.33,
+    baseIncome: 77777.77,
+    incomeGrowthRate: 1.75,
+    filingStatus: 'single',
+    incomeType: 'gross',
+    stateRateKey: 'CA',
+    diedAfterRBD: true,
+    beneficiaryAge: 61,
+    ownerDeathYear: 2025
+  });
+  for (const altKey of [1, 2]) {
+    const fc = buildScenarioComparison(fracSim, altKey);
+    assert.equal(fc.totals.finalYearOptBalance, 0);
+    assert.equal(fc.totals.finalYearAltBalance, 0);
+    approxEq(123456.78 + fc.totals.optTotalGrowth, fc.totals.optTotalWithdrawn, 1e-4);
+    approxEq(123456.78 + fc.totals.altTotalGrowth, fc.totals.altTotalWithdrawn, 1e-4);
+  }
+});
+
+test('validateInheritedAssumptions rejects invalid assumptions & unsupported beneficiary scenarios', () => {
+  assert.equal(validateInheritedAssumptions(DEFAULT_INHERITED_PARAMS).valid, true);
+
+  const invalidCases = [
+    ['negative balance', { ...DEFAULT_INHERITED_PARAMS, balance: -1 }],
+    ['excessive balance', { ...DEFAULT_INHERITED_PARAMS, balance: 60000000 }],
+    ['return too low', { ...DEFAULT_INHERITED_PARAMS, annualGrowthRate: -35 }],
+    ['return too high', { ...DEFAULT_INHERITED_PARAMS, annualGrowthRate: 25 }],
+    ['negative income', { ...DEFAULT_INHERITED_PARAMS, baseIncome: -500 }],
+    ['custom state negative', { ...DEFAULT_INHERITED_PARAMS, stateRateKey: 'CUSTOM', customStateRate: -1 }],
+    ['custom state too high', { ...DEFAULT_INHERITED_PARAMS, stateRateKey: 'CUSTOM', customStateRate: 25 }],
+    ['age negative', { ...DEFAULT_INHERITED_PARAMS, beneficiaryAge: -1 }],
+    ['age too high', { ...DEFAULT_INHERITED_PARAMS, beneficiaryAge: 121 }],
+    ['fractional age', { ...DEFAULT_INHERITED_PARAMS, beneficiaryAge: 45.5 }],
+    ['pre-2020 death year', { ...DEFAULT_INHERITED_PARAMS, ownerDeathYear: 2019 }],
+    ['future death year', { ...DEFAULT_INHERITED_PARAMS, ownerDeathYear: 2027 }],
+    ['impossible calendar date', { ...DEFAULT_INHERITED_PARAMS, ownerDeathYear: '2025-02-30' }],
+    ['blank death year', { ...DEFAULT_INHERITED_PARAMS, ownerDeathYear: '' }]
+  ];
+  for (const [label, params] of invalidCases) {
+    const check = validateInheritedAssumptions(params);
+    assert.equal(check.valid, false, `${label} must be invalid`);
+    assert.ok(check.errors.length >= 1, `${label} must report error details`);
+  }
+
+  const unsupportedCases = [
+    { beneficiaryClass: 'surviving_spouse' },
+    { beneficiaryClass: 'eligible_designated_beneficiary' },
+    { beneficiaryClass: 'non_designated_beneficiary' },
+    { accountType: 'roth_inherited' }
+  ];
+  for (const override of unsupportedCases) {
+    const check = validateInheritedAssumptions({ ...DEFAULT_INHERITED_PARAMS, ...override });
+    assert.equal(check.valid, false);
+    assert.equal(check.supported, false);
+  }
+});
+
+test('describeModifiedInputs and buildComparisonCsv report provenance, citations, and exact totals', () => {
+  assert.deepEqual(describeModifiedInputs(DEFAULT_INHERITED_PARAMS), []);
+
+  const custom = { ...DEFAULT_INHERITED_PARAMS, balance: 400000, stateRateKey: 'IL', diedAfterRBD: false };
+  const mods = describeModifiedInputs(custom);
+  assert.equal(mods.length, 3);
+  assert.deepEqual(mods.map(m => m.field), ['balance', 'diedAfterRBD', 'stateRateKey']);
+  assert.ok(STATE_TAX_LABELS.IL.includes('(0%'), `Expected Illinois label to show (0%, got: ${STATE_TAX_LABELS.IL}`);
+  assert.ok(mods.find(m => m.field === 'stateRateKey').currentDisplay.includes('(0%'));
+
+  const sim = runInheritedSimulation(custom);
+  const comp = buildScenarioComparison(sim, 1);
+  const csv = buildComparisonCsv(sim, 1);
+
+  assert.ok(csv.includes('Tax Year,2026'));
+  assert.ok(csv.includes('Not Financial, Tax, or Legal Advice'));
+  assert.ok(csv.includes('IRS Rev. Proc. 2025-32'));
+  assert.ok(csv.includes('Starting balance: $250,000 -> $400,000'));
+  for (let yr = 2026; yr <= 2035; yr++) {
+    assert.ok(csv.includes(`,${yr},`), `CSV missing calendar year ${yr}`);
+  }
+  const totalsLine = csv.split(/\r?\n/).find(l => l.startsWith('10-Year Totals,'));
+  assert.ok(totalsLine, 'CSV must contain 10-Year Totals row');
+  const expectedTaxDiff = roundCents(comp.totals.taxDiff).toFixed(2);
+  assert.ok(totalsLine.endsWith(`,${expectedTaxDiff}`), `Totals taxDiff ${expectedTaxDiff} mismatch in: ${totalsLine}`);
+  assert.ok(csv.includes(',0.00,'), 'Final-year ending balances must format as 0.00');
+});
+
+test('Static privacy guardrail: zero share-link buttons, balance URLs, network calls, or analytics', () => {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const rootDir = path.resolve(__dirname, '..');
+  const readDirHtml = (sub) => {
+    const dir = path.join(rootDir, sub);
+    return fs.readdirSync(dir).filter(f => f.endsWith('.html')).map(f => path.join(sub, f));
+  };
+
+  const files = [
+    'index.html',
+    'roth-vs-traditional-ira-calculator.html',
+    'rmd-calculator.html',
+    'assets/js/calculator.js',
+    'assets/js/main.js',
+    ...readDirHtml('guides'),
+    ...readDirHtml('states')
+  ];
+
+  const forbidden = [
+    'btn-share-link',
+    'iraBuildShareUrl',
+    'bal=',
+    'fetch(',
+    'XMLHttpRequest',
+    'sendBeacon',
+    'gtag(',
+    'analytics'
+  ];
+
+  for (const rel of files) {
+    const content = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    for (const token of forbidden) {
+      assert.equal(
+        content.includes(token),
+        false,
+        `Forbidden privacy/analytics token "${token}" found in ${rel}`
+      );
+    }
   }
 });
