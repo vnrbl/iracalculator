@@ -13,14 +13,23 @@ Allow: /
 User-agent: Applebot
 Allow: /
 
-# AI search & citation bots (allowed for AI Overviews / citations & referral traffic)
+# AI search & citation bots (allowed for AI Overviews, search citations & referrals)
 User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
 Allow: /
 
 User-agent: PerplexityBot
 Allow: /
 
 User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
 Allow: /
 
 # Bulk AI training scrapers (blocked by site policy)

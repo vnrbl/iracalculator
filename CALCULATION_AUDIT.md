@@ -76,3 +76,32 @@ Run `npm test` to verify all 12 test suites in ~215 ms:
 - **Illinois Department of Revenue Publication 120** — 35 ILCS 5/203(a)(2)(F) (Line 5 retirement subtraction)
 - **Pennsylvania Department of Revenue** — 61 Pa. Code § 101.6 (PA PIT death-benefit exemption, separate from PA inheritance tax)
 - **Mississippi Department of Revenue** — Miss. Code Ann. § 27-7-15(4)(i) (qualified retirement/death distribution exemption)
+
+
+---
+
+## 5. Precision Finance Redesign, 2027 IRS Rules & Security/Performance Audit (2026-12-27)
+
+### Additional Authoritative IRS Sources & Release Dates
+- **Tax Year 2026 Federal Brackets & Standard Deductions:** IRS Rev. Proc. 2025-32 (**released October 9, 2025**) — Single `$16,100`, MFJ `$32,200`, HOH `$24,150`.
+- **Tax Year 2026 IRA Limits & Phase-Outs:** IRS Notice 2025-67 / IR-2025-111 (**released November 13, 2025**) — `$7,500` base / `$8,600` age 50+; Roth MAGI phase-outs `$153k–$168k` (Single/HOH), `$242k–$252k` (MFJ).
+- **Tax Year 2027 Federal Brackets & Standard Deductions:** IRS Rev. Proc. 2026-35 / IR-2026-133 (**released November 5, 2026**) — Single `$16,600`, MFJ `$33,200`, HOH `$24,925`.
+- **Tax Year 2027 IRA Limits & Phase-Outs:** IRS Notice 2026-66 / IR-2026-136 (**released November 12, 2026**) — `$7,500` base / `$8,600` age 50+; Roth MAGI phase-outs `$158k–$173k` (Single/HOH), `$250k–$260k` (MFJ).
+- **Statutory RBD & Year-of-Death RMD:** IRC § 401(a)(9)(C) birth-cohort RMD ages (`70½` born before July 1, 1949; `72` July 1, 1949–1950; `73` 1951–1959; `75` 1960+); RBD is April 1 of the following calendar year; T.D. 10001 (published July 19, 2024; effective September 17, 2024); 26 CFR § 1.401(a)(9)-5(c) year-of-death RMD.
+
+### Discrepancies Fixed in Precision Finance Pass
+1. **Intermediate numeric animation inconsistency:** Removed `requestAnimationFrame` counter animation (`animateSignedValue`). All KPI cards, summary cards, charts, tables, narrative, print report, and CSV now render synchronously from a single `deepFreeze()` immutable snapshot.
+2. **Balanced tradeoff presentation:** Default `$250k` case now displays both `$63,398 vs. $115,953` cumulative tax AND `$263,751 vs. $309,018` nominal uninvested net proceeds side by side in a 2×2 scorecard with neutral labels and an optional **Present-Value & After-Tax Reinvestment** toggle.
+3. **Date-based RBD accuracy:** Added `getApplicableRmdAge()` and `determineOwnerRbdStatus()` date helper (`ownerBirthDate` + `ownerDeathDate`), updated RBD wording across UI, FAQ, JSON-LD, methodology, and guides, and added the Year-of-Death RMD note.
+4. **Versioned Tax Years (2026 & 2027):** Added global `#select-tax-year` switcher without silently overwriting default 2026 behavior.
+5. **Roth vs. Traditional & RMD guardrails:** Added `computeIraEligibility()`, `validateRothVsTradAssumptions()` (stopping invalid horizons and excess contributions `IRC § 4973`, flagging non-qualified withdrawals `<59½ / <5 yrs` and 2026 vs. 2027 MAGI phase-outs), and `validateRmdAssumptions()` (stopping under-age RMDs and younger-spouse Table II cases, showing `April 1` first-year RBD deadline vs. `December 31`).
+6. **CSP & CSV hardening:** Moved all inline `<head>` theme scripts to `public/theme-init.js`, removed `onsubmit="return false;"`, moved `contact.html` script to `assets/js/main.js` (safe DOM APIs), removed `'unsafe-inline'` from `script-src` in `public/_headers`, added `COOP`/`CORP` and tightened `Permissions-Policy`, added Check #11 in `scripts/seo-check.mjs`, and added `sanitizeCsvCell()` formula-injection neutralization (preserving negative numeric strings).
+7. **Precision Finance typography & mobile ergonomics:** Hero `40px` (`209.5px` height desktop, down from `328.8px`), calculator headings `19.7px` (up from `15px`), form labels `15px` (up from `13px`), body `16px`, `tabular-nums`, `>3:1` field borders, flat surfaces (no decorative gradients), non-green-only dual chart series (`#0C5B45`/`#355670` light; `#5FD3A4`/`#82B1D8` dark), stacked mobile layout, 1-year-per-card mobile view, and static non-blocking storage notice above the footer.
+
+### Measured Timings & QA Results
+- **Unit, Property & Guardrail Tests (`npm test`):** `23/23` pass in `502.2ms` (500 seeded randomized trials + 100 zero-growth convex trials + 2027 brackets + RBD date boundaries + `deepFreeze` immutability + CSV sanitization + static privacy check).
+- **Engine Throughput:** `1,000` full Inherited IRA simulations in **`186.2ms` (`0.186ms/run`)**.
+- **Production Build (`vite build`):** `49` modules transformed in **`712ms`** (`main.css` `79.67 kB` / `14.50 kB` gz, `main.js` `12.26 kB` / `4.43 kB` gz, `calculator.js` `100.85 kB` / `29.85 kB` gz).
+- **SEO & Strict CSP Audit (`npm run seo:check`):** **`44/44` pages passed, `0` errors** (including zero executable inline `<script>` blocks and zero inline `on*=` attributes).
+- **Live Browser QA (`http://localhost:4173/`):** Pass across `320×568`, `390×844`, `768×1024`, `1440×900`, and `1920×1080` (Light & Dark modes, `0` console errors, `0` CSP violations, `0` network leaks, `0` horizontal overflows, accessible tooltips with `Escape` focus return, keyboard chart navigation across all 3 calculators).
+- **Deployment status:** **Local only — NOT deployed** (awaiting review).

@@ -1,24 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Resolve the color theme before first paint (no flash of the wrong mode) -->
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia
-        ? window.matchMedia('(prefers-color-scheme: dark)').matches
-        : false;
-      var theme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
-      document.documentElement.setAttribute('data-theme', theme);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
+  <script src="/theme-init.js"></script>
   <title>Contact IRACALCULATOR | Support &amp; Corrections</title>
   <meta name="description" content="Contact the IRACALCULATOR team with questions, bug reports, or 2026 IRS tax table corrections for our free Inherited, Roth, Traditional, and RMD calculators.">
   <link rel="canonical" href="https://iracalculator.online/contact.html">
@@ -185,45 +171,5 @@
   </footer>
 
   <script type="module" src="/assets/js/main.js"></script>
-  <script>
-    // Dependency-free mailto fallback so messages reach contact@iracalculator.online directly.
-    document.getElementById('contact-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var form = e.currentTarget;
-      if (!form.checkValidity()) {
-        form.reportValidity();
-        return;
-      }
-      var name = document.getElementById('contact-name').value.trim();
-      var email = document.getElementById('contact-email').value.trim();
-      var topicEl = document.getElementById('contact-subject');
-      var topic = topicEl.options[topicEl.selectedIndex].text;
-      var message = document.getElementById('contact-message').value.trim();
-
-      var subject = '[IRACALCULATOR] ' + topic + ' — ' + name;
-      var body = 'Name: ' + name + '\nReply-To: ' + email + '\nTopic: ' + topic + '\n\n' + message;
-      var mailtoUrl = 'mailto:contact@iracalculator.online?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-
-      var status = document.getElementById('contact-status');
-      status.innerHTML = 'Your email draft is ready. If your email app did not open automatically, <a href="' + mailtoUrl + '">click here to send it to contact@iracalculator.online</a>.';
-      window.location.href = mailtoUrl;
-    });
-
-    var copyBtn = document.getElementById('btn-copy-email');
-    if (copyBtn) {
-      copyBtn.addEventListener('click', function () {
-        var addr = 'contact@iracalculator.online';
-        var done = function () {
-          copyBtn.textContent = 'Copied!';
-          setTimeout(function () { copyBtn.textContent = 'Copy email'; }, 2000);
-        };
-        if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(addr).then(done).catch(function () { prompt('Copy email address:', addr); });
-        } else {
-          prompt('Copy email address:', addr);
-        }
-      });
-    }
-  </script>
 </body>
 </html>

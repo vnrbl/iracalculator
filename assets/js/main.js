@@ -178,7 +178,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeMobileMenu();
-        hideAllTooltips();
+        hideAllTooltips(true);
       }
     });
 
@@ -195,16 +195,32 @@
     // 2. Interactive Tooltips (Touch-Friendly Popovers)
     // -------------------------------------------------------------
     let activeTooltipPopover = null;
+    let activeTooltipTrigger = null;
+    let tooltipCounter = 0;
 
-    function hideAllTooltips() {
+    function hideAllTooltips(restoreFocus = false) {
+      const prevTrigger = activeTooltipTrigger;
       if (activeTooltipPopover) {
         activeTooltipPopover.remove();
         activeTooltipPopover = null;
       }
-      document.querySelectorAll('.tooltip-btn.active').forEach(b => b.classList.remove('active'));
+      activeTooltipTrigger = null;
+      document.querySelectorAll('.tooltip-btn').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-expanded', 'false');
+        b.removeAttribute('aria-describedby');
+      });
+      if (restoreFocus && prevTrigger && typeof prevTrigger.focus === 'function') {
+        prevTrigger.focus();
+      }
     }
 
     document.querySelectorAll('.tooltip-btn').forEach(btn => {
+      tooltipCounter += 1;
+      const tipId = `ira-tooltip-${tooltipCounter}`;
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-controls', tipId);
+
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -212,13 +228,17 @@
         const text = btn.getAttribute('data-tooltip') || btn.getAttribute('title') || '';
         if (!text) return;
 
-        const isAlreadyOpen = btn.classList.contains('active');
-        hideAllTooltips();
+        const isAlreadyOpen = activeTooltipTrigger === btn;
+        hideAllTooltips(false);
         if (isAlreadyOpen) return;
 
         btn.classList.add('active');
+        btn.setAttribute('aria-expanded', 'true');
+        btn.setAttribute('aria-describedby', tipId);
+        activeTooltipTrigger = btn;
 
         const popover = document.createElement('div');
+        popover.id = tipId;
         popover.className = 'tooltip-popover';
         popover.setAttribute('role', 'tooltip');
         popover.innerHTML = `
@@ -233,15 +253,15 @@
         activeTooltipPopover = popover;
 
         const rect = btn.getBoundingClientRect();
-        const popoverWidth = Math.min(280, window.innerWidth - 32);
+        const popoverWidth = Math.min(300, Math.max(220, window.innerWidth - 24));
         popover.style.width = popoverWidth + 'px';
 
         let left = rect.left + rect.width / 2 - popoverWidth / 2;
-        if (left < 16) left = 16;
-        if (left + popoverWidth > window.innerWidth - 16) left = window.innerWidth - 16 - popoverWidth;
+        if (left < 12) left = 12;
+        if (left + popoverWidth > window.innerWidth - 12) left = window.innerWidth - 12 - popoverWidth;
 
         let top = rect.bottom + window.scrollY + 8;
-        if (rect.bottom + 140 > window.innerHeight && rect.top > 140) {
+        if (rect.bottom + 160 > window.innerHeight && rect.top > 160) {
           top = rect.top + window.scrollY - 8;
           popover.classList.add('popover-above');
         }
@@ -253,14 +273,16 @@
         if (closeX) {
           closeX.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            hideAllTooltips();
+            hideAllTooltips(true);
           });
         }
       });
     });
 
     document.addEventListener('click', (e) => {
-      if (activeTooltipPopover && !activeTooltipPopover.contains(e.target)) hideAllTooltips();
+      if (activeTooltipPopover && !activeTooltipPopover.contains(e.target) && e.target !== activeTooltipTrigger) {
+        hideAllTooltips(false);
+      }
     });
 
     // -------------------------------------------------------------
@@ -478,21 +500,24 @@
     }
 
     if (!getStoredConsent()) {
-      const banner = document.createElement('div');
+      const banner = document.createElement('aside');
       banner.className = 'consent-banner';
-      banner.setAttribute('role', 'dialog');
-      banner.setAttribute('aria-label', 'Cookie consent');
+      banner.setAttribute('aria-label', 'Browser storage notice');
       banner.innerHTML = `
         <div class="consent-header">
-          <p>We use essential browser storage to remember your theme and preferences. Read our <a href="/privacy.html" class="consent-policy-link">Privacy Policy</a>.</p>
-          <button type="button" class="consent-close" aria-label="Dismiss notice" data-consent="essential">&times;</button>
+          <p><strong>Local-only privacy:</strong> Financial inputs stay in memory and are never transmitted. Essential browser storage only saves your theme and this preference. <a href="/privacy.html" class="consent-policy-link">Privacy Policy</a>.</p>
         </div>
         <div class="consent-actions">
-          <button type="button" class="btn btn-primary" data-consent="accept">Got it</button>
-          <button type="button" class="btn btn-outline" data-consent="essential">Essential only</button>
+          <button type="button" class="btn btn-primary btn-sm" data-consent="accept">Got it</button>
+          <button type="button" class="btn btn-outline btn-sm" data-consent="essential">Essential only</button>
         </div>
       `;
-      document.body.appendChild(banner);
+      const footer = document.querySelector('.site-footer');
+      if (footer && footer.parentNode) {
+        footer.parentNode.insertBefore(banner, footer);
+      } else {
+        document.body.appendChild(banner);
+      }
 
       banner.querySelectorAll('[data-consent]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -503,6 +528,57 @@
 
       const policyLink = banner.querySelector('.consent-policy-link');
       if (policyLink) policyLink.addEventListener('click', () => saveConsent('essential'));
+    }
+
+    // -------------------------------------------------------------
+    // 7b. Contact page mailto fallback (moved out of inline script for strict CSP)
+    // -------------------------------------------------------------
+    const contactForm = document.getElementById('contact-form');
+    if (contactForm) {
+      contactForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!contactForm.checkValidity()) {
+          contactForm.reportValidity();
+          return;
+        }
+        const name = (document.getElementById('contact-name')?.value || '').trim();
+        const email = (document.getElementById('contact-email')?.value || '').trim();
+        const topicEl = document.getElementById('contact-subject');
+        const topic = topicEl && topicEl.selectedIndex >= 0 ? topicEl.options[topicEl.selectedIndex].text : 'General inquiry';
+        const message = (document.getElementById('contact-message')?.value || '').trim();
+
+        const subject = `[IRACALCULATOR] ${topic} — ${name}`;
+        const body = `Name: ${name}\nReply-To: ${email}\nTopic: ${topic}\n\n${message}`;
+        const mailtoUrl = `mailto:contact@iracalculator.online?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+        const status = document.getElementById('contact-status');
+        if (status) {
+          status.textContent = '';
+          status.appendChild(document.createTextNode('Your email draft is ready. If your email app did not open automatically, '));
+          const link = document.createElement('a');
+          link.href = mailtoUrl;
+          link.textContent = 'click here to send it to contact@iracalculator.online';
+          status.appendChild(link);
+          status.appendChild(document.createTextNode('.'));
+        }
+        window.location.href = mailtoUrl;
+      });
+    }
+
+    const copyBtn = document.getElementById('btn-copy-email');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        const addr = 'contact@iracalculator.online';
+        const done = () => {
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => { copyBtn.textContent = 'Copy email'; }, 2000);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(addr).then(done).catch(() => prompt('Copy email address:', addr));
+        } else {
+          prompt('Copy email address:', addr);
+        }
+      });
     }
 
     // -------------------------------------------------------------

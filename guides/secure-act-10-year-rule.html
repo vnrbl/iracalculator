@@ -1,26 +1,12 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Resolve the color theme before first paint (no flash of the wrong mode) -->
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia
-        ? window.matchMedia('(prefers-color-scheme: dark)').matches
-        : false;
-      var theme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
-      document.documentElement.setAttribute('data-theme', theme);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
-  <title>SECURE Act 10-Year Rule Guide (2026) | IRACALCULATOR</title>
-  <meta name="description" content="Learn the 2026 SECURE Act 2.0 10-year rule for inherited IRAs, TD 10001 annual RMD requirements, exceptions, and how to avoid the Year 10 tax bomb.">
+  <script src="/theme-init.js"></script>
+  <title>SECURE Act 10-Year Rule Guide (2026–2027) | IRACALCULATOR</title>
+  <meta name="description" content="Learn the 2026–2027 SECURE Act 2.0 10-year rule for inherited IRAs, T.D. 10001 annual RMDs, exceptions, and how to compare tax vs. net payout timing.">
   <link rel="canonical" href="https://iracalculator.online/guides/secure-act-10-year-rule.html">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#F8F6F0">
@@ -55,17 +41,21 @@
     "@type": "Article",
     "headline": "The Complete Guide to the SECURE Act 2.0 10-Year Rule for Inherited IRAs",
     "description": "Comprehensive explanation of how non-spouse beneficiaries must liquidate inherited retirement accounts under Treasury Decision 10001.",
+    "image": "https://iracalculator.online/assets/og-preview.png",
+    "inLanguage": "en-US",
+    "mainEntityOfPage": "https://iracalculator.online/guides/secure-act-10-year-rule.html",
     "author": {
       "@type": "Organization",
       "name": "IRACALCULATOR Editorial Team"
     },
     "publisher": {
       "@type": "Organization",
+      "@id": "https://iracalculator.online/#organization",
       "name": "IRACALCULATOR",
       "url": "https://iracalculator.online/"
     },
     "datePublished": "2026-01-15",
-    "dateModified": "2026-10-13"
+    "dateModified": "2026-12-27"
   }
   </script>
   <script type="application/ld+json">
@@ -74,7 +64,7 @@
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://iracalculator.online/" },
-      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://iracalculator.online/#guides" },
+      { "@type": "ListItem", "position": 2, "name": "Methodology & Guides", "item": "https://iracalculator.online/methodology.html" },
       { "@type": "ListItem", "position": 3, "name": "SECURE Act 10-Year Rule", "item": "https://iracalculator.online/guides/secure-act-10-year-rule.html" }
     ]
   }
@@ -96,11 +86,11 @@
           <span class="mobile-nav-title">Navigation</span>
           <button type="button" class="mobile-nav-close" aria-label="Close Navigation">&times;</button>
         </div>
-        <a href="/" class="nav-link">Calculator</a>
-        <a href="/#guides" class="nav-link active">Guides</a>
-        <a href="/#faq" class="nav-link">FAQ</a>
-        <a href="/about.html" class="nav-link">About</a>
-        <a href="/contact.html" class="nav-link">Contact</a>
+        <a href="/" class="nav-link">Inherited IRA</a>
+        <a href="/roth-vs-traditional-ira-calculator.html" class="nav-link">Roth vs. Trad.</a>
+        <a href="/rmd-calculator.html" class="nav-link">RMD</a>
+        <a href="/states/index.html" class="nav-link">State taxes</a>
+        <a href="/methodology.html" class="nav-link active">Methodology</a>
       </nav>
       <div class="header-actions">
         <div class="theme-menu">
@@ -197,12 +187,12 @@
 
         <h3>1. Owner Died Before Their Required Beginning Date</h3>
         <p>
-          If the decedent died before reaching age 73 (the current SECURE Act 2.0 RBD threshold), the beneficiary has maximum flexibility. The IRS does not require any distributions in Years 1, 2, 3, 4, 5, 6, 7, 8, or 9. However, the entire account must be completely cleared by the end of Year 10. While leaving money invested seems attractive, it frequently leads to the dreaded "Year 10 Tax Bomb" discussed below.
+          If the decedent died before their statutory Required Beginning Date (April 1 following the calendar year they reached their birth-cohort RMD age: 70½ if born before July 1, 1949; 72 if July 1, 1949–1950; 73 if 1951–1959; 75 if 1960+), the beneficiary has maximum flexibility. The IRS does not require any distributions in Years 1 through 9. However, the entire account must be completely cleared by December 31 of Year 10. While leaving money invested seems attractive, it frequently leads to the "Year 10 Tax Bomb" discussed below.
         </p>
 
         <h3>2. Owner Died On or After Their Required Beginning Date</h3>
         <p>
-          If the decedent had already started taking their own RMDs (or had reached age 73), the beneficiary <strong>must continue taking annual RMDs in Years 1 through 9</strong>. These annual distributions are calculated using the beneficiary’s Single Life Expectancy factor from IRS Publication 590-B. In Year 10, whatever balance remains must be liquidated in full.
+          If the decedent died on or after their statutory Required Beginning Date (April 1 following their applicable RMD age year — 70½, 72, 73, or 75 depending on birth year), the beneficiary <strong>must continue taking annual RMDs in Years 1 through 9</strong> (plus any unpaid year-of-death RMD separately). These annual distributions are calculated using the beneficiary’s Single Life Expectancy factor from IRS Publication 590-B Table I. In Year 10, whatever balance remains must be liquidated in full.
         </p>
 
         <h2>Penalties for Non-Compliance (SECURE 2.0 Updates)</h2>
@@ -246,8 +236,9 @@
         <h2>Related guides &amp; calculators</h2>
         <div class="related-guides-grid">
           <a class="related-link-card" href="/guides/before-vs-after-rbd-rules.html"><strong>Before vs. After RBD Rules</strong><span>Do you owe annual RMDs in years 1–9?</span></a>
+          <a class="related-link-card" href="/guides/year-of-death-rmd-form-5329-waiver.html"><strong>Year-of-Death RMD &amp; Form 5329</strong><span>Automatic waiver window &amp; RC checklist.</span></a>
           <a class="related-link-card" href="/guides/how-to-avoid-year-10-tax-bomb.html"><strong>Avoid the Year 10 Tax Bomb</strong><span>Four ways to smooth taxes across the decade.</span></a>
-          <a class="related-link-card" href="/states/index.html"><strong>Inherited IRA Tax by State</strong><span>Compare 2026 tax bills in top 15 states.</span></a>
+          <a class="related-link-card" href="/states/index.html"><strong>Inherited IRA Tax by State</strong><span>Compare 2026–2027 taxes in 30 jurisdictions.</span></a>
         </div>
       </div>
     </div>
@@ -256,7 +247,7 @@
   <footer class="site-footer">
     <div class="container footer-bottom">
       <p>&copy; 2026 IRACALCULATOR (iracalculator.online). Educational analysis compliant with IRS Treasury Decision 10001.</p>
-      <p><a href="/privacy.html" style="color:#cbd5e1;">Privacy Policy</a> &bull; <a href="/disclaimer.html" style="color:#cbd5e1;">Financial Disclaimer</a></p>
+      <p><a href="/">Inherited IRA</a> &bull; <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Trad.</a> &bull; <a href="/rmd-calculator.html">RMD Calculator</a> &bull; <a href="/methodology.html">Methodology</a> &bull; <a href="/privacy.html">Privacy Policy</a> &bull; <a href="/disclaimer.html">Financial Disclaimer</a></p>
     </div>
   </footer>
 

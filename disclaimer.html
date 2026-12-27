@@ -1,24 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Resolve the color theme before first paint (no flash of the wrong mode) -->
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia
-        ? window.matchMedia('(prefers-color-scheme: dark)').matches
-        : false;
-      var theme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
-      document.documentElement.setAttribute('data-theme', theme);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
+  <script src="/theme-init.js"></script>
   <title>Financial Disclaimer | IRACALCULATOR</title>
   <meta name="description" content="Educational disclaimer for IRACALCULATOR. Our 2026 IRA, Roth, Traditional, and RMD calculators provide estimates only — not tax, legal, or financial advice.">
   <meta property="og:image" content="https://iracalculator.online/assets/og-preview.png">

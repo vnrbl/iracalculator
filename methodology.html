@@ -3,20 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false;
-      document.documentElement.setAttribute('data-theme', mode === 'system' ? (systemDark ? 'dark' : 'light') : mode);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
-  <title>2026 Methodology &amp; IRS Sources | IRACALCULATOR</title>
-  <meta name="description" content="Exact 2026 IRS tax brackets, standard deductions, IRA limits ($7,500/$8,600), and Pub 590-B formulas powering every calculator on iracalculator.online.">
+  <script src="/theme-init.js"></script>
+  <title>2026–2027 Methodology &amp; IRS Sources | IRACALCULATOR</title>
+  <meta name="description" content="Official 2026 &amp; 2027 IRS tax brackets, standard deductions, IRA MAGI phase-outs, and Pub 590-B Table I &amp; III formulas powering iracalculator.online.">
   <link rel="canonical" href="https://iracalculator.online/methodology.html">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#F8F6F0">
@@ -41,10 +30,18 @@
     "@graph": [
       {
         "@type": "WebPage",
-        "name": "2026 Methodology & IRS Sources",
+        "name": "2026–2027 Methodology & IRS Sources",
         "url": "https://iracalculator.online/methodology.html",
-        "dateModified": "2026-12-20",
-        "publisher": { "@type": "Organization", "name": "IRACALCULATOR", "url": "https://iracalculator.online/" }
+        "inLanguage": "en-US",
+        "dateModified": "2026-12-27",
+        "publisher": { "@id": "https://iracalculator.online/#organization" }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://iracalculator.online/#organization",
+        "name": "IRACALCULATOR",
+        "url": "https://iracalculator.online/",
+        "logo": "https://iracalculator.online/favicon.svg"
       },
       {
         "@type": "BreadcrumbList",
@@ -107,10 +104,10 @@
             <li aria-current="page">Methodology &amp; IRS Sources</li>
           </ol>
         </nav>
-        <span class="verified-badge">Verified for Tax Year 2026</span>
-        <h1 style="margin-top:0.75rem;">Methodology, Formulas &amp; Official 2026 IRS Sources</h1>
+        <span class="verified-badge">Verified for Tax Years 2026 &amp; 2027</span>
+        <h1 style="margin-top:0.75rem;">Methodology, Formulas &amp; Official 2026–2027 IRS Sources</h1>
         <p class="article-meta">
-          <span>Reviewed: December 2026</span>
+          <span>Reviewed: December 27, 2026</span>
           <span>Editorial Policy: Primary-source IRS verification</span>
         </p>
       </div>
@@ -120,49 +117,93 @@
       <article class="article-content">
         <div class="quick-answer-box">
           <span class="quick-answer-label">Transparency summary</span>
-          <p>Every calculation on <strong>iracalculator.online</strong> runs locally in your browser using a single unit-tested math engine built directly from 2026 IRS federal income tax brackets, standard deductions, IRA contribution limits ($7,500 under 50; $8,600 age 50+), and IRS Publication 590-B life expectancy tables. Zero financial data is sent to any server.</p>
+          <p>Every calculation on <strong>iracalculator.online</strong> runs locally in your browser using a single unit-tested, immutable math engine with a versioned tax-year selector supporting official <strong>Tax Year 2026</strong> (IRS Rev. Proc. 2025-32, Oct 9, 2025; Notice 2025-67, Nov 13, 2025) and <strong>Tax Year 2027</strong> (IRS Rev. Proc. 2026-35, Nov 5, 2026; Notice 2026-66, Nov 12, 2026) rules alongside IRS Publication 590-B Tables I &amp; III. Zero financial data is sent to any server.</p>
         </div>
 
-        <h2>1. Official 2026 Federal Tax Brackets &amp; Standard Deductions</h2>
-        <p>When you enter <strong>Gross income</strong>, our Inherited IRA optimizer automatically subtracts the official 2026 IRS standard deduction before applying marginal ordinary-income brackets:</p>
+        <h2>1. Versioned Federal Tax Brackets &amp; Standard Deductions (2026 &amp; 2027)</h2>
+        <p>When you enter <strong>Gross income</strong>, the Inherited IRA optimizer automatically subtracts the selected tax year's standard deduction before applying marginal ordinary-income brackets (held frozen across the 10-year projection — no unmodeled future inflation indexing):</p>
+        <h3>Tax Year 2026 — IRS Rev. Proc. 2025-32 (released Oct 9, 2025)</h3>
         <div class="pseo-table-wrap">
           <table class="pseo-table">
             <thead>
               <tr>
                 <th>Filing status</th>
-                <th>2026 Standard Deduction</th>
+                <th>2026 Std. Deduction</th>
                 <th>12% ceiling</th>
                 <th>22% ceiling</th>
                 <th>24% ceiling</th>
                 <th>32% ceiling</th>
+                <th>35% ceiling</th>
               </tr>
             </thead>
             <tbody>
-              <tr><td><strong>Single</strong></td><td>$16,100</td><td>$50,400</td><td>$105,700</td><td>$201,775</td><td>$256,225</td></tr>
-              <tr><td><strong>Married filing jointly</strong></td><td>$32,200</td><td>$100,800</td><td>$211,400</td><td>$403,550</td><td>$512,450</td></tr>
-              <tr><td><strong>Head of household</strong></td><td>$24,150</td><td>$67,450</td><td>$105,700</td><td>$201,750</td><td>$256,200</td></tr>
+              <tr><td><strong>Single</strong></td><td>$16,100</td><td>$50,400</td><td>$105,700</td><td>$201,775</td><td>$256,225</td><td>$640,600</td></tr>
+              <tr><td><strong>Married filing jointly</strong></td><td>$32,200</td><td>$100,800</td><td>$211,400</td><td>$403,550</td><td>$512,450</td><td>$768,700</td></tr>
+              <tr><td><strong>Head of household</strong></td><td>$24,150</td><td>$67,450</td><td>$105,700</td><td>$201,750</td><td>$256,200</td><td>$640,600</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h2>2. 2026 IRA Contribution Limits</h2>
-        <p>Our <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Traditional IRA Calculator</a> uses the official 2026 combined Traditional and Roth IRA annual limits:</p>
+        <h3>Tax Year 2027 — IRS Rev. Proc. 2026-35 / IR-2026-133 (released Nov 5, 2026)</h3>
+        <div class="pseo-table-wrap">
+          <table class="pseo-table">
+            <thead>
+              <tr>
+                <th>Filing status</th>
+                <th>2027 Std. Deduction</th>
+                <th>12% ceiling</th>
+                <th>22% ceiling</th>
+                <th>24% ceiling</th>
+                <th>32% ceiling</th>
+                <th>35% ceiling</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Single</strong></td><td>$16,600</td><td>$52,025</td><td>$109,125</td><td>$208,325</td><td>$264,550</td><td>$661,375</td></tr>
+              <tr><td><strong>Married filing jointly</strong></td><td>$33,200</td><td>$104,050</td><td>$218,250</td><td>$416,650</td><td>$529,100</td><td>$793,650</td></tr>
+              <tr><td><strong>Head of household</strong></td><td>$24,925</td><td>$69,650</td><td>$109,100</td><td>$208,300</td><td>$264,550</td><td>$661,350</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>2. IRA Contribution Limits &amp; MAGI Phase-Outs (2026 &amp; 2027)</h2>
+        <p>Our <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Traditional IRA Calculator</a> uses official combined Traditional and Roth IRA annual limits and checks optional MAGI phase-out eligibility:</p>
         <ul>
-          <li><strong>Under age 50:</strong> $7,500 per year</li>
-          <li><strong>Age 50 and older:</strong> $8,600 per year ($7,500 base + $1,100 indexed catch-up contribution)</li>
+          <li><strong>2026 &amp; 2027 annual limits:</strong> $7,500 under age 50; $8,600 age 50+ ($7,500 base + $1,100 indexed catch-up).</li>
+          <li><strong>Roth MAGI phase-outs (2026 / 2027):</strong> Single &amp; HOH $153,000–$168,000 / <strong>$158,000–$173,000</strong>; MFJ $242,000–$252,000 / <strong>$250,000–$260,000</strong>; MFS $0–$10,000.</li>
+          <li><strong>Traditional deductible phase-outs if covered by workplace plan (2026 / 2027):</strong> Single &amp; HOH $81,000–$91,000 / <strong>$83,000–$93,000</strong>; MFJ (self covered) $129,000–$149,000 / <strong>$133,000–$153,000</strong>; MFJ (only spouse covered) $242,000–$252,000 / <strong>$250,000–$260,000</strong>.</li>
+          <li><strong>Equal out-of-pocket cash-flow comparison:</strong> Invests Traditional IRA upfront tax savings into a taxable side account (15% long-term capital-gains drag on earnings).</li>
           <li><strong>Scope note:</strong> SECURE Act 2.0's age 60–63 "super catch-up" and high-earner mandatory Roth catch-up rules apply to workplace plans (401(k)/403(b)), not IRAs.</li>
         </ul>
 
-        <h2>3. Inherited IRA 10-Year Rule &amp; Bracket-Smoothing Math</h2>
-        <p>Our flagship <a href="/">Inherited IRA optimizer</a> implements IRC § 401(a)(9) and IRS Final Regulations (TD 10001):</p>
-        <ul>
-          <li><strong>RMD timing:</strong> When the original owner died on or after their Required Beginning Date (age 73), annual RMDs for years 1–9 are computed as <code>prior year Dec 31 balance ÷ Single Life Expectancy factor</code> (IRS Pub 590-B Table I, reduced by 1 each subsequent year).</li>
-          <li><strong>Optimization algorithm:</strong> We binary-search for the optimal annual taxable-income cap that equalizes Year 10's marginal bracket with earlier years, evaluate every discrete federal bracket ceiling and Equal Annual payouts, and select the path producing the lowest cumulative 10-year federal + state tax while satisfying every mandatory RMD.</li>
-          <li><strong>Transparent comparison:</strong> Both total 10-year tax and net after-tax payouts are displayed because deferring withdrawals leaves funds compounding longer inside the tax-deferred account when returns exceed 0%.</li>
-        </ul>
+        <h2>3. Date-Based Required Beginning Date (RBD) &amp; Year-of-Death RMD</h2>
+        <p>Under <strong>IRC § 401(a)(9)(C)</strong> and IRS Final Regulations (<strong>T.D. 10001</strong>, published July 19, 2024), the Required Beginning Date is <strong>April 1 of the calendar year following the year the account owner reached their birth-cohort RMD age</strong> — not simply "age 73":</p>
+        <div class="pseo-table-wrap">
+          <table class="pseo-table">
+            <thead>
+              <tr>
+                <th>Owner birth cohort</th>
+                <th>Applicable RMD age</th>
+                <th>Statutory RBD</th>
+                <th>Authority</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Before July 1, 1949</td><td>70½</td><td>April 1 after year reaching 70½</td><td>Pre-SECURE Act IRC § 401(a)(9)(C)</td></tr>
+              <tr><td>July 1, 1949 – Dec 31, 1950</td><td>72</td><td>April 1 after year turning 72</td><td>SECURE Act (2019)</td></tr>
+              <tr><td>Jan 1, 1951 – Dec 31, 1959</td><td>73</td><td>April 1 after year turning 73</td><td>SECURE 2.0 Act (2022)</td></tr>
+              <tr><td>Jan 1, 1960 or later</td><td>75</td><td>April 1 after year turning 75</td><td>SECURE 2.0 Act (effective 2033)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Year-of-Death RMD (26 CFR § 1.401(a)(9)-5(c)):</strong> If the owner died on or after their RBD and had not yet completed their RMD for the calendar year of death, that unpaid distribution must be taken by the beneficiary (using the owner's Table III divisor) separately from the 10-year beneficiary schedule.</p>
 
-        <h2>4. Owner RMD Calculator (Age 73+)</h2>
-        <p>Our <a href="/rmd-calculator.html">RMD Calculator</a> divides your prior December 31 IRA balance by the exact single-year distribution period from IRS Publication 590-B Table III (Uniform Lifetime Table), covering ages 72–105. Browse individual age breakdowns in the <a href="/rmd-table/index.html">RMD Table by Age Hub</a>.</p>
+        <h2>4. Inherited IRA Tradeoffs &amp; Optional Time-Adjusted Metrics</h2>
+        <ul>
+          <li><strong>Balanced tradeoff reporting:</strong> Lower cumulative nominal tax does <em>not</em> always produce higher nominal net proceeds when expected investment return exceeds 0%, because deferring withdrawals leaves principal compounding longer inside the tax-deferred account. Both total tax and nominal net payouts are reported equally.</li>
+          <li><strong>Optional time-adjusted comparison:</strong> Users may optionally inspect <em>Present Value of Net Proceeds</em> (discounted at user rate <code>d</code>) and <em>Reinvested Year-10 Net Wealth</em> (early net payouts reinvested at after-tax rate <code>r × (1 − drag)</code>). These metrics are illustrative and never labeled guaranteed.</li>
+          <li><strong>Immutable snapshots:</strong> Every KPI card, chart, table, narrative, print summary, and sanitized CSV export renders synchronously from one deeply frozen calculation snapshot.</li>
+        </ul>
 
         <h2>5. Primary Authoritative Sources (IRS.gov)</h2>
         <div class="source-list">
@@ -186,18 +227,19 @@
               </tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Traditional IRA, NEDB (pre-RBD)</th><td>2020–2026</td><td>No (yrs 1–9)</td><td>Dec 31, death yr + 10</td><td class="col-optimized">Supported</td></tr>
-              <tr><th scope="row">Traditional IRA, NEDB (post-RBD)</th><td>2020–2026</td><td>Yes (Table I, −1/yr)</td><td>Dec 31, death yr + 10</td><td class="col-optimized">Supported</td></tr>
-              <tr><th scope="row">Inherited Roth IRA (NEDB)</th><td>2020–2026</td><td>No</td><td>Dec 31, death yr + 10</td><td>Not modeled (tax-free)</td></tr>
+              <tr><th scope="row">Traditional IRA, NEDB (pre-RBD)</th><td>2020–2027</td><td>No (yrs 1–9)</td><td>Dec 31, death yr + 10</td><td class="col-optimized">Supported</td></tr>
+              <tr><th scope="row">Traditional IRA, NEDB (post-RBD)</th><td>2020–2027</td><td>Yes (Table I, −1/yr)</td><td>Dec 31, death yr + 10</td><td class="col-optimized">Supported</td></tr>
+              <tr><th scope="row">Inherited Roth IRA (NEDB)</th><td>2020–2027</td><td>No</td><td>Dec 31, death yr + 10</td><td>Not modeled (tax-free)</td></tr>
               <tr><th scope="row">Pre-SECURE Act death</th><td>2019 or earlier</td><td>Yes</td><td>Lifetime stretch</td><td>Unsupported</td></tr>
               <tr><th scope="row">Surviving spouse / EDB</th><td>Any</td><td>Varies</td><td>Rollover / stretch</td><td>Unsupported</td></tr>
-              <tr><th scope="row">Estate, charity, non-qualifying trust</th><td>2020–2026</td><td>Varies</td><td>5-yr or ghost life</td><td>Unsupported</td></tr>
+              <tr><th scope="row">Estate, charity, non-qualifying trust</th><td>2020–2027</td><td>Varies</td><td>5-yr or ghost life</td><td>Unsupported</td></tr>
             </tbody>
           </table>
         </div>
 
         <h2>7. Model Limitations &amp; Editorial Policy</h2>
-        <p>These calculators are educational models, and all projected savings or tax differences are <strong>illustrative estimates — not guaranteed</strong>. Estimates use 2026 federal brackets (unindexed for future years) and exclude itemized deductions, tax credits, AMT, Social Security provisional-income taxation, Medicare IRMAA surcharges, the Net Investment Income Tax (3.8%), decedent "ghost-life" divisors when a beneficiary is older than the owner, local city income taxes, and separate state estate/inheritance taxes (e.g., PA 4.5% lineal inheritance tax).</p>
+        <p>These calculators are educational models, and all projected savings or tax differences are <strong>illustrative estimates — not guaranteed</strong>. Estimates use the selected 2026 or 2027 federal brackets (held frozen across the projection window — unindexed for future inflation) and exclude itemized deductions, tax credits, AMT, Social Security provisional-income taxation, Medicare IRMAA surcharges, the Net Investment Income Tax (3.8%), decedent "ghost-life" divisors when a beneficiary is older than the owner, local city income taxes, and separate state estate/inheritance taxes (e.g., PA 4.5% lineal inheritance tax).</p>
+        <p><strong>Deep-dive reference guides:</strong> <a href="/guides/ira-contribution-limits-2026-2027.html">2026 &amp; 2027 IRA Contribution Limits &amp; Roth MAGI Phase-Outs</a> &bull; <a href="/guides/year-of-death-rmd-form-5329-waiver.html">Year-of-Death RMD &amp; Form 5329 Penalty Waiver Guide</a>.</p>
         <p><strong>State exemptions modeled at 0%:</strong> Nine states with no income tax (AK, FL, NV, NH, SD, TN, TX, WA, WY) plus three states whose statutes exempt qualifying IRA/death distributions (Illinois Pub 120 / 35 ILCS 5/203(a)(2)(F), Pennsylvania 61 Pa. Code § 101.6 death payouts, and Mississippi Miss. Code Ann. § 27-7-15(4)(i)). Always review distribution decisions with a licensed CPA or CFP.</p>
         <p>See the full reproducible engineering audit in <code>CALCULATION_AUDIT.md</code> in the repository. Spotted an issue? Email <a href="mailto:contact@iracalculator.online">contact@iracalculator.online</a> or visit our <a href="/contact.html">contact page</a>.</p>
 

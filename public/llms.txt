@@ -1,26 +1,54 @@
 # IRACALCULATOR (iracalculator.online)
 
-> Free, privacy-first, client-side 2026 IRA calculator suite built directly from official IRS tax brackets, contribution limits, and Publication 590-B life expectancy tables.
+> Free, privacy-first, client-side 2026 & 2027 IRA calculator suite built directly from official IRS revenue procedures, Notice updates, SECURE Act 2.0, IRS Final Regulations (T.D. 10001), and Publication 590-B life expectancy tables. Zero financial inputs leave the browser, and zero share URLs carry balances or income.
 
-## Key 2026 IRS Constants Used
-- 2026 IRA contribution limit: $7,500 under age 50; $8,600 age 50+ ($1,100 indexed catch-up)
-- 2026 Standard deductions: $16,100 Single, $32,200 Married filing jointly, $24,150 Head of household
-- Inherited IRA annual RMD factors: IRS Publication 590-B Table I (Single Life Expectancy)
-- Owner RMD factors (age 73+): IRS Publication 590-B Table III (Uniform Lifetime Table)
+## Official 2026 & 2027 IRS Statutory Constants Used
+- **Tax Year 2026** (IRS Rev. Proc. 2025-32, Oct 9, 2025; Notice 2025-67 / IR-2025-111, Nov 13, 2025):
+  - IRA contribution limit: $7,500 under age 50; $8,600 age 50+ ($1,100 indexed catch-up).
+  - Standard deduction: $16,100 Single; $32,200 Married filing jointly (MFJ); $24,150 Head of household (HOH).
+  - Federal ordinary brackets (top of 10%/12%/22%/24%/32%/35%): Single $12,400 / $50,400 / $105,700 / $201,775 / $256,225 / $640,600; MFJ $24,800 / $100,800 / $211,400 / $403,550 / $512,450 / $768,700; HOH $17,700 / $67,450 / $105,700 / $201,750 / $256,200 / $640,600.
+  - Roth IRA MAGI phase-out: $153,000–$168,000 Single/HOH; $242,000–$252,000 MFJ; $0–$10,000 MFS.
+  - Traditional IRA deduction phase-out (covered by workplace plan): $81,000–$91,000 Single/HOH; $129,000–$149,000 MFJ (self covered); $242,000–$252,000 MFJ (only spouse covered).
+- **Tax Year 2027** (IRS Rev. Proc. 2026-35 / IR-2026-133, Nov 5, 2026; Notice 2026-66 / IR-2026-136, Nov 12, 2026):
+  - IRA contribution limit: $7,500 under age 50; $8,600 age 50+ ($1,100 indexed catch-up).
+  - Standard deduction: $16,600 Single; $33,200 MFJ; $24,925 HOH.
+  - Federal ordinary brackets (top of 10%/12%/22%/24%/32%/35%): Single $12,800 / $52,025 / $109,125 / $208,325 / $264,550 / $661,375; MFJ $25,600 / $104,050 / $218,250 / $416,650 / $529,100 / $793,650; HOH $18,250 / $69,650 / $109,100 / $208,300 / $264,550 / $661,350.
+  - Roth IRA MAGI phase-out: $158,000–$173,000 Single/HOH; $250,000–$260,000 MFJ; $0–$10,000 MFS.
+  - Traditional IRA deduction phase-out (covered by workplace plan): $83,000–$93,000 Single/HOH; $133,000–$153,000 MFJ (self covered); $250,000–$260,000 MFJ (only spouse covered).
+- **Date-Based Required Beginning Date (RBD)** (IRC § 401(a)(9)(C), T.D. 10001):
+  - Born before July 1, 1949: Age 70½ (April 1 after year reaching 70½).
+  - Born July 1, 1949 – Dec 31, 1950: Age 72 (April 1 after year turning 72).
+  - Born Jan 1, 1951 – Dec 31, 1959: Age 73 (April 1 after year turning 73).
+  - Born Jan 1, 1960 or later: Age 75 (April 1 after year turning 75, effective 2033).
+- **Life Expectancy Tables** (IRS Pub. 590-B, Appendix B, effective 2022+):
+  - Inherited IRA annual RMDs (non-eligible designated beneficiary, post-RBD): Table I (Single Life Expectancy, ages 0–120).
+  - Original owner lifetime RMDs: Table III (Uniform Lifetime Table, ages 72–120).
+- **12 Zero-Rate State Income Tax Jurisdictions** modeled at 0% on qualifying Traditional Inherited IRA distributions:
+  - No state income tax (9): AK, FL, NH, NV, SD, TN, TX, WA, WY.
+  - Statutory IRA/death-payout exemptions (3): IL (35 ILCS 5/203(a)(2)(F), IDOR Pub 120), PA (61 Pa. Code § 101.6, 1099-R Code 4 PIT exemption; separate 4.5% lineal inheritance tax applies), MS (Miss. Code Ann. § 27-7-15(4)(i) qualified retirement distributions).
 
 ## Core Interactive Calculators
-- [Inherited IRA 10-Year Rule Optimizer](https://iracalculator.online/): Multi-bracket tax-smoothing optimizer comparing Wait for Year 10, Equal Annual, and Bracket Smoothing across all 50 states + DC.
-- [Roth vs. Traditional IRA Calculator (2026)](https://iracalculator.online/roth-vs-traditional-ira-calculator.html): Apples-to-apples after-tax retirement growth comparison with reinvested Traditional tax savings (15% LTCG drag).
-- [RMD Calculator (Age 73+)](https://iracalculator.online/rmd-calculator.html): Official IRS Table III required minimum distribution calculator with 10-year forecast.
+- [Inherited IRA 10-Year Rule Optimizer](https://iracalculator.online/): Versioned 2026 & 2027 multi-bracket optimizer comparing Bracket Smoothing against Defer to Year 10 or Equal Annual (1/N) with balanced total tax + nominal net payout tradeoffs, optional PV/reinvestment metrics, all 50 states + DC, sanitized local CSV export, and printable summary.
+- [Roth vs. Traditional IRA Calculator (2026–2027)](https://iracalculator.online/roth-vs-traditional-ira-calculator.html): Equal out-of-pocket cash-flow comparison with reinvested Traditional tax savings (15% LTCG drag), official 2026 & 2027 contribution limits ($7,500/$8,600), and MAGI phase-out eligibility checks.
+- [RMD Calculator (2026–2027, IRS Table III)](https://iracalculator.online/rmd-calculator.html): Official IRS Pub 590-B Table III required minimum distribution calculator with birth-cohort April 1 RBD deadline logic, sole-spouse-10+yrs-younger guard, and 10-year forecast.
 
-## Methodology & Authoritative Hubs
-- [2026 Methodology & IRS Sources](https://iracalculator.online/methodology.html): Exact tax brackets, formulas, limitations, and direct IRS.gov citations.
-- [Inherited IRA Tax by State (2026 Hub)](https://iracalculator.online/states/index.html): Computed 2026 worked examples ($100k–$1M) across 15 major U.S. states.
-- [IRS RMD Table by Age (73–85)](https://iracalculator.online/rmd-table/index.html): Pre-computed RMD tables ($50k–$2M) by age.
+## Methodology & Programmatic Reference Hubs
+- [2026–2027 Methodology & IRS Sources](https://iracalculator.online/methodology.html): Complete dated rule matrix, 2026 & 2027 IRS tables, formulas, supported vs. unsupported scope, and direct IRS.gov citations.
+- [Inherited IRA Tax by State (30 Jurisdictions, 2026–2027)](https://iracalculator.online/states/index.html): Computed $100k–$1M worked examples showing both cumulative tax and nominal net payout tradeoffs, plus 2026 vs. 2027 federal bracket comparisons across 30 U.S. states/DC.
+- [IRS RMD Table by Age (Ages 73–95)](https://iracalculator.online/rmd-table/index.html): Pre-computed Pub 590-B Table III divisors, distribution percentages, and $50k–$2M RMD schedules for ages 73 through 95.
 
-## In-Depth Guides
-- [SECURE Act 10-Year Rule Guide](https://iracalculator.online/guides/secure-act-10-year-rule.html)
-- [How to Avoid the Year 10 Tax Bomb](https://iracalculator.online/guides/how-to-avoid-year-10-tax-bomb.html)
-- [Before vs. After RBD Rules](https://iracalculator.online/guides/before-vs-after-rbd-rules.html)
-- [Eligible vs. Non-Eligible Beneficiaries](https://iracalculator.online/guides/eligible-vs-non-eligible-beneficiaries.html)
-- [State-by-State Inherited IRA Taxation](https://iracalculator.online/guides/state-tax-inherited-ira.html)
+## In-Depth Guides (7)
+- [2026 & 2027 IRA Contribution Limits & Roth MAGI Phase-Outs](https://iracalculator.online/guides/ira-contribution-limits-2026-2027.html): Official IRS Notice 2025-67 and Notice 2026-66 limits, phase-outs, partial-contribution formula, and Backdoor Roth Form 8606 notes.
+- [Year-of-Death RMD & Form 5329 Penalty Waiver Guide](https://iracalculator.online/guides/year-of-death-rmd-form-5329-waiver.html): Automatic year-of-death waiver window (26 CFR § 54.4974-1(g)), SECURE 2.0 25%/10% excise tax, and Form 5329 Part IX reasonable-cause ("RC") checklist.
+- [SECURE Act 10-Year Rule Guide](https://iracalculator.online/guides/secure-act-10-year-rule.html): T.D. 10001 final regulations, annual RMD rules, and beneficiary exceptions.
+- [How to Avoid the Year 10 Tax Bomb](https://iracalculator.online/guides/how-to-avoid-year-10-tax-bomb.html): Bracket-smoothing strategies and tax vs. compounding tradeoffs.
+- [Before vs. After RBD Rules](https://iracalculator.online/guides/before-vs-after-rbd-rules.html): Date-based April 1 Required Beginning Date rules across birth cohorts.
+- [Eligible vs. Non-Eligible Beneficiaries](https://iracalculator.online/guides/eligible-vs-non-eligible-beneficiaries.html): Who qualifies for lifetime stretch vs. the 10-year depletion clock.
+- [State-by-State Inherited IRA Taxation](https://iracalculator.online/guides/state-tax-inherited-ira.html): Overview of 0% no-tax states, statutory retirement exemptions, and high-bracket states.
+
+## About, Privacy & Legal
+- [About IRACALCULATOR](https://iracalculator.online/about.html)
+- [Contact](https://iracalculator.online/contact.html)
+- [Privacy Policy](https://iracalculator.online/privacy.html)
+- [Terms of Service](https://iracalculator.online/terms.html)
+- [Financial Disclaimer](https://iracalculator.online/disclaimer.html)

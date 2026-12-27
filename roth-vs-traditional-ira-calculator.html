@@ -3,20 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false;
-      document.documentElement.setAttribute('data-theme', mode === 'system' ? (systemDark ? 'dark' : 'light') : mode);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
-  <title>Roth vs. Traditional IRA Calculator 2026 | IRACALCULATOR</title>
-  <meta name="description" content="Compare Roth vs. Traditional IRA after-tax growth using official 2026 limits ($7,500 under 50, $8,600 age 50+) with reinvested tax savings. Free and private.">
+  <script src="/theme-init.js"></script>
+  <title>Roth vs. Traditional IRA Calculator 2026–2027 | IRACALCULATOR</title>
+  <meta name="description" content="Compare 2026 &amp; 2027 Roth vs. Traditional IRA after-tax wealth ($7,500/$8,600 limits, MAGI phase-outs &amp; reinvested tax savings). Private &amp; free.">
   <link rel="canonical" href="https://iracalculator.online/roth-vs-traditional-ira-calculator.html">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#F8F6F0">
@@ -24,12 +13,12 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="IRACALCULATOR">
   <meta property="og:url" content="https://iracalculator.online/roth-vs-traditional-ira-calculator.html">
-  <meta property="og:title" content="Roth vs. Traditional IRA Calculator 2026 | IRACALCULATOR">
-  <meta property="og:description" content="See which account leaves you with more spendable money in retirement using official 2026 IRS IRA contribution limits ($7,500 / $8,600).">
+  <meta property="og:title" content="Roth vs. Traditional IRA Calculator 2026–2027 | IRACALCULATOR">
+  <meta property="og:description" content="Compare after-tax retirement wealth using official 2026 &amp; 2027 IRS IRA contribution limits ($7,500 / $8,600) and MAGI phase-outs.">
   <meta property="og:image" content="https://iracalculator.online/assets/og-preview.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Roth vs. Traditional IRA Calculator 2026">
-  <meta name="twitter:description" content="Compare tax-free Roth growth vs. Traditional IRA + reinvested tax savings with 2026 IRS limits.">
+  <meta name="twitter:title" content="Roth vs. Traditional IRA Calculator 2026–2027">
+  <meta name="twitter:description" content="Compare tax-free Roth growth vs. Traditional IRA + reinvested tax savings with 2026 &amp; 2027 IRS rules.">
   <meta name="twitter:image" content="https://iracalculator.online/assets/og-preview.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,11 +29,20 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "@id": "https://iracalculator.online/#organization",
+        "name": "IRACALCULATOR",
+        "url": "https://iracalculator.online/",
+        "logo": "https://iracalculator.online/favicon.svg"
+      },
+      {
         "@type": "WebApplication",
-        "name": "Roth vs. Traditional IRA Calculator 2026",
+        "name": "Roth vs. Traditional IRA Calculator 2026–2027",
         "url": "https://iracalculator.online/roth-vs-traditional-ira-calculator.html",
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "All",
+        "inLanguage": "en-US",
+        "publisher": { "@id": "https://iracalculator.online/#organization" },
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       },
       {
@@ -127,7 +125,7 @@
           <li aria-current="page">Roth vs. Traditional IRA Calculator</li>
         </ol>
       </nav>
-      <span class="verified-badge">Updated for Tax Year 2026</span>
+      <span class="verified-badge">Verified for Tax Years 2026 &amp; 2027</span>
       <h1 class="hero-title" style="max-width:22ch; margin-top:0.65rem;">Roth vs. Traditional IRA Calculator</h1>
       <p class="hero-subtitle">Compare tax-free Roth retirement income against a Traditional IRA plus reinvested tax savings — built with official 2026 IRS contribution limits ($7,500 under age 50; $8,600 age 50+).</p>
     </div>
@@ -135,10 +133,22 @@
 
   <main id="main-content" class="calculator-app-section">
     <div class="container" id="calculator" data-default-suite="roth-vs-trad">
-      <div class="suite-page-links" aria-label="Switch IRA calculator">
-        <a href="/" class="suite-page-pill">Inherited IRA (10-Year Rule)</a>
-        <a href="/roth-vs-traditional-ira-calculator.html" class="suite-page-pill active" aria-current="page">Roth vs. Traditional (2026)</a>
-        <a href="/rmd-calculator.html" class="suite-page-pill">RMD Calculator (Age 73+)</a>
+      <div class="suite-tabs-wrap">
+        <div class="suite-page-links" aria-label="Switch IRA calculator" style="margin-bottom:0;">
+          <a href="/" class="suite-page-pill">Inherited IRA (10-Year Rule)</a>
+          <a href="/roth-vs-traditional-ira-calculator.html" class="suite-page-pill active" aria-current="page">Roth vs. Traditional</a>
+          <a href="/rmd-calculator.html" class="suite-page-pill">RMD Calculator</a>
+        </div>
+        <div class="tax-year-bar">
+          <div class="tax-year-bar-top">
+            <label class="tax-year-label" for="select-tax-year">Tax rule year</label>
+            <select id="select-tax-year" class="tax-year-select tabular-nums" aria-describedby="tax-year-citation">
+              <option value="2026" selected>2026 IRS Rules</option>
+              <option value="2027">2027 IRS Rules</option>
+            </select>
+          </div>
+          <span class="tax-year-citation" id="tax-year-citation">Rev. Proc. 2025-32 · Notice 2025-67</span>
+        </div>
       </div>
 
       <div class="suite-panel active" id="panel-roth-vs-trad" data-suite-panel="roth-vs-trad">
@@ -147,7 +157,7 @@
             <div class="calc-header">
               <h2>Roth vs. Traditional IRA inputs</h2>
             </div>
-            <form class="calc-body" onsubmit="return false;" novalidate>
+            <form class="calc-body" novalidate>
               <div class="form-group">
                 <label class="form-label" for="rvt-balance">Current IRA balance ($)</label>
                 <div class="input-with-prefix">
@@ -192,64 +202,109 @@
                 <label class="form-label" for="rvt-state-rate">State tax rate (%)</label>
                 <input type="number" id="rvt-state-rate" class="form-control tabular-nums" value="5.0" min="0" max="20" step="0.5" inputmode="decimal">
               </div>
+
+              <details class="advanced-drawer" id="rvt-eligibility-drawer">
+                <summary class="advanced-drawer-summary">
+                  <div class="advanced-summary-top">
+                    <span>Eligibility check (MAGI &amp; workplace plan)</span>
+                    <svg class="advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  </div>
+                  <span class="advanced-summary-chips">Check Roth / deductible Traditional phase-outs</span>
+                </summary>
+                <div class="advanced-drawer-body">
+                  <div class="form-group">
+                    <label class="form-label" for="rvt-filing-status">Filing status</label>
+                    <select id="rvt-filing-status" class="form-control">
+                      <option value="single" selected>Single / Head of household</option>
+                      <option value="married">Married filing jointly</option>
+                      <option value="mfs">Married filing separately</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="rvt-workplace-plan">Workplace retirement plan coverage</label>
+                    <select id="rvt-workplace-plan" class="form-control">
+                      <option value="none" selected>Not covered at work</option>
+                      <option value="self">Covered by workplace plan</option>
+                      <option value="spouse_only">Only spouse is covered (MFJ)</option>
+                    </select>
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="rvt-magi">Modified AGI ($) <span style="font-weight:400; color:var(--ink-muted);">(optional)</span></label>
+                    <input type="number" id="rvt-magi" class="form-control tabular-nums" placeholder="Leave blank to skip phase-out check" min="0" max="10000000" step="1000" inputmode="decimal">
+                  </div>
+                </div>
+              </details>
             </form>
           </section>
 
           <section class="results-card" aria-label="Roth vs. Traditional IRA results">
-            <div class="hero-result-card">
-              <div class="hero-result-top">
-                <span class="hero-plan-badge" id="rvt-winner-badge">Calculating…</span>
-                <div class="action-buttons">
-                  <span class="results-block-hint" id="rvt-years-label" style="align-self:center;">At age 65</span>
-                </div>
-              </div>
-              <div class="hero-metrics-grid">
-                <div class="hero-metric is-primary">
-                  <div class="hero-metric-label">After-tax advantage</div>
-                  <div id="rvt-advantage" class="hero-metric-value tabular-nums">$0</div>
-                  <div class="hero-metric-sub">Extra spendable wealth</div>
-                </div>
-                <div class="hero-metric">
-                  <div class="hero-metric-label">Roth IRA (tax-free)</div>
-                  <div id="rvt-roth-final" class="hero-metric-value tabular-nums">$0</div>
-                  <div class="hero-metric-sub">No withdrawal taxes</div>
-                </div>
-                <div class="hero-metric">
-                  <div class="hero-metric-label">Traditional + savings</div>
-                  <div id="rvt-trad-final" class="hero-metric-value tabular-nums">$0</div>
-                  <div class="hero-metric-sub">Account: <span id="rvt-trad-account-only">$0</span> · Side fund: <span id="rvt-trad-side-fund">$0</span></div>
-                </div>
-              </div>
-              <p class="savings-basis" id="rvt-winner-desc"></p>
+            <div class="unsupported-scope-card" id="rvt-unsupported-card" role="alert" hidden>
+              <span class="unsupported-badge">Check Contribution / Horizon</span>
+              <h3 id="rvt-unsupported-title">Comparison paused for invalid or excess inputs</h3>
+              <p id="rvt-unsupported-reason"></p>
             </div>
-
-            <div class="chart-section">
-              <div class="chart-header">
-                <div class="chart-title">Projected after-tax wealth over time</div>
-                <div class="chart-legend">
-                  <div class="legend-item"><span class="legend-color" style="background:var(--accent);"></span> Roth IRA</div>
-                  <div class="legend-item"><span class="legend-color" style="background:var(--warning);"></span> Traditional + tax savings</div>
+            <div id="rvt-supported-results">
+              <div class="warning-banner" id="rvt-warning-banner" role="status" hidden></div>
+              <div class="hero-result-card">
+                <div class="hero-result-top">
+                  <span class="hero-plan-badge" id="rvt-winner-badge">Higher projected balance</span>
+                  <div class="action-buttons">
+                    <span class="results-block-hint" id="rvt-years-label" style="align-self:center;">At age 65</span>
+                  </div>
                 </div>
+                <div class="hero-metrics-grid">
+                  <div class="hero-metric is-primary">
+                    <div class="hero-metric-label">Projected difference</div>
+                    <div id="rvt-advantage" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub">After-tax delta (illustrative)</div>
+                  </div>
+                  <div class="hero-metric">
+                    <div class="hero-metric-label">Roth IRA (tax-free*)</div>
+                    <div id="rvt-roth-final" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub">*Qualified after age 59½ &amp; 5 yrs</div>
+                  </div>
+                  <div class="hero-metric">
+                    <div class="hero-metric-label">Traditional + side fund</div>
+                    <div id="rvt-trad-final" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub">Account: <span id="rvt-trad-account-only">$0</span> · Side fund: <span id="rvt-trad-side-fund">$0</span></div>
+                  </div>
+                </div>
+                <p class="cashflow-note" id="rvt-cashflow-note"></p>
+                <p class="form-help" id="rvt-existing-balance-note" hidden></p>
+                <p class="savings-basis" id="rvt-winner-desc"></p>
               </div>
-              <div id="rvt-chart-container" class="chart-svg-wrapper"></div>
-            </div>
 
-            <div class="schedule-table-wrap">
-              <div class="schedule-table-header"><h4>Milestone projection</h4></div>
-              <div class="table-scroll-container" tabindex="0" role="region" aria-label="Roth vs. Traditional milestone projection table">
-                <table class="schedule-table">
-                  <caption class="visually-hidden">Roth vs. Traditional IRA after-tax milestone balance comparison by age</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Age</th>
-                      <th scope="col">Contribution</th>
-                      <th scope="col">Gross IRA</th>
-                      <th scope="col">Roth after-tax</th>
-                      <th scope="col">Trad. + side fund</th>
-                    </tr>
-                  </thead>
-                  <tbody id="rvt-schedule-tbody"></tbody>
-                </table>
+              <div class="chart-section">
+                <div class="chart-header">
+                  <div class="chart-title">Projected after-tax wealth over time</div>
+                  <div class="chart-legend">
+                    <div class="legend-item"><span class="legend-color series-a"></span> Roth IRA</div>
+                    <div class="legend-item"><span class="legend-color series-b"></span> Traditional + tax savings</div>
+                  </div>
+                </div>
+                <div id="rvt-chart-tooltip" class="chart-tooltip-box">
+                  <span class="cit-prompt">Hover, tap, or tab to a milestone marker to inspect Roth vs. Traditional balances.</span>
+                </div>
+                <div id="rvt-chart-container" class="chart-svg-wrapper"></div>
+              </div>
+
+              <div class="schedule-table-wrap">
+                <div class="schedule-table-header"><h4>Milestone projection</h4></div>
+                <div class="table-scroll-container" tabindex="0" role="region" aria-label="Roth vs. Traditional milestone projection table">
+                  <table class="schedule-table">
+                    <caption class="visually-hidden">Roth vs. Traditional IRA after-tax milestone balance comparison by age</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Age</th>
+                        <th scope="col">Contribution</th>
+                        <th scope="col">Gross IRA</th>
+                        <th scope="col">Roth after-tax</th>
+                        <th scope="col">Trad. + side fund</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rvt-schedule-tbody"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </section>
@@ -258,8 +313,16 @@
 
       <article class="article-content" style="padding-bottom:var(--space-10);">
         <div class="quick-answer-box">
-          <span class="quick-answer-label">Quick answer (2026)</span>
-          <p>For 2026, you can contribute up to <strong>$7,500</strong> to a Roth or Traditional IRA (<strong>$8,600</strong> if age 50+). Choose a Roth IRA if you expect a higher tax rate in retirement; choose a Traditional IRA if your tax rate today is substantially higher and you invest the upfront tax deduction. <a href="https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-ira-contribution-limits" target="_blank" rel="noopener noreferrer">Source: IRS.gov</a>.</p>
+          <span class="quick-answer-label">Quick answer (2026 &amp; 2027)</span>
+          <p>For both 2026 and 2027, you can contribute up to <strong>$7,500</strong> to a Roth or Traditional IRA (<strong>$8,600</strong> if age 50+). Direct Roth MAGI phase-outs rise in 2027 to <strong>$158,000–$173,000</strong> (Single/HOH) and <strong>$250,000–$260,000</strong> (MFJ). Compare your full equal cash-flow numbers above or read the <a href="/guides/ira-contribution-limits-2026-2027.html">2026 &amp; 2027 IRA Limits Guide</a>. <a href="https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-ira-contribution-limits" target="_blank" rel="noopener noreferrer">Source: IRS.gov</a>.</p>
+        </div>
+
+        <div class="calc-cta-banner">
+          <div>
+            <h3>Check 2026 &amp; 2027 MAGI phase-out &amp; Backdoor Roth rules</h3>
+            <p>Review Notice 2025-67, Notice 2026-66, partial-contribution math, and Form 8606 pro-rata warnings.</p>
+          </div>
+          <a class="btn btn-primary" href="/guides/ira-contribution-limits-2026-2027.html">Read Limits Guide</a>
         </div>
 
         <h2>Frequently asked questions</h2>

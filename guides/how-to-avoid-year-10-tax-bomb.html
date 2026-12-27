@@ -1,26 +1,12 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Resolve the color theme before first paint (no flash of the wrong mode) -->
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia
-        ? window.matchMedia('(prefers-color-scheme: dark)').matches
-        : false;
-      var theme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
-      document.documentElement.setAttribute('data-theme', theme);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
-  <title>How to Avoid the Year 10 IRA Tax Bomb | IRACALCULATOR</title>
-  <meta name="description" content="Stop losing inherited IRA wealth to the 32%–37% tax spike. Compare four 2026 bracket-smoothing strategies and run your own 10-year withdrawal plan.">
+  <script src="/theme-init.js"></script>
+  <title>How to Avoid the Year 10 IRA Tax Bomb (2026–2027)</title>
+  <meta name="description" content="Avoid losing inherited IRA wealth to a 32%–37% tax spike. Compare 2026–2027 bracket-smoothing strategies and run your own 10-year plan privately.">
   <link rel="canonical" href="https://iracalculator.online/guides/how-to-avoid-year-10-tax-bomb.html">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#F8F6F0">
@@ -54,17 +40,21 @@
     "@type": "Article",
     "headline": "How to Avoid the Inherited IRA Year 10 Tax Bomb",
     "description": "Strategic tax bracket smoothing and multi-year liquidation planning for non-spouse inherited IRA beneficiaries.",
+    "image": "https://iracalculator.online/assets/og-preview.png",
+    "inLanguage": "en-US",
+    "mainEntityOfPage": "https://iracalculator.online/guides/how-to-avoid-year-10-tax-bomb.html",
     "author": {
       "@type": "Organization",
       "name": "IRACALCULATOR Editorial Team"
     },
     "publisher": {
       "@type": "Organization",
+      "@id": "https://iracalculator.online/#organization",
       "name": "IRACALCULATOR",
       "url": "https://iracalculator.online/"
     },
     "datePublished": "2026-02-10",
-    "dateModified": "2026-10-13"
+    "dateModified": "2026-12-27"
   }
   </script>
   <script type="application/ld+json">
@@ -73,7 +63,7 @@
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://iracalculator.online/" },
-      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://iracalculator.online/#guides" },
+      { "@type": "ListItem", "position": 2, "name": "Methodology & Guides", "item": "https://iracalculator.online/methodology.html" },
       { "@type": "ListItem", "position": 3, "name": "Avoid the Year 10 Tax Bomb", "item": "https://iracalculator.online/guides/how-to-avoid-year-10-tax-bomb.html" }
     ]
   }
@@ -95,11 +85,11 @@
           <span class="mobile-nav-title">Navigation</span>
           <button type="button" class="mobile-nav-close" aria-label="Close Navigation">&times;</button>
         </div>
-        <a href="/" class="nav-link">Calculator</a>
-        <a href="/#guides" class="nav-link active">Guides</a>
-        <a href="/#faq" class="nav-link">FAQ</a>
-        <a href="/about.html" class="nav-link">About</a>
-        <a href="/contact.html" class="nav-link">Contact</a>
+        <a href="/" class="nav-link">Inherited IRA</a>
+        <a href="/roth-vs-traditional-ira-calculator.html" class="nav-link">Roth vs. Trad.</a>
+        <a href="/rmd-calculator.html" class="nav-link">RMD</a>
+        <a href="/states/index.html" class="nav-link">State taxes</a>
+        <a href="/methodology.html" class="nav-link active">Methodology</a>
       </nav>
       <div class="header-actions">
         <div class="theme-menu">
@@ -252,7 +242,8 @@
 
         <h2>Related guides &amp; calculators</h2>
         <div class="related-guides-grid">
-          <a class="related-link-card" href="/guides/secure-act-10-year-rule.html"><strong>SECURE Act 10-Year Rule</strong><span>Full breakdown of IRS TD 10001 deadlines.</span></a>
+          <a class="related-link-card" href="/guides/secure-act-10-year-rule.html"><strong>SECURE Act 10-Year Rule</strong><span>Full breakdown of IRS T.D. 10001 deadlines.</span></a>
+          <a class="related-link-card" href="/guides/ira-contribution-limits-2026-2027.html"><strong>2026–2027 IRA Limits Guide</strong><span>Offset income with max IRA contributions.</span></a>
           <a class="related-link-card" href="/guides/state-tax-inherited-ira.html"><strong>State Tax on Inherited IRAs</strong><span>How state rates amplify the Year 10 spike.</span></a>
           <a class="related-link-card" href="/roth-vs-traditional-ira-calculator.html"><strong>Roth vs. Traditional Calculator</strong><span>Compare tax-free Roth growth for your own savings.</span></a>
         </div>
@@ -263,7 +254,7 @@
   <footer class="site-footer">
     <div class="container footer-bottom">
       <p>&copy; 2026 IRACALCULATOR (iracalculator.online). Educational analysis compliant with IRS Treasury Decision 10001.</p>
-      <p><a href="/privacy.html" style="color:#cbd5e1;">Privacy Policy</a> &bull; <a href="/disclaimer.html" style="color:#cbd5e1;">Financial Disclaimer</a></p>
+      <p><a href="/">Inherited IRA</a> &bull; <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Trad.</a> &bull; <a href="/rmd-calculator.html">RMD Calculator</a> &bull; <a href="/methodology.html">Methodology</a> &bull; <a href="/privacy.html">Privacy Policy</a> &bull; <a href="/disclaimer.html">Financial Disclaimer</a></p>
     </div>
   </footer>
 

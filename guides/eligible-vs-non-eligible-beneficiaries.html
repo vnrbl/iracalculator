@@ -1,26 +1,12 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Resolve the color theme before first paint (no flash of the wrong mode) -->
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia
-        ? window.matchMedia('(prefers-color-scheme: dark)').matches
-        : false;
-      var theme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
-      document.documentElement.setAttribute('data-theme', theme);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
-  <title>Eligible vs. Non-Eligible Beneficiaries (2026 Rules)</title>
-  <meta name="description" content="Check if you qualify as an Eligible Designated Beneficiary (EDB) to stretch an inherited IRA over your lifetime or fall under the SECURE Act 10-year rule.">
+  <script src="/theme-init.js"></script>
+  <title>Eligible vs. Non-Eligible Beneficiaries (2026–2027)</title>
+  <meta name="description" content="Check if you qualify as an Eligible Designated Beneficiary (EDB) for lifetime stretch RMDs or fall under the 2026–2027 SECURE Act 10-year rule.">
   <link rel="canonical" href="https://iracalculator.online/guides/eligible-vs-non-eligible-beneficiaries.html">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#F8F6F0">
@@ -54,17 +40,21 @@
     "@type": "Article",
     "headline": "Eligible vs. Non-Eligible Designated Beneficiaries: Who Qualifies for the Stretch IRA?",
     "description": "Classification criteria under the SECURE Act governing whether a beneficiary is exempt from the 10-year rule.",
+    "image": "https://iracalculator.online/assets/og-preview.png",
+    "inLanguage": "en-US",
+    "mainEntityOfPage": "https://iracalculator.online/guides/eligible-vs-non-eligible-beneficiaries.html",
     "author": {
       "@type": "Organization",
       "name": "IRACALCULATOR Editorial Team"
     },
     "publisher": {
       "@type": "Organization",
+      "@id": "https://iracalculator.online/#organization",
       "name": "IRACALCULATOR",
       "url": "https://iracalculator.online/"
     },
     "datePublished": "2026-03-15",
-    "dateModified": "2026-10-13"
+    "dateModified": "2026-12-27"
   }
   </script>
   <script type="application/ld+json">
@@ -73,7 +63,7 @@
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://iracalculator.online/" },
-      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://iracalculator.online/#guides" },
+      { "@type": "ListItem", "position": 2, "name": "Methodology & Guides", "item": "https://iracalculator.online/methodology.html" },
       { "@type": "ListItem", "position": 3, "name": "Eligible vs. Non-Eligible Beneficiaries", "item": "https://iracalculator.online/guides/eligible-vs-non-eligible-beneficiaries.html" }
     ]
   }
@@ -95,11 +85,11 @@
           <span class="mobile-nav-title">Navigation</span>
           <button type="button" class="mobile-nav-close" aria-label="Close Navigation">&times;</button>
         </div>
-        <a href="/" class="nav-link">Calculator</a>
-        <a href="/#guides" class="nav-link active">Guides</a>
-        <a href="/#faq" class="nav-link">FAQ</a>
-        <a href="/about.html" class="nav-link">About</a>
-        <a href="/contact.html" class="nav-link">Contact</a>
+        <a href="/" class="nav-link">Inherited IRA</a>
+        <a href="/roth-vs-traditional-ira-calculator.html" class="nav-link">Roth vs. Trad.</a>
+        <a href="/rmd-calculator.html" class="nav-link">RMD</a>
+        <a href="/states/index.html" class="nav-link">State taxes</a>
+        <a href="/methodology.html" class="nav-link active">Methodology</a>
       </nav>
       <div class="header-actions">
         <div class="theme-menu">
@@ -242,7 +232,8 @@
         <div class="related-guides-grid">
           <a class="related-link-card" href="/guides/secure-act-10-year-rule.html"><strong>SECURE Act 10-Year Rule</strong><span>Complete timeline and compliance checklist.</span></a>
           <a class="related-link-card" href="/guides/before-vs-after-rbd-rules.html"><strong>Before vs. After RBD Rules</strong><span>When annual RMDs apply during the 10-year clock.</span></a>
-          <a class="related-link-card" href="/methodology.html"><strong>2026 Methodology & Sources</strong><span>Review every IRS table used by our calculators.</span></a>
+          <a class="related-link-card" href="/guides/year-of-death-rmd-form-5329-waiver.html"><strong>Year-of-Death RMD &amp; Form 5329</strong><span>Penalty relief &amp; RC waiver checklist.</span></a>
+          <a class="related-link-card" href="/methodology.html"><strong>2026–2027 Methodology &amp; Sources</strong><span>Review every IRS table used by our calculators.</span></a>
         </div>
       </div>
     </div>
@@ -251,7 +242,7 @@
   <footer class="site-footer">
     <div class="container footer-bottom">
       <p>&copy; 2026 IRACALCULATOR (iracalculator.online). Educational analysis compliant with IRS Treasury Decision 10001.</p>
-      <p><a href="/privacy.html" style="color:#cbd5e1;">Privacy Policy</a> &bull; <a href="/disclaimer.html" style="color:#cbd5e1;">Financial Disclaimer</a></p>
+      <p><a href="/">Inherited IRA</a> &bull; <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Trad.</a> &bull; <a href="/rmd-calculator.html">RMD Calculator</a> &bull; <a href="/methodology.html">Methodology</a> &bull; <a href="/privacy.html">Privacy Policy</a> &bull; <a href="/disclaimer.html">Financial Disclaimer</a></p>
     </div>
   </footer>
 

@@ -1,26 +1,12 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Resolve the color theme before first paint (no flash of the wrong mode) -->
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia
-        ? window.matchMedia('(prefers-color-scheme: dark)').matches
-        : false;
-      var theme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
-      document.documentElement.setAttribute('data-theme', theme);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
-  <title>About IRACALCULATOR | Free 2026 IRA Tax Tools</title>
-  <meta name="description" content="Learn about IRACALCULATOR: independent, client-side 2026 IRA calculators built directly from official IRS tax brackets and Publication 590-B tables.">
+  <script src="/theme-init.js"></script>
+  <title>About IRACALCULATOR | Free 2026–2027 IRA Tax Tools</title>
+  <meta name="description" content="Independent, client-side 2026 &amp; 2027 IRA calculators built directly from official IRS revenue procedures, SECURE 2.0 rules, and Pub 590-B tables.">
   <link rel="canonical" href="https://iracalculator.online/about.html">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#F8F6F0">
@@ -46,10 +32,21 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://iracalculator.online/" },
-      { "@type": "ListItem", "position": 2, "name": "About Us", "item": "https://iracalculator.online/about.html" }
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://iracalculator.online/#organization",
+        "name": "IRACALCULATOR",
+        "url": "https://iracalculator.online/",
+        "logo": "https://iracalculator.online/favicon.svg"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://iracalculator.online/" },
+          { "@type": "ListItem", "position": 2, "name": "About Us", "item": "https://iracalculator.online/about.html" }
+        ]
+      }
     ]
   }
   </script>
@@ -161,6 +158,10 @@
 
         <p style="margin-top:2rem;">
           <a class="btn btn-primary" href="/#calculator">Open the calculator</a>
+          <a class="btn btn-outline" href="/methodology.html" style="margin-left:0.5rem;">View 2026–2027 methodology</a>
+        </p>
+        <p style="margin-top:1rem; font-size:0.9375rem;">
+          Explore all tools: <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Traditional IRA Calculator</a> &bull; <a href="/rmd-calculator.html">RMD Calculator (Table III)</a> &bull; <a href="/states/index.html">30-State Tax Hub</a>.
         </p>
       </article>
     </div>

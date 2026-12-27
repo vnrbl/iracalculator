@@ -1,26 +1,12 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Resolve the color theme before first paint (no flash of the wrong mode) -->
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia
-        ? window.matchMedia('(prefers-color-scheme: dark)').matches
-        : false;
-      var theme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
-      document.documentElement.setAttribute('data-theme', theme);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
-  <title>State Taxes on Inherited IRAs (2026 50-State Guide)</title>
-  <meta name="description" content="See which states charge 0% tax on inherited IRA distributions and which tax withdrawals above 9%–13%, plus links to computed state-by-state tax tables.">
+  <script src="/theme-init.js"></script>
+  <title>State Taxes on Inherited IRAs (2026–2027 50-State Guide)</title>
+  <meta name="description" content="Compare 2026–2027 state income taxes on inherited IRAs: 12 zero-tax or exempt states vs. 9%–13.3% brackets, with 30 computed state calculators.">
   <link rel="canonical" href="https://iracalculator.online/guides/state-tax-inherited-ira.html">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#F8F6F0">
@@ -54,17 +40,21 @@
     "@type": "Article",
     "headline": "State-by-State Guide to Inherited IRA Taxation",
     "description": "Comprehensive comparative review of state income tax treatments on non-spouse traditional inherited IRA distributions.",
+    "image": "https://iracalculator.online/assets/og-preview.png",
+    "inLanguage": "en-US",
+    "mainEntityOfPage": "https://iracalculator.online/guides/state-tax-inherited-ira.html",
     "author": {
       "@type": "Organization",
       "name": "IRACALCULATOR Editorial Team"
     },
     "publisher": {
       "@type": "Organization",
+      "@id": "https://iracalculator.online/#organization",
       "name": "IRACALCULATOR",
       "url": "https://iracalculator.online/"
     },
     "datePublished": "2026-04-01",
-    "dateModified": "2026-10-13"
+    "dateModified": "2026-12-27"
   }
   </script>
   <script type="application/ld+json">
@@ -73,7 +63,7 @@
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://iracalculator.online/" },
-      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://iracalculator.online/#guides" },
+      { "@type": "ListItem", "position": 2, "name": "Methodology & Guides", "item": "https://iracalculator.online/methodology.html" },
       { "@type": "ListItem", "position": 3, "name": "State Tax on Inherited IRAs", "item": "https://iracalculator.online/guides/state-tax-inherited-ira.html" }
     ]
   }
@@ -95,11 +85,11 @@
           <span class="mobile-nav-title">Navigation</span>
           <button type="button" class="mobile-nav-close" aria-label="Close Navigation">&times;</button>
         </div>
-        <a href="/" class="nav-link">Calculator</a>
-        <a href="/#guides" class="nav-link active">Guides</a>
-        <a href="/#faq" class="nav-link">FAQ</a>
-        <a href="/about.html" class="nav-link">About</a>
-        <a href="/contact.html" class="nav-link">Contact</a>
+        <a href="/" class="nav-link">Inherited IRA</a>
+        <a href="/roth-vs-traditional-ira-calculator.html" class="nav-link">Roth vs. Trad.</a>
+        <a href="/rmd-calculator.html" class="nav-link">RMD</a>
+        <a href="/states/index.html" class="nav-link active">State taxes</a>
+        <a href="/methodology.html" class="nav-link">Methodology</a>
       </nav>
       <div class="header-actions">
         <div class="theme-menu">
@@ -234,17 +224,18 @@
 
         <div class="calc-cta-banner">
           <div>
-            <h3>Explore computed 2026 tax bills in your state</h3>
-            <p>Compare $100k to $1M inherited IRA tax-bomb scenarios for 15 major U.S. states or run a custom rate.</p>
+            <h3>Explore computed 2026–2027 tax bills in your state</h3>
+            <p>Compare $100k to $1M inherited IRA tax and net payout tradeoffs for 30 U.S. states &amp; DC or enter a custom rate.</p>
           </div>
           <a class="btn btn-primary" href="/states/index.html">Browse State Tax Hub</a>
         </div>
 
         <h2>Related guides &amp; calculators</h2>
         <div class="related-guides-grid">
-          <a class="related-link-card" href="/states/california-inherited-ira-tax.html"><strong>California Inherited IRA Tax</strong><span>High-bracket worked examples & 1-click model.</span></a>
+          <a class="related-link-card" href="/states/california-inherited-ira-tax.html"><strong>California Inherited IRA Tax</strong><span>High-bracket worked examples &amp; 2026–2027 model.</span></a>
           <a class="related-link-card" href="/states/texas-inherited-ira-tax.html"><strong>Texas Inherited IRA Tax</strong><span>0% state tax federal-only worked examples.</span></a>
-          <a class="related-link-card" href="/states/new-york-inherited-ira-tax.html"><strong>New York Inherited IRA Tax</strong><span>NY state tax rates & 2026 smoothing tables.</span></a>
+          <a class="related-link-card" href="/states/oregon-inherited-ira-tax.html"><strong>Oregon Inherited IRA Tax</strong><span>High progressive rates &amp; estate tax context.</span></a>
+          <a class="related-link-card" href="/guides/ira-contribution-limits-2026-2027.html"><strong>2026–2027 IRA Limits Guide</strong><span>Official Notice 2025-67 &amp; 2026-66 thresholds.</span></a>
         </div>
       </div>
     </div>
@@ -253,7 +244,7 @@
   <footer class="site-footer">
     <div class="container footer-bottom">
       <p>&copy; 2026 IRACALCULATOR (iracalculator.online). Educational analysis compliant with IRS Treasury Decision 10001.</p>
-      <p><a href="/privacy.html" style="color:#cbd5e1;">Privacy Policy</a> &bull; <a href="/disclaimer.html" style="color:#cbd5e1;">Financial Disclaimer</a></p>
+      <p><a href="/">Inherited IRA</a> &bull; <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Trad.</a> &bull; <a href="/rmd-calculator.html">RMD Calculator</a> &bull; <a href="/methodology.html">Methodology</a> &bull; <a href="/privacy.html">Privacy Policy</a> &bull; <a href="/disclaimer.html">Financial Disclaimer</a></p>
     </div>
   </footer>
 

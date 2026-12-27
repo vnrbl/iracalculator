@@ -1,10 +1,16 @@
 /**
- * White-Hat Programmatic SEO Generator (Wave 1: 30 Data-Rich Pages)
+ * White-Hat Programmatic SEO Generator (Wave 2: 55 Data-Rich, Balanced Pages)
  * Powered directly by ../assets/js/tax-data.js — zero duplicated math.
  *
  * Generates:
- * - Playbook A: /states/index.html + 15 high-demand State Inherited IRA Tax pages
- * - Playbook B: /rmd-table/index.html + 13 RMD-by-Age Reference pages (ages 73–85)
+ * - Playbook A: /states/index.html + 30 U.S. State/DC Inherited IRA Tax pages (31 files)
+ * - Playbook B: /rmd-table/index.html + 23 RMD-by-Age Reference pages, ages 73–95 (24 files)
+ *
+ * Privacy & Precision Finance guardrails:
+ * - Zero balance- or income-bearing URLs (non-sensitive navigation fragments only).
+ * - Balanced cumulative tax + nominal net after-tax proceeds reporting on every table.
+ * - Versioned 2026 & 2027 IRS federal bracket comparisons using frozen-bracket disclosure.
+ * - Strict CSP compliance: zero executable inline scripts or inline on*= handlers.
  */
 
 import fs from 'node:fs';
@@ -26,104 +32,199 @@ fs.mkdirSync(statesDir, { recursive: true });
 fs.mkdirSync(rmdDir, { recursive: true });
 
 const fmt = (n) => '$' + Math.round(n).toLocaleString('en-US');
+const fmtSigned = (n) => {
+  const r = Math.round(n);
+  if (r === 0) return '$0';
+  return (r > 0 ? '+$' : '-$') + Math.abs(r).toLocaleString('en-US');
+};
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
-// Curated factual context for Wave 1 top 15 high-demand U.S. states
+// Curated statutory context for 30 high-demand U.S. states + DC
 const STATE_PROFILES = {
   CA: {
     rateLabel: '9.3% modeled (1%–13.3% brackets)',
     effectiveKey: 'CA',
-    summary: 'California taxes inherited Traditional IRA withdrawals as ordinary income with no retirement exclusion. Because state brackets climb quickly above $68k single / $136k MFJ, a Year 10 lump sum can easily stack 9.3%–12.3% California tax on top of 32%–35% federal tax.',
-    note: 'California does not conform to federal HSA tax benefits and has no estate tax, but high ordinary-income brackets make multi-year bracket smoothing especially valuable.'
+    summary: 'California taxes inherited Traditional IRA withdrawals as ordinary income with no retirement exclusion. Because state brackets climb quickly above middle-income bands, a Year 10 lump sum can stack 9.3%–12.3% (and up to 13.3% above $1M) California tax on top of federal marginal brackets.',
+    note: 'California has no estate or inheritance tax, but high ordinary-income brackets (including the 1% Mental Health Services Tax over $1M) make multi-year withdrawal timing a major factor.'
   },
   TX: {
     rateLabel: '0% (No state income tax)',
     effectiveKey: 'TX',
-    summary: 'Texas charges zero state income tax on inherited IRA distributions. Texas beneficiaries only owe federal ordinary-income tax — meaning the entire Year 10 tax-bomb risk comes from pushing income into higher federal brackets (24%, 32%, 35%, or 37%).',
-    note: 'Texas also levies no state estate or inheritance tax. Confirm your state of residence at the time each distribution is taken.'
+    summary: 'Texas charges zero state income tax on inherited IRA distributions. Texas beneficiaries only owe federal ordinary-income tax — meaning the entire Year 10 tax-spike risk comes from pushing income into higher federal brackets (24%, 32%, 35%, or 37%).',
+    note: 'Texas also levies no state estate or inheritance tax. State income tax follows your domicile when each distribution is taken, not where the original owner lived.'
   },
   FL: {
     rateLabel: '0% (No state income tax)',
     effectiveKey: 'FL',
     summary: 'Florida levies no state income tax on inherited Traditional IRA payouts, retirement pensions, or investment gains. Beneficiaries only face federal ordinary-income brackets under the SECURE Act 10-year rule.',
-    note: 'If a parent lived in a high-tax state like NY or CA when they passed away, Florida-resident beneficiaries are still taxed based on their own Florida residency (0% state tax).'
+    note: 'If a parent lived in a high-tax state such as New York or California when they passed away, Florida-resident beneficiaries are still taxed based on their own Florida residency (0% state tax).'
   },
   NY: {
     rateLabel: '6.85% modeled (4%–10.9% brackets)',
     effectiveKey: 'NY',
     summary: 'New York taxes inherited IRA withdrawals at ordinary state rates (and New York City residents pay an additional local income tax). Beneficiaries age 59½ or older may qualify for New York\u2019s $20,000 annual pension/annuity/IRA exclusion.',
-    note: 'A Year 10 lump sum in New York can push combined federal + NY state (+ NYC) marginal tax rates well above 40%.'
+    note: 'A Year 10 lump sum in New York can push combined federal + NY state (+ NYC local) marginal rates above 40%. Local city taxes are not included in the flat state rate modeled below.'
   },
   PA: {
     rateLabel: '0% modeled (death payouts exempt*)',
     effectiveKey: 'PA',
-    summary: 'Pennsylvania generally exempts IRA distributions paid to a beneficiary by reason of the owner\u2019s death (Form 1099-R Code 4) from its 3.07% state personal income tax. However, Pennsylvania does levy a separate state inheritance tax (4.5% for direct descendants) on inherited assets.',
-    note: '*Always confirm PA inheritance tax and cost-recovery basis rules with a Pennsylvania CPA or estate attorney. Table below reflects 0% PA personal income tax.'
+    summary: 'Pennsylvania generally exempts IRA distributions paid to a beneficiary by reason of the owner\u2019s death (Form 1099-R Code 4) from its 3.07% state personal income tax under 61 Pa. Code § 101.6. However, Pennsylvania levies a separate state inheritance tax (4.5% for direct descendants) on inherited assets.',
+    note: '*Always confirm Pennsylvania inheritance tax and cost-recovery basis rules with a Pennsylvania CPA or estate attorney. Tables below reflect 0% PA personal income tax.'
   },
   IL: {
     rateLabel: '0% modeled (IRA distributions exempt)',
     effectiveKey: 'IL',
     summary: 'Illinois exempts federally taxed qualified retirement plan and Traditional IRA distributions from its 4.95% flat state income tax under 35 ILCS 5/203(a)(2)(F) and IDOR Publication 120 (Line 5 subtraction on Form IL-1040).',
-    note: 'Illinois does impose a separate state estate tax ($4M threshold). Confirm individual Form 1099-R vs. estate/trust K-1-T reporting with an Illinois tax preparer.'
+    note: 'Illinois imposes a separate state estate tax ($4M threshold). Confirm individual Form 1099-R versus estate/trust Schedule K-1-T reporting with an Illinois tax preparer.'
   },
   OH: {
     rateLabel: '2.75% modeled (low graduated)',
     effectiveKey: 'OH',
-    summary: 'Ohio taxes inherited Traditional IRA withdrawals at relatively modest state rates (up to 3.125%–3.5% depending on income band, modeled here at 2.75%). Most of the Year 10 tax-bomb risk in Ohio comes from federal bracket creep.',
-    note: 'Ohio has no state estate or inheritance tax. Certain municipalities tax earned income, though IRA withdrawals are generally exempt from city income tax.'
+    summary: 'Ohio taxes inherited Traditional IRA withdrawals at modest graduated state rates (modeled here at 2.75%). Most of the Year 10 bracket-spike difference in Ohio comes from federal progressive brackets rather than state tax.',
+    note: 'Ohio has no state estate or inheritance tax. Municipal income taxes generally apply to earned wages rather than IRA distributions.'
   },
   GA: {
     rateLabel: '5.19% flat rate',
     effectiveKey: 'GA',
-    summary: 'Georgia taxes inherited IRA withdrawals under its flat income tax rate (modeled at 5.19% for 2026). Beneficiaries age 62+ qualify for Georgia\u2019s retirement income exclusion, which can shield a substantial portion of annual payouts when smoothed across 10 years.',
-    note: 'Spreading withdrawals across multiple tax years helps Georgia heirs stay eligible for age-based exclusions and lower federal brackets.'
+    summary: 'Georgia taxes inherited IRA withdrawals under its flat income tax rate (modeled at 5.19%). Beneficiaries age 62+ qualify for Georgia\u2019s retirement income exclusion, which can shield part of annual payouts when spread across multiple tax years.',
+    note: 'Spreading withdrawals across 10 tax years can help eligible Georgia heirs stay within age-based exclusions and lower federal brackets.'
   },
   NC: {
     rateLabel: '3.99% flat rate',
     effectiveKey: 'NC',
-    summary: 'North Carolina applies a flat income tax rate (modeled at 3.99% for 2026) to inherited Traditional IRA withdrawals with no broad IRA exclusion. While the state rate is flat, federal progressive brackets still reward spreading payouts across all 10 years.',
+    summary: 'North Carolina applies a flat income tax rate (modeled at 3.99%) to inherited Traditional IRA withdrawals with no broad IRA exclusion. Because the state rate is flat, federal progressive brackets drive the tax-rate spread across the 10-year window.',
     note: 'North Carolina does not impose a state estate or inheritance tax.'
   },
   MI: {
     rateLabel: '4.25% flat rate',
     effectiveKey: 'MI',
-    summary: 'Michigan applies a flat 4.25% state income tax to taxable inherited Traditional IRA distributions. Phase-ins of Michigan\u2019s expanded retirement income deduction may help older beneficiaries who spread payouts evenly.',
+    summary: 'Michigan applies a flat 4.25% state income tax to taxable inherited Traditional IRA distributions. Phased-in Michigan retirement income deductions may reduce state tax for older beneficiaries who distribute evenly.',
     note: 'Michigan levies no state estate or inheritance tax.'
   },
   NJ: {
     rateLabel: '6.37% modeled (1.4%–10.75%)',
     effectiveKey: 'NJ',
-    summary: 'New Jersey taxes inherited IRA payouts as ordinary income (modeled at 6.37%, though top rates reach 10.75%). Importantly, New Jersey also imposes a separate state inheritance tax on certain non-lineal heirs (siblings, nieces, nephews, friends), though children and grandchildren are exempt.',
-    note: 'New Jersey\u2019s retirement income exclusion phases out sharply above $150,000 of total income — making bracket smoothing critical.'
+    summary: 'New Jersey taxes inherited IRA payouts as ordinary income (modeled at 6.37%; top bracket reaches 10.75% over $1M). New Jersey also imposes a separate state inheritance tax on certain non-lineal heirs (siblings, nieces, nephews, friends), while children and grandchildren are exempt.',
+    note: 'New Jersey\u2019s retirement income exclusion phases out sharply above $150,000 of total income, making multi-year distribution timing especially important for qualifying taxpayers.'
   },
   VA: {
     rateLabel: '5.75% top bracket',
     effectiveKey: 'VA',
-    summary: 'Virginia applies its top marginal rate of 5.75% to taxable income above $17,000, so nearly all inherited Traditional IRA distributions face the full 5.75% state rate on top of federal ordinary-income tax.',
-    note: 'Virginia has no state estate or inheritance tax, but keeping annual payouts smooth avoids pushing income into 32%+ federal brackets.'
+    summary: 'Virginia applies its top marginal rate of 5.75% to taxable income above $17,000, so nearly all inherited Traditional IRA distributions face the full 5.75% state rate on top of federal ordinary-income brackets.',
+    note: 'Virginia has no state estate or inheritance tax. Even with a near-flat effective state rate above $17,000, federal bracket spacing still drives the tax difference.'
   },
   WA: {
     rateLabel: '0% (No state income tax)',
     effectiveKey: 'WA',
-    summary: 'Washington levies zero state income tax on inherited Traditional IRA withdrawals. Beneficiaries only owe federal ordinary-income taxes under the SECURE Act 10-year rule (note that Washington\u2019s 7% capital gains tax does not apply to IRA distributions).',
-    note: 'Washington does impose a state estate tax on larger estates, separate from beneficiary income tax.'
+    summary: 'Washington levies zero state income tax on inherited Traditional IRA withdrawals. Beneficiaries owe federal ordinary-income taxes under the SECURE Act 10-year rule (Washington\u2019s capital gains tax does not apply to IRA distributions).',
+    note: 'Washington imposes a separate state estate tax on estates above its statutory threshold, distinct from beneficiary income taxes.'
   },
   AZ: {
     rateLabel: '2.5% flat rate',
     effectiveKey: 'AZ',
-    summary: 'Arizona taxes inherited Traditional IRA withdrawals at a low 2.5% flat income tax rate — among the lowest of any state with an income tax. Federal bracket smoothing still accounts for the vast majority of tax savings in Arizona.',
+    summary: 'Arizona taxes inherited Traditional IRA withdrawals at a low 2.5% flat income tax rate — among the lowest of any state with a personal income tax. Federal bracket spacing accounts for most of the 10-year tax difference.',
     note: 'Arizona has no state estate or inheritance tax.'
   },
   MA: {
     rateLabel: '5.0% flat (+4% surtax >$1M)',
     effectiveKey: 'MA',
-    summary: 'Massachusetts taxes inherited Traditional IRA withdrawals at a 5.0% flat rate — and adds the 4% "millionaires tax" surtax (9.0% total) on total annual income exceeding $1M. A single Year 10 liquidation of a large inherited IRA can accidentally trigger that extra 4% surtax.',
-    note: 'Spreading withdrawals over 10 years is one of the simplest legal ways for Massachusetts heirs to stay under the $1M surtax threshold.'
+    summary: 'Massachusetts taxes inherited Traditional IRA withdrawals at a 5.0% flat rate — and adds the 4% surtax (9.0% combined state rate) on annual taxable income above the $1M indexed threshold. A Year 10 lump sum on a large IRA can trigger that extra 4% surtax.',
+    note: 'Spreading withdrawals across 10 years is one way Massachusetts heirs may avoid pushing total income past the indexed $1M surtax threshold. Tables below model the base 5.0% rate.'
+  },
+  OR: {
+    rateLabel: '8.75% modeled (4.75%–9.9% brackets)',
+    effectiveKey: 'OR',
+    summary: 'Oregon taxes inherited Traditional IRA withdrawals as ordinary income with no broad IRA exclusion, and its 8.75% and 9.9% brackets kick in quickly. Combining federal and Oregon marginal rates makes lump-sum Year 10 distributions costly in tax terms.',
+    note: 'Oregon also imposes a separate state estate tax with a $1M exemption threshold, distinct from the beneficiary\u2019s income tax on IRA withdrawals.'
+  },
+  MN: {
+    rateLabel: '6.8% modeled (5.35%–9.85% brackets)',
+    effectiveKey: 'MN',
+    summary: 'Minnesota taxes inherited Traditional IRA distributions as ordinary state income under progressive brackets reaching 9.85%. Combined federal and Minnesota marginal taxes can climb rapidly on large single-year withdrawals.',
+    note: 'Minnesota uses opt-out state tax withholding on retirement distributions by default and imposes a separate $3M state estate tax exemption.'
+  },
+  DC: {
+    rateLabel: '8.5% modeled (4%–10.75% brackets)',
+    effectiveKey: 'DC',
+    summary: 'The District of Columbia taxes inherited Traditional IRA withdrawals as ordinary income across progressive brackets ranging from 4.0% up to 10.75% on high earners, placing DC among the highest-tax U.S. jurisdictions for lump-sum IRA payouts.',
+    note: 'DC also maintains its own estate tax, separate from the beneficiary\u2019s ordinary-income tax on inherited IRA distributions.'
+  },
+  HI: {
+    rateLabel: '8.25% modeled (1.4%–11% brackets)',
+    effectiveKey: 'HI',
+    summary: 'Hawaii taxes inherited Traditional IRA distributions funded by individual or deductible contributions as ordinary income across steep brackets reaching 11.0%. (Certain employer-funded pension plans qualify for separate exemptions.)',
+    note: 'Hawaii levies a separate state estate tax on larger estates. Confirm any after-tax basis (Form 8606) with a Hawaii tax preparer.'
+  },
+  ME: {
+    rateLabel: '6.75% modeled (5.8%–7.15% brackets)',
+    effectiveKey: 'ME',
+    summary: 'Maine taxes inherited Traditional IRA withdrawals as ordinary income at progressive rates up to 7.15%. Qualifying taxpayers may claim Maine\u2019s pension income deduction, which can offset a portion of annual retirement distributions.',
+    note: 'Maine imposes a separate state estate tax on estates above its statutory threshold.'
+  },
+  VT: {
+    rateLabel: '6.6% modeled (3.35%–8.75% brackets)',
+    effectiveKey: 'VT',
+    summary: 'Vermont taxes inherited Traditional IRA withdrawals as ordinary income under progressive rates reaching 8.75%. Avoiding a single Year 10 spike helps keep withdrawals out of Vermont\u2019s top marginal bands.',
+    note: 'Vermont also has a separate state estate tax; beneficiary income tax applies based on Vermont residency at distribution.'
+  },
+  DE: {
+    rateLabel: '6.6% top bracket',
+    effectiveKey: 'DE',
+    summary: 'Delaware taxes inherited Traditional IRA withdrawals at ordinary rates up to 6.6% (above $60,000 taxable income). However, Delaware provides an annual pension/retirement exclusion of up to $12,500 for age 60+ (and $2,000 under age 60).',
+    note: 'Delaware has no state estate or inheritance tax. Annual smoothing can let eligible beneficiaries claim the exclusion across 10 separate tax years.'
+  },
+  SC: {
+    rateLabel: '6.2% top bracket',
+    effectiveKey: 'SC',
+    summary: 'South Carolina taxes inherited Traditional IRA payouts at progressive rates reaching 6.2%, while offering retirement income deductions of up to $5,000 (under age 65) or $10,000 (age 65+) subject to state qualification rules.',
+    note: 'South Carolina has no state estate or inheritance tax. Verify beneficiary eligibility for SC retirement deductions with a local CPA.'
+  },
+  CT: {
+    rateLabel: '5.5% modeled (2%–6.99% brackets)',
+    effectiveKey: 'CT',
+    summary: 'Connecticut taxes inherited Traditional IRA withdrawals as ordinary income (modeled at 5.5%, up to 6.99% top bracket). Connecticut phases in partial/full IRA distribution exemptions only below specific state AGI cliffs ($75k Single / $100k MFJ full threshold).',
+    note: 'Large lump-sum Year 10 payouts can push beneficiaries past Connecticut\u2019s AGI cliff, eliminating the retirement exemption. Connecticut also has a state estate and gift tax.'
+  },
+  WI: {
+    rateLabel: '5.3% modeled (3.5%–7.65% brackets)',
+    effectiveKey: 'WI',
+    summary: 'Wisconsin taxes inherited Traditional IRA withdrawals as ordinary income across progressive brackets reaching 7.65%. Keeping annual payouts smoothed across 10 years helps moderate both federal and Wisconsin marginal brackets.',
+    note: 'Wisconsin levies no state estate or inheritance tax.'
+  },
+  MD: {
+    rateLabel: '4.75% modeled (+ county tax)',
+    effectiveKey: 'MD',
+    summary: 'Maryland taxes inherited Traditional IRA distributions at both the state level (up to 5.75%) and local county level (up to 3.2%). Combined state + local marginal rates often exceed 8% on top of federal brackets.',
+    note: 'Maryland imposes both a state estate tax and a separate inheritance tax, though lineal descendants, spouses, parents, and siblings are generally exempt from the inheritance tax. Tables below exclude local county tax.'
+  },
+  CO: {
+    rateLabel: '4.4% flat rate',
+    effectiveKey: 'CO',
+    summary: 'Colorado applies a flat 4.4% state income tax to taxable inherited Traditional IRA distributions. Beneficiaries age 55–64 may deduct up to $20,000 per year ($24,000 at age 65+) of qualifying pension/annuity/IRA income.',
+    note: 'Colorado imposes no state estate or inheritance tax. Spreading payouts across 10 years can multiply available age-based exclusions.'
+  },
+  TN: {
+    rateLabel: '0% (No state income tax)',
+    effectiveKey: 'TN',
+    summary: 'Tennessee levies zero state income tax on inherited Traditional IRA withdrawals (the Hall income tax on interest and dividends was fully repealed). Beneficiaries only owe federal ordinary-income tax.',
+    note: 'Tennessee also has no state estate or inheritance tax. Confirm your legal domicile when each annual distribution is taken.'
+  },
+  NV: {
+    rateLabel: '0% (No state income tax)',
+    effectiveKey: 'NV',
+    summary: 'Nevada charges zero state personal income tax on inherited Traditional IRA withdrawals, retirement pensions, or investment gains. Only federal ordinary-income brackets apply under the SECURE Act 10-year rule.',
+    note: 'Nevada levies no state estate or inheritance tax. State income tax depends on your own domicile at distribution, regardless of the decedent\u2019s state.'
+  },
+  MS: {
+    rateLabel: '0% modeled (qualified IRA exempt)',
+    effectiveKey: 'MS',
+    summary: 'Mississippi exempts qualifying retirement and Traditional IRA distributions from state income tax under Miss. Code Ann. § 27-7-15(4)(i) when plan-qualification requirements are satisfied.',
+    note: 'Tables below model 0% Mississippi state income tax. Confirm early or non-qualified distribution exceptions with a Mississippi CPA; MS has no state estate or inheritance tax.'
   }
 };
 
-const WAVE_1_STATES = Object.keys(STATE_PROFILES);
-const RMD_AGES = Array.from({ length: 13 }, (_, i) => 73 + i); // Ages 73..85
+const WAVE_STATES = Object.keys(STATE_PROFILES);
+const RMD_AGES = Array.from({ length: 23 }, (_, i) => 73 + i); // Ages 73..95
 
 function pageShell({ title, description, canonical, breadcrumbs, badge, h1, meta, jsonLd, bodyHtml, navActive }) {
   const bcItems = breadcrumbs.map((b, i) =>
@@ -137,18 +238,7 @@ function pageShell({ title, description, canonical, breadcrumbs, badge, h1, meta
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false;
-      document.documentElement.setAttribute('data-theme', mode === 'system' ? (systemDark ? 'dark' : 'light') : mode);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
+  <script src="/theme-init.js"></script>
   <title>${title}</title>
   <meta name="description" content="${description}">
   <link rel="canonical" href="${canonical}">
@@ -230,8 +320,8 @@ function pageShell({ title, description, canonical, breadcrumbs, badge, h1, meta
 
   <footer class="site-footer">
     <div class="container footer-bottom">
-      <p>&copy; 2026 IRACALCULATOR (iracalculator.online). All rights reserved.</p>
-      <p><a href="/">Inherited IRA</a> &bull; <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Trad.</a> &bull; <a href="/rmd-calculator.html">RMD Calculator</a> &bull; <a href="/states/index.html">State Taxes</a> &bull; <a href="/rmd-table/index.html">RMD Tables</a> &bull; <a href="/methodology.html">Methodology</a></p>
+      <p>&copy; 2026 IRACALCULATOR (iracalculator.online). Educational estimates only — not tax or legal advice.</p>
+      <p><a href="/">Inherited IRA</a> &bull; <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Trad.</a> &bull; <a href="/rmd-calculator.html">RMD Calculator</a> &bull; <a href="/states/index.html">State Taxes</a> &bull; <a href="/rmd-table/index.html">RMD Tables</a> &bull; <a href="/methodology.html">Methodology</a> &bull; <a href="/privacy.html">Privacy</a> &bull; <a href="/disclaimer.html">Disclaimer</a></p>
     </div>
   </footer>
   <script type="module" src="/assets/js/main.js"></script>
@@ -241,20 +331,23 @@ function pageShell({ title, description, canonical, breadcrumbs, badge, h1, meta
 }
 
 // =========================================================================
-// PLAYBOOK A: TOP 15 STATES + HUB INDEX
+// PLAYBOOK A: 30 STATES + DC & HUB INDEX (2026 & 2027)
 // =========================================================================
 const stateCards = [];
-for (const code of WAVE_1_STATES) {
+for (let idx = 0; idx < WAVE_STATES.length; idx++) {
+  const code = WAVE_STATES[idx];
   const stateObj = STATE_TAX_LIST.find(s => s.code === code);
+  if (!stateObj) throw new Error(`State code missing in STATE_TAX_LIST: ${code}`);
   const profile = STATE_PROFILES[code];
   const slug = `${slugify(stateObj.name)}-inherited-ira-tax.html`;
   const urlPath = `/states/${slug}`;
   const canonical = `https://iracalculator.online${urlPath}`;
 
-  // Pre-compute 4 real worked scenarios for 2026
+  // Pre-compute 4 real worked scenarios for Tax Year 2026 (balanced tax + net proceeds)
   const balances = [100000, 250000, 500000, 1000000];
   const rows = balances.map(bal => {
     const r = runInheritedSimulation({
+      taxYear: 2026,
       balance: bal,
       annualGrowthRate: 6.0,
       baseIncome: 120000,
@@ -269,10 +362,37 @@ for (const code of WAVE_1_STATES) {
       bal,
       waitTax: r.scenario1.totalTax,
       optTax: r.bestScenario.totalTax,
-      savings: r.taxSavings,
-      y1: r.bestScenario.year1Withdrawal,
-      stateTaxTotal: r.bestScenario.totalStateTax
+      taxDiff: r.scenario1.totalTax - r.bestScenario.totalTax,
+      waitNet: r.scenario1.netAfterTax,
+      optNet: r.bestScenario.netAfterTax,
+      netDiff: r.bestScenario.netAfterTax - r.scenario1.netAfterTax
     };
+  });
+
+  // 2026 vs. 2027 Federal Bracket Comparison on $250,000 balance
+  const sim2026 = runInheritedSimulation({
+    taxYear: 2026,
+    balance: 250000,
+    annualGrowthRate: 6.0,
+    baseIncome: 120000,
+    incomeGrowthRate: 2.5,
+    filingStatus: 'married',
+    incomeType: 'gross',
+    stateRateKey: profile.effectiveKey,
+    diedAfterRBD: true,
+    beneficiaryAge: 45
+  });
+  const sim2027 = runInheritedSimulation({
+    taxYear: 2027,
+    balance: 250000,
+    annualGrowthRate: 6.0,
+    baseIncome: 120000,
+    incomeGrowthRate: 2.5,
+    filingStatus: 'married',
+    incomeType: 'gross',
+    stateRateKey: profile.effectiveKey,
+    diedAfterRBD: true,
+    beneficiaryAge: 45
   });
 
   const sample250 = rows[1];
@@ -282,15 +402,26 @@ for (const code of WAVE_1_STATES) {
     rateLabel: profile.rateLabel,
     slug,
     urlPath,
-    savings250: sample250.savings
+    taxDiff250: sample250.taxDiff,
+    netDiff250: sample250.netDiff
   });
 
-  const title = `${stateObj.name} Inherited IRA Tax (2026) | IRACALCULATOR`;
-  const description = `2026 ${stateObj.name} inherited IRA tax (${profile.rateLabel}): compare $100k–$1M Year 10 tax-bomb vs. smoothing savings with a live calculator.`;
+  const titleCandidate = `${stateObj.name} Inherited IRA Tax (2026–2027) | IRACALCULATOR`;
+  const title = titleCandidate.length <= 65
+    ? titleCandidate
+    : `${stateObj.name} Inherited IRA Tax (2026–2027)`;
+  const description = `2026–2027 ${stateObj.name} inherited IRA tax (${profile.rateLabel}): compare $100k–$1M 10-year tax and net payout tradeoffs locally.`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': 'https://iracalculator.online/#organization',
+        name: 'IRACALCULATOR',
+        url: 'https://iracalculator.online/',
+        logo: 'https://iracalculator.online/favicon.svg'
+      },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
@@ -304,15 +435,15 @@ for (const code of WAVE_1_STATES) {
         mainEntity: [
           {
             '@type': 'Question',
-            name: `Does ${stateObj.name} tax inherited IRA withdrawals in 2026?`,
+            name: `Does ${stateObj.name} tax inherited IRA withdrawals in 2026 and 2027?`,
             acceptedAnswer: { '@type': 'Answer', text: profile.summary }
           },
           {
             '@type': 'Question',
-            name: `How much can bracket smoothing save on a $250,000 inherited IRA in ${stateObj.name}?`,
+            name: `How do cumulative tax and net proceeds compare on a $250,000 inherited IRA in ${stateObj.name}?`,
             acceptedAnswer: {
               '@type': 'Answer',
-              text: `For a married beneficiary earning $120,000 gross in ${stateObj.name} (post-RBD, 6% return), bracket smoothing cuts 10-year combined tax from ${fmt(sample250.waitTax)} to ${fmt(sample250.optTax)} — saving ${fmt(sample250.savings)}.`
+              text: `Under frozen 2026 IRS brackets (MFJ, $120,000 gross income, 6% return, post-RBD annual RMDs), smoothing reduces 10-year estimated tax in ${stateObj.name} from ${fmt(sample250.waitTax)} to ${fmt(sample250.optTax)} (${fmt(sample250.taxDiff)} lower tax), while nominal net proceeds are ${fmt(sample250.optNet)} versus ${fmt(sample250.waitNet)} when deferring to Year 10.`
             }
           }
         ]
@@ -320,53 +451,93 @@ for (const code of WAVE_1_STATES) {
     ]
   };
 
-  const otherStates = WAVE_1_STATES.filter(c => c !== code).slice(0, 3).map(c => {
+  // Rotate 4 neighboring links evenly so all 30 states build a balanced cross-link graph
+  const otherStates = [1, 2, 3, 4].map(offset => {
+    const c = WAVE_STATES[(idx + offset) % WAVE_STATES.length];
     const o = STATE_TAX_LIST.find(s => s.code === c);
     return `<a class="related-link-card" href="/states/${slugify(o.name)}-inherited-ira-tax.html"><strong>${o.name} Inherited IRA Tax</strong><span>${STATE_PROFILES[c].rateLabel}</span></a>`;
   }).join('');
 
   const bodyHtml = `
     <div class="quick-answer-box">
-      <span class="quick-answer-label">Quick answer — ${stateObj.name} (2026)</span>
-      <p>${profile.summary} On a $250,000 post-RBD inherited IRA (MFJ, $120k gross income), spreading withdrawals saves <strong>${fmt(sample250.savings)}</strong> in estimated 10-year tax compared to waiting until Year 10.</p>
+      <span class="quick-answer-label">Quick answer — ${stateObj.name} (2026–2027)</span>
+      <p>${profile.summary} On a $250,000 post-RBD inherited IRA (MFJ, $120k gross income, 6% return, 2026 IRS brackets), smoothing produces <strong>${fmt(sample250.optTax)}</strong> estimated tax vs. <strong>${fmt(sample250.waitTax)}</strong> waiting until Year 10, with nominal net payouts of <strong>${fmt(sample250.optNet)}</strong> vs. <strong>${fmt(sample250.waitNet)}</strong>.</p>
     </div>
 
-    <h2>Computed 2026 ${stateObj.name} Inherited IRA Tax Table</h2>
-    <p>Assumptions: Married filing jointly, $120,000 gross income (2026 standard deduction $32,200 subtracted automatically), 6% annual investment return, original owner died at age 73 or older (annual RMDs required), beneficiary age 45, ${profile.rateLabel}.</p>
+    <h2>Computed 2026 ${stateObj.name} Tax vs. Net Payout Tradeoffs</h2>
+    <p>Shared illustrative assumptions: Married filing jointly, $120,000 gross income (2026 standard deduction $32,200 applied automatically), 6% annual investment return, original owner died on or after their statutory April 1 Required Beginning Date (annual Table I RMDs required), beneficiary age 45, ${profile.rateLabel}. Federal brackets are held frozen across the 10-year window.</p>
     <div class="pseo-table-wrap">
       <table class="pseo-table">
         <thead>
           <tr>
-            <th>Starting balance</th>
-            <th>Wait for Year 10 tax</th>
-            <th>Smoothed plan tax</th>
-            <th>Tax saved</th>
-            <th>Year 1 payout</th>
+            <th>Balance</th>
+            <th>Wait Yr 10 tax</th>
+            <th>Smoothed tax</th>
+            <th>Tax diff.</th>
+            <th>Wait Yr 10 net</th>
+            <th>Smoothed net</th>
           </tr>
         </thead>
         <tbody>
           ${rows.map(r => `<tr>
             <td><strong>${fmt(r.bal)}</strong></td>
-            <td>${fmt(r.waitTax)}</td>
-            <td>${fmt(r.optTax)}</td>
-            <td class="col-optimized">${fmt(r.savings)}</td>
-            <td>${fmt(r.y1)}</td>
+            <td class="tabular-nums">${fmt(r.waitTax)}</td>
+            <td class="tabular-nums col-optimized">${fmt(r.optTax)}</td>
+            <td class="tabular-nums">${fmtSigned(-r.taxDiff)}</td>
+            <td class="tabular-nums">${fmt(r.waitNet)}</td>
+            <td class="tabular-nums">${fmt(r.optNet)}</td>
           </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <p><em>Tradeoff note:</em> Lower cumulative nominal tax does not automatically mean higher nominal net proceeds when investment return exceeds 0%, because deferring withdrawals leaves principal compounding longer inside the tax-deferred account. Always compare both figures alongside reinvestment plans and cash-flow needs.</p>
+
+    <h2>2026 vs. 2027 Federal Bracket Baseline ($250,000 Balance)</h2>
+    <p>Illustrative comparison using official IRS Rev. Proc. 2025-32 (2026) and Rev. Proc. 2026-35 (2027) brackets held frozen with identical ${stateObj.name} state rate and income assumptions:</p>
+    <div class="pseo-table-wrap">
+      <table class="pseo-table">
+        <thead>
+          <tr>
+            <th>Tax rule year</th>
+            <th>Std. deduction (MFJ)</th>
+            <th>Wait Yr 10 tax</th>
+            <th>Smoothed tax</th>
+            <th>Wait Yr 10 net</th>
+            <th>Smoothed net</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>2026 rules</strong></td>
+            <td class="tabular-nums">$32,200</td>
+            <td class="tabular-nums">${fmt(sim2026.scenario1.totalTax)}</td>
+            <td class="tabular-nums col-optimized">${fmt(sim2026.bestScenario.totalTax)}</td>
+            <td class="tabular-nums">${fmt(sim2026.scenario1.netAfterTax)}</td>
+            <td class="tabular-nums">${fmt(sim2026.bestScenario.netAfterTax)}</td>
+          </tr>
+          <tr>
+            <td><strong>2027 rules</strong></td>
+            <td class="tabular-nums">$33,200</td>
+            <td class="tabular-nums">${fmt(sim2027.scenario1.totalTax)}</td>
+            <td class="tabular-nums col-optimized">${fmt(sim2027.bestScenario.totalTax)}</td>
+            <td class="tabular-nums">${fmt(sim2027.scenario1.netAfterTax)}</td>
+            <td class="tabular-nums">${fmt(sim2027.bestScenario.netAfterTax)}</td>
+          </tr>
         </tbody>
       </table>
     </div>
 
     <div class="calc-cta-banner">
       <div>
-        <h3>Run your exact ${stateObj.name} numbers</h3>
-        <p>Launch the Inherited IRA 10-Year Rule Optimizer pre-filled for ${stateObj.name} (${profile.rateLabel}).</p>
+        <h3>Run your exact ${stateObj.name} scenario privately</h3>
+        <p>Launch the Inherited IRA 10-Year Optimizer pre-set for ${stateObj.name} (${profile.rateLabel}) and switch between 2026 &amp; 2027 IRS rules.</p>
       </div>
-      <a class="btn btn-primary" href="/#tab=inherited&amp;state=${profile.effectiveKey}">Open ${stateObj.name} Calculator</a>
+      <a class="btn btn-primary" href="/#tab=inherited&amp;state=${profile.effectiveKey}&amp;year=2027">Open ${stateObj.name} Calculator</a>
     </div>
 
-    <h2>${stateObj.name} planning notes</h2>
+    <h2>${stateObj.name} planning notes &amp; official sources</h2>
     <p>${profile.note}</p>
-    <p>All federal brackets and RMD divisors follow <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Publication 590-B</a> and our <a href="/methodology.html">2026 Methodology &amp; IRS Sources</a>. For a national comparison, read our <a href="/guides/state-tax-inherited-ira.html">50-State Inherited IRA Tax Guide</a>.</p>
+    <p>All federal brackets and RMD divisors follow <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Publication 590-B</a>, IRS Rev. Proc. 2025-32 (2026), IRS Rev. Proc. 2026-35 (2027), and our <a href="/methodology.html">2026–2027 Methodology &amp; IRS Sources</a>. Compare national rules in our <a href="/guides/state-tax-inherited-ira.html">50-State Inherited IRA Tax Guide</a> or review missed/unpaid RMD rules in our <a href="/guides/year-of-death-rmd-form-5329-waiver.html">Year-of-Death RMD &amp; Form 5329 Guide</a>.</p>
 
     <h2>Compare other states</h2>
     <div class="related-guides-grid">
@@ -383,9 +554,9 @@ for (const code of WAVE_1_STATES) {
       { name: 'State Tax Hub', path: '/states/index.html' },
       { name: stateObj.name, path: urlPath }
     ],
-    badge: `Verified for Tax Year 2026 · ${stateObj.code}`,
-    h1: `${stateObj.name} Inherited IRA Tax Guide &amp; 2026 Calculator`,
-    meta: `<span>Rate modeled: ${profile.rateLabel}</span><span>SECURE Act 2.0 (TD 10001)</span>`,
+    badge: `Verified for Tax Years 2026 & 2027 · ${stateObj.code}`,
+    h1: `${stateObj.name} Inherited IRA Tax (2026–2027)`,
+    meta: `<span>Rate modeled: ${profile.rateLabel}</span><span>SECURE Act 2.0 (T.D. 10001)</span>`,
     jsonLd,
     bodyHtml,
     navActive: 'states'
@@ -394,42 +565,53 @@ for (const code of WAVE_1_STATES) {
 
 // States Hub Index
 fs.writeFileSync(path.join(statesDir, 'index.html'), pageShell({
-  title: 'Inherited IRA Tax by State (2026) | IRACALCULATOR',
-  description: 'Compare 2026 inherited IRA tax rates and pre-computed 10-year tax-bomb savings across 15 major U.S. states, including 0% tax states like Texas and Florida.',
+  title: 'Inherited IRA Tax by State (2026–2027) | IRACALCULATOR',
+  description: 'Compare 2026 & 2027 inherited IRA tax rates, cumulative tax vs. net payout tradeoffs across 30 U.S. states/DC, including 0% tax and IRA-exempt states.',
   canonical: 'https://iracalculator.online/states/index.html',
   breadcrumbs: [
     { name: 'Home', path: '/' },
     { name: 'State Tax Hub', path: '/states/index.html' }
   ],
-  badge: '2026 State Tax Reference',
-  h1: 'Inherited IRA Tax by State (2026)',
-  meta: `<span>${WAVE_1_STATES.length} states analyzed</span><span>Updated December 2026</span>`,
+  badge: '2026–2027 State Tax Reference',
+  h1: 'Inherited IRA Tax by State (2026–2027)',
+  meta: `<span>${WAVE_STATES.length} jurisdictions modeled</span><span>Updated December 2026</span>`,
   jsonLd: {
     '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://iracalculator.online/' },
-      { '@type': 'ListItem', position: 2, name: 'State Tax Hub', item: 'https://iracalculator.online/states/index.html' }
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': 'https://iracalculator.online/#organization',
+        name: 'IRACALCULATOR',
+        url: 'https://iracalculator.online/',
+        logo: 'https://iracalculator.online/favicon.svg'
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://iracalculator.online/' },
+          { '@type': 'ListItem', position: 2, name: 'State Tax Hub', item: 'https://iracalculator.online/states/index.html' }
+        ]
+      }
     ]
   },
   bodyHtml: `
     <div class="quick-answer-box">
-      <span class="quick-answer-label">Quick overview</span>
-      <p>Your state of residence when you withdraw from an inherited Traditional IRA determines whether state income tax stacks on top of federal brackets. Select a state below for pre-computed 2026 worked examples ($100k–$1M) and a 1-click calculator link.</p>
+      <span class="quick-answer-label">Quick overview (2026–2027)</span>
+      <p>Your state of residence when you withdraw from an inherited Traditional IRA determines whether state income tax stacks on top of federal brackets. Select a state below for computed 2026 ($100k–$1M) and 2027 ($250k) worked examples showing both estimated tax and nominal net payout tradeoffs.</p>
     </div>
     <div class="pseo-grid">
       ${stateCards.map(s => `
         <a class="pseo-state-pill" href="${s.urlPath}">
           <strong>${s.name}</strong>
           <span class="pseo-rate">${s.rateLabel}</span>
-          <span class="pseo-sub">$250k saves ~${fmt(s.savings250)}</span>
+          <span class="pseo-sub">$250k tax diff: ${fmtSigned(-s.taxDiff250)}</span>
         </a>
       `).join('')}
     </div>
     <div class="calc-cta-banner">
       <div>
         <h3>Don't see your state?</h3>
-        <p>Our main Inherited IRA optimizer includes all 50 states + DC and a custom tax rate input.</p>
+        <p>Our main Inherited IRA optimizer includes all 50 states + DC plus a custom state rate field, with zero balances stored in URLs.</p>
       </div>
       <a class="btn btn-primary" href="/#calculator">Open Full 50-State Calculator</a>
     </div>
@@ -438,7 +620,7 @@ fs.writeFileSync(path.join(statesDir, 'index.html'), pageShell({
 }), 'utf8');
 
 // =========================================================================
-// PLAYBOOK B: RMD BY AGE PAGES (73–85) + HUB INDEX
+// PLAYBOOK B: RMD BY AGE PAGES (73–95) + HUB INDEX
 // =========================================================================
 const ageCards = [];
 for (const age of RMD_AGES) {
@@ -450,21 +632,32 @@ for (const age of RMD_AGES) {
 
   const balances = [50000, 100000, 250000, 500000, 1000000, 2000000];
   const rows = balances.map(bal => {
-    const r = runRmdSimulation({ priorBalance: bal, currentAge: age, annualReturn: 5, taxRate: 22 });
+    const r = runRmdSimulation({ taxYear: 2026, priorBalance: bal, currentAge: age, ownerBirthYear: 2026 - age, annualReturn: 5, taxRate: 22 });
     return { bal, rmd: r.year1.rmd, tax: r.year1.tax, net: r.year1.net };
   });
 
   ageCards.push({ age, divisor, pct, urlPath, rmd500k: rows[3].rmd });
 
   const prevAge = age > 73 ? age - 1 : null;
-  const nextAge = age < 85 ? age + 1 : null;
+  const nextAge = age < 95 ? age + 1 : null;
 
-  const title = `RMD at Age ${age} (2026 Factor: ${divisor.toFixed(1)}) | IRACALCULATOR`;
-  const description = `At age ${age}, your IRS Table III RMD divisor is ${divisor.toFixed(1)} (${pct.toFixed(2)}% of prior Dec 31 balance). See 2026 RMD examples from $50k to $2M.`;
+  const title = `RMD at Age ${age} (2026–2027 Factor ${divisor.toFixed(1)}) | IRACALCULATOR`;
+  const description = `At age ${age}, your IRS Pub 590-B Table III RMD divisor is ${divisor.toFixed(1)} (${pct.toFixed(2)}% of prior Dec 31 balance). View 2026–2027 RMD tables ($50k–$2M).`;
+
+  const deadlineNote = age === 73
+    ? 'For account owners reaching age 73 in 2026 (born 1953) or 2027 (born 1954), your very first RMD may be delayed until April 1 of the following year (statutory RBD). Waiting triggers two RMDs in that single calendar year.'
+    : `At age ${age}, your annual Required Minimum Distribution deadline is December 31 of the distribution calendar year (unless you are taking a delayed first-year RMD for an applicable birth cohort).`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': 'https://iracalculator.online/#organization',
+        name: 'IRACALCULATOR',
+        url: 'https://iracalculator.online/',
+        logo: 'https://iracalculator.online/favicon.svg'
+      },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
@@ -478,10 +671,10 @@ for (const age of RMD_AGES) {
         mainEntity: [
           {
             '@type': 'Question',
-            name: `What is the RMD percentage at age ${age}?`,
+            name: `What is the 2026 and 2027 RMD percentage at age ${age}?`,
             acceptedAnswer: {
               '@type': 'Answer',
-              text: `Under the IRS Publication 590-B Uniform Lifetime Table (Table III), the age ${age} divisor is ${divisor.toFixed(1)}, equal to ${pct.toFixed(2)}% of your prior December 31 IRA balance.`
+              text: `Under the IRS Publication 590-B Uniform Lifetime Table (Table III, effective 2022+), the age ${age} divisor is ${divisor.toFixed(1)}, equal to ${pct.toFixed(2)}% of your prior December 31 Traditional IRA balance.`
             }
           },
           {
@@ -499,11 +692,12 @@ for (const age of RMD_AGES) {
 
   const bodyHtml = `
     <div class="quick-answer-box">
-      <span class="quick-answer-label">Quick answer — Age ${age} (2026)</span>
-      <p>At age <strong>${age}</strong>, your IRS Uniform Lifetime Table (Pub 590-B Table III) divisor is <strong>${divisor.toFixed(1)}</strong> — meaning you must withdraw <strong>${pct.toFixed(2)}%</strong> of your prior December 31 Traditional IRA balance. For a $500,000 balance, your 2026 RMD is <strong>${fmt(rows[3].rmd)}</strong>.</p>
+      <span class="quick-answer-label">Quick answer — Age ${age} (2026–2027)</span>
+      <p>At age <strong>${age}</strong>, your IRS Uniform Lifetime Table (Pub 590-B Table III) divisor is <strong>${divisor.toFixed(1)}</strong> — meaning you must withdraw <strong>${pct.toFixed(2)}%</strong> of your prior December 31 Traditional IRA balance. For a $500,000 balance, your RMD is <strong>${fmt(rows[3].rmd)}</strong>.</p>
     </div>
 
-    <h2>2026 RMD Amounts at Age ${age} by Account Balance</h2>
+    <h2>2026–2027 RMD Amounts at Age ${age} by Account Balance</h2>
+    <p>IRS Table III divisors remain unchanged for 2026 and 2027 distribution calendar years. Note that if your spouse is your sole beneficiary and is more than 10 years younger than you, use the IRS Joint Life and Last Survivor Expectancy Table (Table II) instead.</p>
     <div class="pseo-table-wrap">
       <table class="pseo-table">
         <thead>
@@ -518,29 +712,32 @@ for (const age of RMD_AGES) {
         <tbody>
           ${rows.map(r => `<tr>
             <td><strong>${fmt(r.bal)}</strong></td>
-            <td>${divisor.toFixed(1)}</td>
-            <td class="col-optimized">${fmt(r.rmd)}</td>
-            <td>${fmt(r.tax)}</td>
-            <td>${fmt(r.net)}</td>
+            <td class="tabular-nums">${divisor.toFixed(1)}</td>
+            <td class="tabular-nums col-optimized">${fmt(r.rmd)}</td>
+            <td class="tabular-nums">${fmt(r.tax)}</td>
+            <td class="tabular-nums">${fmt(r.net)}</td>
           </tr>`).join('')}
         </tbody>
       </table>
     </div>
 
+    <h2>Deadline &amp; cohort rule for age ${age}</h2>
+    <p>${deadlineNote}</p>
+
     <div class="calc-cta-banner">
       <div>
         <h3>Calculate your exact age ${age} RMD</h3>
-        <p>Enter your real December 31 balance and tax rate for a custom 10-year RMD projection.</p>
+        <p>Enter your prior December 31 balance and tax rate privately for a custom 10-year forecast (2026 or 2027 rules).</p>
       </div>
       <a class="btn btn-primary" href="/rmd-calculator.html#tab=rmd&amp;age=${age}">Open Age ${age} RMD Calculator</a>
     </div>
 
-    <h2>Official IRS citation</h2>
-    <p>Divisor sourced from <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Publication 590-B, Table III (Uniform Lifetime Table)</a>. If you missed an RMD deadline, review penalty correction rules on <a href="https://www.irs.gov/forms-pubs/about-form-5329" target="_blank" rel="noopener noreferrer">IRS Form 5329</a>. View full formula notes on our <a href="/methodology.html">Methodology page</a>.</p>
+    <h2>Official IRS citations &amp; next steps</h2>
+    <p>Divisor sourced verbatim from <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Publication 590-B, Table III (Uniform Lifetime Table)</a>. Missed an RMD or handling an unpaid year-of-death RMD? Read our <a href="/guides/year-of-death-rmd-form-5329-waiver.html">Year-of-Death RMD &amp; Form 5329 Waiver Guide</a> or review <a href="/methodology.html">full Methodology &amp; IRS Sources</a>.</p>
 
     <div class="pseo-nav-row">
       ${prevAge ? `<a class="btn btn-outline" href="/rmd-table/age-${prevAge}.html">&larr; Age ${prevAge} RMD</a>` : '<span></span>'}
-      <a class="btn btn-outline" href="/rmd-table/index.html">All ages (73–85)</a>
+      <a class="btn btn-outline" href="/rmd-table/index.html">All ages (73–95)</a>
       ${nextAge ? `<a class="btn btn-outline" href="/rmd-table/age-${nextAge}.html">Age ${nextAge} RMD &rarr;</a>` : '<span></span>'}
     </div>
   `;
@@ -565,28 +762,39 @@ for (const age of RMD_AGES) {
 
 // RMD Table Hub Index
 fs.writeFileSync(path.join(rmdDir, 'index.html'), pageShell({
-  title: 'RMD Table by Age 73–85 (2026 IRS) | IRACALCULATOR',
-  description: 'Official IRS Publication 590-B Uniform Lifetime Table (Table III) RMD factors and distribution percentages for ages 73 to 85 with worked examples.',
+  title: 'RMD Table by Age 73–95 (2026–2027 IRS) | IRACALCULATOR',
+  description: 'Official IRS Publication 590-B Uniform Lifetime Table (Table III) RMD factors and percentages for ages 73 to 95 with $50k–$2M worked examples.',
   canonical: 'https://iracalculator.online/rmd-table/index.html',
   breadcrumbs: [
     { name: 'Home', path: '/' },
     { name: 'RMD Table by Age', path: '/rmd-table/index.html' }
   ],
-  badge: 'IRS Pub 590-B Table III · 2026',
-  h1: 'IRS RMD Table by Age (73–85)',
-  meta: `<span>13 age reference pages</span><span>Updated December 2026</span>`,
+  badge: 'IRS Pub 590-B Table III · 2026–2027',
+  h1: 'IRS RMD Table by Age (73–95)',
+  meta: `<span>${RMD_AGES.length} age reference pages</span><span>Updated December 2026</span>`,
   jsonLd: {
     '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://iracalculator.online/' },
-      { '@type': 'ListItem', position: 2, name: 'RMD Table by Age', item: 'https://iracalculator.online/rmd-table/index.html' }
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': 'https://iracalculator.online/#organization',
+        name: 'IRACALCULATOR',
+        url: 'https://iracalculator.online/',
+        logo: 'https://iracalculator.online/favicon.svg'
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://iracalculator.online/' },
+          { '@type': 'ListItem', position: 2, name: 'RMD Table by Age', item: 'https://iracalculator.online/rmd-table/index.html' }
+        ]
+      }
     ]
   },
   bodyHtml: `
     <div class="quick-answer-box">
-      <span class="quick-answer-label">How to use this table</span>
-      <p>Pick your age below to see your exact IRS Uniform Lifetime Table (Table III) factor, distribution percentage, and pre-computed RMD dollar amounts from $50,000 to $2,000,000. Source: <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Publication 590-B</a>.</p>
+      <span class="quick-answer-label">How to use this table (2026–2027)</span>
+      <p>Select your age below to see your exact IRS Uniform Lifetime Table (Table III) divisor, withdrawal percentage, and pre-computed RMD dollar amounts from $50,000 to $2,000,000. Source: <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Publication 590-B</a>.</p>
     </div>
     <div class="pseo-grid">
       ${ageCards.map(a => `
@@ -599,8 +807,8 @@ fs.writeFileSync(path.join(rmdDir, 'index.html'), pageShell({
     </div>
     <div class="calc-cta-banner">
       <div>
-        <h3>Need a custom balance or age (72–105)?</h3>
-        <p>Use the interactive RMD Calculator for an exact 10-year schedule and tax estimate.</p>
+        <h3>Need a custom balance or age (72–120)?</h3>
+        <p>Use the interactive RMD Calculator for birth-cohort April 1 RBD logic and a 10-year schedule.</p>
       </div>
       <a class="btn btn-primary" href="/rmd-calculator.html">Open RMD Calculator</a>
     </div>

@@ -13,9 +13,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   TAX_BRACKETS_2026,
+  TAX_BRACKETS_2027,
   STANDARD_DEDUCTION_2026,
+  STANDARD_DEDUCTION_2027,
   STATE_TAX_LABELS,
   IRA_LIMITS_2026,
+  IRA_LIMITS_2027,
   SINGLE_LIFE_TABLE,
   UNIFORM_LIFETIME_TABLE,
   INHERITED_IRA_RULE_MATRIX,
@@ -25,8 +28,13 @@ import {
   parseFinite,
   resolveStateRate,
   toTaxableBase,
+  getApplicableRmdAge,
+  determineOwnerRbdStatus,
   validateOwnerDeathYear,
   validateInheritedAssumptions,
+  validateRothVsTradAssumptions,
+  validateRmdAssumptions,
+  computeIraEligibility,
   classifyInheritedScenario,
   describeModifiedInputs,
   getSingleLifeDivisor,
@@ -34,10 +42,12 @@ import {
   calculateFederalTax,
   calculateIncrementalTax,
   getTopBracketRate,
+  getIraLimit,
   getIraLimit2026,
   runInheritedSimulation,
   buildScenarioComparison,
   buildComparisonCsv,
+  sanitizeCsvCell,
   runRothVsTradSimulation,
   runRmdSimulation
 } from '../assets/js/tax-data.js';
@@ -724,4 +734,157 @@ test('Static privacy guardrail: zero share-link buttons, balance URLs, network c
       );
     }
   }
+});
+
+// =========================================================================
+// 8. 2027 IRS RULES, DATE-BASED RBD, IMMUTABILITY, GUARDRAILS & CSV SAFETY
+// =========================================================================
+test('2027 Federal tax brackets & standard deductions (IRS Rev. Proc. 2026-35, Nov 5, 2026)', () => {
+  assert.equal(STANDARD_DEDUCTION_2027.single, 16600);
+  assert.equal(STANDARD_DEDUCTION_2027.married, 33200);
+  assert.equal(STANDARD_DEDUCTION_2027.hoh, 24925);
+
+  // Single 2027 kinks: 12,800 | 52,025 | 109,125 | 208,325 | 264,550 | 661,375
+  approxEq(calculateFederalTax(12800, 'single', 2027), 1280.00, 1e-6);
+  approxEq(calculateFederalTax(52025, 'single', 2027), 1280 + 39225 * 0.12, 1e-6);
+  approxEq(calculateFederalTax(109125, 'single', 2027), 1280 + 39225 * 0.12 + 57100 * 0.22, 1e-6);
+  approxEq(calculateFederalTax(208325, 'single', 2027), 1280 + 39225 * 0.12 + 57100 * 0.22 + 99200 * 0.24, 1e-6);
+  assert.equal(getTopBracketRate(661375, 'single', 2027), 35);
+  assert.equal(getTopBracketRate(661376, 'single', 2027), 37);
+
+  // Married Filing Jointly 2027 kinks: 25,600 | 104,050 | 218,250 | 416,650 | 529,100 | 793,650
+  approxEq(calculateFederalTax(25600, 'married', 2027), 2560.00, 1e-6);
+  approxEq(calculateFederalTax(104050, 'married', 2027), 2560 + 78450 * 0.12, 1e-6);
+  assert.equal(getTopBracketRate(793650, 'married', 2027), 35);
+  assert.equal(getTopBracketRate(793651, 'married', 2027), 37);
+
+  // Head of Household 2027 kinks: 18,250 | 69,650 | 109,100 | 208,300 | 264,550 | 661,350
+  approxEq(calculateFederalTax(18250, 'hoh', 2027), 1825.00, 1e-6);
+  approxEq(calculateFederalTax(69650, 'hoh', 2027), 1825 + 51400 * 0.12, 1e-6);
+  assert.equal(getTopBracketRate(661350, 'hoh', 2027), 35);
+  assert.equal(getTopBracketRate(661351, 'hoh', 2027), 37);
+
+  // Verify default taxYear=2026 is NOT silently overwritten
+  assert.equal(toTaxableBase(100000, 'married', 'gross'), 67800);
+  assert.equal(toTaxableBase(100000, 'married', 'gross', 2027), 66800);
+});
+
+test('Date-based RBD cohort classifier & April 1 boundary (IRC § 401(a)(9)(C))', () => {
+  // Born 1949-06-30 -> RMD age 70.5 reached Dec 30, 2019 -> RBD 2020-04-01
+  const c1 = determineOwnerRbdStatus({ ownerBirthDate: '1949-06-30', ownerDeathDate: '2025-05-01' });
+  assert.equal(c1.valid, true);
+  assert.equal(c1.rmdAgeLabel, '70½');
+  assert.equal(c1.rbdDate, '2020-04-01');
+  assert.equal(c1.diedAfterRBD, true);
+
+  // Born 1949-07-01 -> RMD age 72 reached 2021 -> RBD 2022-04-01
+  const c2 = determineOwnerRbdStatus({ ownerBirthDate: '1949-07-01', ownerDeathDate: '2022-03-31' });
+  assert.equal(c2.rmdAgeLabel, '72');
+  assert.equal(c2.rbdDate, '2022-04-01');
+  assert.equal(c2.diedAfterRBD, false);
+
+  // Born 1952-05-10 -> RMD age 73 in 2025 -> RBD 2026-04-01 boundary!
+  const before = determineOwnerRbdStatus({ ownerBirthDate: '1952-05-10', ownerDeathDate: '2026-03-31' });
+  assert.equal(before.rbdDate, '2026-04-01');
+  assert.equal(before.diedAfterRBD, false);
+
+  const onRbd = determineOwnerRbdStatus({ ownerBirthDate: '1952-05-10', ownerDeathDate: '2026-04-01' });
+  assert.equal(onRbd.rbdDate, '2026-04-01');
+  assert.equal(onRbd.diedAfterRBD, true);
+
+  // Born 1961-08-20 -> RMD age 75 in 2036 -> RBD 2037-04-01
+  const c4 = determineOwnerRbdStatus({ ownerBirthDate: '1961-08-20', ownerDeathDate: '2026-10-01' });
+  assert.equal(c4.rmdAgeLabel, '75');
+  assert.equal(c4.rbdDate, '2037-04-01');
+  assert.equal(c4.diedAfterRBD, false);
+});
+
+test('Deep immutability, default $250k exact tradeoff integrity & time-adjusted metrics', () => {
+  const sim = runInheritedSimulation(DEFAULT_INHERITED_PARAMS);
+  const comp = buildScenarioComparison(sim, 1);
+
+  assert.equal(Object.isFrozen(sim), true);
+  assert.equal(Object.isFrozen(sim.scenario3.schedule), true);
+  assert.equal(Object.isFrozen(sim.scenario3.schedule[0]), true);
+  assert.equal(Object.isFrozen(comp), true);
+  assert.equal(Object.isFrozen(comp.totals), true);
+  assert.equal(Object.isFrozen(comp.rows[0]), true);
+
+  // Default $250k case exact tradeoff figures (both tax AND nominal net!)
+  assert.equal(Math.round(comp.totals.optTotalTax), 63398);
+  assert.equal(Math.round(comp.totals.altTotalTax), 115953);
+  assert.equal(Math.round(comp.totals.optNetAfterTax), 263751);
+  assert.equal(Math.round(comp.totals.altNetAfterTax), 309018);
+
+  // Time-adjusted PV and reinvested Year-10 metrics must be finite and positive
+  assert.ok(comp.totals.optPresentValueNet > 0 && comp.totals.altPresentValueNet > 0);
+  assert.ok(comp.totals.optReinvestedTerminal > comp.totals.optNetAfterTax);
+});
+
+test('Roth vs. Traditional eligibility, phase-outs (2026 vs 2027) & RMD cohort/spouse guardrails', () => {
+  // Roth/Trad equal out-of-pocket & limit checks
+  assert.equal(getIraLimit(49, 2027), 7500);
+  assert.equal(getIraLimit(50, 2027), 8600);
+
+  const badHorizon = validateRothVsTradAssumptions({ currentAge: 65, retirementAge: 60 });
+  assert.equal(badHorizon.valid, false);
+
+  const excess = validateRothVsTradAssumptions({ currentAge: 35, retirementAge: 65, annualContribution: 12000, taxYear: 2026 });
+  assert.equal(excess.valid, false);
+  assert.ok(excess.errors.some(e => e.code === 'excess_contribution'));
+
+  const earlyQual = validateRothVsTradAssumptions({ currentAge: 50, retirementAge: 54, annualContribution: 7500 });
+  assert.equal(earlyQual.valid, true);
+  assert.ok(earlyQual.warnings.some(w => w.code === 'non_qualified_withdrawal'));
+
+  // 2026 vs 2027 Single Roth MAGI phase-out: $155,000 is partial in 2026 ($153k-$168k), FULL in 2027 ($158k-$173k)!
+  const e2026 = computeIraEligibility({ taxYear: 2026, age: 35, filingStatus: 'single', magi: 155000 });
+  const e2027 = computeIraEligibility({ taxYear: 2027, age: 35, filingStatus: 'single', magi: 155000 });
+  assert.equal(e2026.roth.status, 'partial');
+  assert.equal(e2027.roth.status, 'full');
+  assert.equal(e2027.roth.allowed, 7500);
+
+  const rvtRun = runRothVsTradSimulation({ taxYear: 2026, currentBalance: 25000, annualContribution: 7500, currentAge: 35, retirementAge: 65 });
+  assert.equal(rvtRun.equalOutOfPocketAnnualCost, 7500);
+  assert.equal(Object.isFrozen(rvtRun), true);
+
+  // RMD guardrails
+  const underAge = validateRmdAssumptions({ taxYear: 2026, currentAge: 72, ownerBirthYear: 1954 });
+  assert.equal(underAge.valid, false);
+  assert.equal(underAge.code, 'rmd_not_yet_required');
+
+  const spouse = validateRmdAssumptions({ taxYear: 2026, currentAge: 75, beneficiaryRule: 'spouse_over_10_younger' });
+  assert.equal(spouse.valid, false);
+  assert.equal(spouse.code, 'unsupported_table_ii_spouse');
+
+  const firstRmd = runRmdSimulation({ taxYear: 2026, currentAge: 73, ownerBirthYear: 1953, priorBalance: 500000 });
+  assert.equal(firstRmd.isFirstRmdYear, true);
+  assert.equal(firstRmd.firstDistributionDeadline, 'April 1, 2027');
+  assert.equal(Object.isFrozen(firstRmd), true);
+
+  const laterRmd = runRmdSimulation({ taxYear: 2026, currentAge: 75, ownerBirthYear: 1951, priorBalance: 500000 });
+  assert.equal(laterRmd.isFirstRmdYear, false);
+  assert.equal(laterRmd.firstDistributionDeadline, 'December 31, 2026');
+});
+
+test('CSV formula-injection sanitization & 1,000-run simulation performance', () => {
+  assert.equal(sanitizeCsvCell('=CMD|"/C calc"!A0'), '"\'=CMD|""/C calc""!A0"');
+  assert.equal(sanitizeCsvCell('+SUM(1,1)'), '"\'+SUM(1,1)"');
+  assert.equal(sanitizeCsvCell('@IMPORTXML'), "'@IMPORTXML");
+  assert.equal(sanitizeCsvCell('\t=1+1'), "'\t=1+1");
+  assert.equal(sanitizeCsvCell('-52555.00'), '-52555.00');
+  assert.equal(sanitizeCsvCell('12345.67'), '12345.67');
+
+  const csv2027 = buildComparisonCsv(runInheritedSimulation({ ...DEFAULT_INHERITED_PARAMS, taxYear: 2027 }), 1, { includeTimeAdjusted: true });
+  assert.ok(csv2027.includes('Tax Year,2027'));
+  assert.ok(csv2027.includes('IRS Rev. Proc. 2026-35'));
+  assert.ok(csv2027.includes('Present Value of Net Proceeds'));
+
+  const t0 = performance.now();
+  for (let i = 0; i < 1000; i++) {
+    runInheritedSimulation({ ...DEFAULT_INHERITED_PARAMS, balance: 200000 + i * 100 });
+  }
+  const elapsedMs = performance.now() - t0;
+  console.log(`PERF: 1,000 full Inherited IRA simulations completed in ${elapsedMs.toFixed(1)}ms (${(elapsedMs / 1000).toFixed(3)}ms/run)`);
+  assert.ok(elapsedMs < 5000, `Expected 1,000 simulations under 5s, got ${elapsedMs.toFixed(1)}ms`);
 });

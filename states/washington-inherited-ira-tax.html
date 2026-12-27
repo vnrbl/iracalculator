@@ -3,20 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false;
-      document.documentElement.setAttribute('data-theme', mode === 'system' ? (systemDark ? 'dark' : 'light') : mode);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
-  <title>Washington Inherited IRA Tax (2026) | IRACALCULATOR</title>
-  <meta name="description" content="2026 Washington inherited IRA tax (0% (No state income tax)): compare $100k–$1M Year 10 tax-bomb vs. smoothing savings with a live calculator.">
+  <script src="/theme-init.js"></script>
+  <title>Washington Inherited IRA Tax (2026–2027) | IRACALCULATOR</title>
+  <meta name="description" content="2026–2027 Washington inherited IRA tax (0% (No state income tax)): compare $100k–$1M 10-year tax and net payout tradeoffs locally.">
   <link rel="canonical" href="https://iracalculator.online/states/washington-inherited-ira-tax.html">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#F8F6F0">
@@ -24,18 +13,18 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="IRACALCULATOR">
   <meta property="og:url" content="https://iracalculator.online/states/washington-inherited-ira-tax.html">
-  <meta property="og:title" content="Washington Inherited IRA Tax (2026) | IRACALCULATOR">
-  <meta property="og:description" content="2026 Washington inherited IRA tax (0% (No state income tax)): compare $100k–$1M Year 10 tax-bomb vs. smoothing savings with a live calculator.">
+  <meta property="og:title" content="Washington Inherited IRA Tax (2026–2027) | IRACALCULATOR">
+  <meta property="og:description" content="2026–2027 Washington inherited IRA tax (0% (No state income tax)): compare $100k–$1M 10-year tax and net payout tradeoffs locally.">
   <meta property="og:image" content="https://iracalculator.online/assets/og-preview.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Washington Inherited IRA Tax (2026) | IRACALCULATOR">
-  <meta name="twitter:description" content="2026 Washington inherited IRA tax (0% (No state income tax)): compare $100k–$1M Year 10 tax-bomb vs. smoothing savings with a live calculator.">
+  <meta name="twitter:title" content="Washington Inherited IRA Tax (2026–2027) | IRACALCULATOR">
+  <meta name="twitter:description" content="2026–2027 Washington inherited IRA tax (0% (No state income tax)): compare $100k–$1M 10-year tax and net payout tradeoffs locally.">
   <meta name="twitter:image" content="https://iracalculator.online/assets/og-preview.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/style.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://iracalculator.online/"},{"@type":"ListItem","position":2,"name":"State Tax Hub","item":"https://iracalculator.online/states/index.html"},{"@type":"ListItem","position":3,"name":"Washington Inherited IRA Tax","item":"https://iracalculator.online/states/washington-inherited-ira-tax.html"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Washington tax inherited IRA withdrawals in 2026?","acceptedAnswer":{"@type":"Answer","text":"Washington levies zero state income tax on inherited Traditional IRA withdrawals. Beneficiaries only owe federal ordinary-income taxes under the SECURE Act 10-year rule (note that Washington’s 7% capital gains tax does not apply to IRA distributions)."}},{"@type":"Question","name":"How much can bracket smoothing save on a $250,000 inherited IRA in Washington?","acceptedAnswer":{"@type":"Answer","text":"For a married beneficiary earning $120,000 gross in Washington (post-RBD, 6% return), bracket smoothing cuts 10-year combined tax from $101,816 to $67,824 — saving $33,992."}}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://iracalculator.online/#organization","name":"IRACALCULATOR","url":"https://iracalculator.online/","logo":"https://iracalculator.online/favicon.svg"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://iracalculator.online/"},{"@type":"ListItem","position":2,"name":"State Tax Hub","item":"https://iracalculator.online/states/index.html"},{"@type":"ListItem","position":3,"name":"Washington Inherited IRA Tax","item":"https://iracalculator.online/states/washington-inherited-ira-tax.html"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Washington tax inherited IRA withdrawals in 2026 and 2027?","acceptedAnswer":{"@type":"Answer","text":"Washington levies zero state income tax on inherited Traditional IRA withdrawals. Beneficiaries owe federal ordinary-income taxes under the SECURE Act 10-year rule (Washington’s capital gains tax does not apply to IRA distributions)."}},{"@type":"Question","name":"How do cumulative tax and net proceeds compare on a $250,000 inherited IRA in Washington?","acceptedAnswer":{"@type":"Answer","text":"Under frozen 2026 IRS brackets (MFJ, $120,000 gross income, 6% return, post-RBD annual RMDs), smoothing reduces 10-year estimated tax in Washington from $101,816 to $67,824 ($33,992 lower tax), while nominal net proceeds are $256,031 versus $323,155 when deferring to Year 10."}}]}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -82,57 +71,98 @@
     <header class="article-header">
       <div class="container">
         <nav class="breadcrumb-nav" aria-label="Breadcrumb"><ol class="breadcrumb-list"><li><a href="/">Home</a></li><li><a href="/states/index.html">State Tax Hub</a></li><li aria-current="page">Washington</li></ol></nav>
-        <span class="verified-badge">Verified for Tax Year 2026 · WA</span>
-        <h1 style="margin-top:0.65rem;">Washington Inherited IRA Tax Guide &amp; 2026 Calculator</h1>
-        <p class="article-meta"><span>Rate modeled: 0% (No state income tax)</span><span>SECURE Act 2.0 (TD 10001)</span></p>
+        <span class="verified-badge">Verified for Tax Years 2026 & 2027 · WA</span>
+        <h1 style="margin-top:0.65rem;">Washington Inherited IRA Tax (2026–2027)</h1>
+        <p class="article-meta"><span>Rate modeled: 0% (No state income tax)</span><span>SECURE Act 2.0 (T.D. 10001)</span></p>
       </div>
     </header>
     <div class="container">
       <article class="article-content">
         
     <div class="quick-answer-box">
-      <span class="quick-answer-label">Quick answer — Washington (2026)</span>
-      <p>Washington levies zero state income tax on inherited Traditional IRA withdrawals. Beneficiaries only owe federal ordinary-income taxes under the SECURE Act 10-year rule (note that Washington’s 7% capital gains tax does not apply to IRA distributions). On a $250,000 post-RBD inherited IRA (MFJ, $120k gross income), spreading withdrawals saves <strong>$33,992</strong> in estimated 10-year tax compared to waiting until Year 10.</p>
+      <span class="quick-answer-label">Quick answer — Washington (2026–2027)</span>
+      <p>Washington levies zero state income tax on inherited Traditional IRA withdrawals. Beneficiaries owe federal ordinary-income taxes under the SECURE Act 10-year rule (Washington’s capital gains tax does not apply to IRA distributions). On a $250,000 post-RBD inherited IRA (MFJ, $120k gross income, 6% return, 2026 IRS brackets), smoothing produces <strong>$67,824</strong> estimated tax vs. <strong>$101,816</strong> waiting until Year 10, with nominal net payouts of <strong>$256,031</strong> vs. <strong>$323,155</strong>.</p>
     </div>
 
-    <h2>Computed 2026 Washington Inherited IRA Tax Table</h2>
-    <p>Assumptions: Married filing jointly, $120,000 gross income (2026 standard deduction $32,200 subtracted automatically), 6% annual investment return, original owner died at age 73 or older (annual RMDs required), beneficiary age 45, 0% (No state income tax).</p>
+    <h2>Computed 2026 Washington Tax vs. Net Payout Tradeoffs</h2>
+    <p>Shared illustrative assumptions: Married filing jointly, $120,000 gross income (2026 standard deduction $32,200 applied automatically), 6% annual investment return, original owner died on or after their statutory April 1 Required Beginning Date (annual Table I RMDs required), beneficiary age 45, 0% (No state income tax). Federal brackets are held frozen across the 10-year window.</p>
     <div class="pseo-table-wrap">
       <table class="pseo-table">
         <thead>
           <tr>
-            <th>Starting balance</th>
-            <th>Wait for Year 10 tax</th>
-            <th>Smoothed plan tax</th>
-            <th>Tax saved</th>
-            <th>Year 1 payout</th>
+            <th>Balance</th>
+            <th>Wait Yr 10 tax</th>
+            <th>Smoothed tax</th>
+            <th>Tax diff.</th>
+            <th>Wait Yr 10 net</th>
+            <th>Smoothed net</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td><strong>$100,000</strong></td>
-            <td>$37,235</td>
-            <td>$22,244</td>
-            <td class="col-optimized">$14,990</td>
-            <td>$29,864</td>
+            <td class="tabular-nums">$37,235</td>
+            <td class="tabular-nums col-optimized">$22,244</td>
+            <td class="tabular-nums">-$14,990</td>
+            <td class="tabular-nums">$132,754</td>
+            <td class="tabular-nums">$94,430</td>
           </tr><tr>
             <td><strong>$250,000</strong></td>
-            <td>$101,816</td>
-            <td>$67,824</td>
-            <td class="col-optimized">$33,992</td>
-            <td>$46,826</td>
+            <td class="tabular-nums">$101,816</td>
+            <td class="tabular-nums col-optimized">$67,824</td>
+            <td class="tabular-nums">-$33,992</td>
+            <td class="tabular-nums">$323,155</td>
+            <td class="tabular-nums">$256,031</td>
           </tr><tr>
             <td><strong>$500,000</strong></td>
-            <td>$240,364</td>
-            <td>$142,551</td>
-            <td class="col-optimized">$97,813</td>
-            <td>$80,793</td>
+            <td class="tabular-nums">$240,364</td>
+            <td class="tabular-nums col-optimized">$142,551</td>
+            <td class="tabular-nums">-$97,813</td>
+            <td class="tabular-nums">$609,578</td>
+            <td class="tabular-nums">$520,973</td>
           </tr><tr>
             <td><strong>$1,000,000</strong></td>
-            <td>$533,602</td>
-            <td>$297,031</td>
-            <td class="col-optimized">$236,570</td>
-            <td>$148,727</td>
+            <td class="tabular-nums">$533,602</td>
+            <td class="tabular-nums col-optimized">$297,031</td>
+            <td class="tabular-nums">-$236,570</td>
+            <td class="tabular-nums">$1,166,282</td>
+            <td class="tabular-nums">$1,045,833</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p><em>Tradeoff note:</em> Lower cumulative nominal tax does not automatically mean higher nominal net proceeds when investment return exceeds 0%, because deferring withdrawals leaves principal compounding longer inside the tax-deferred account. Always compare both figures alongside reinvestment plans and cash-flow needs.</p>
+
+    <h2>2026 vs. 2027 Federal Bracket Baseline ($250,000 Balance)</h2>
+    <p>Illustrative comparison using official IRS Rev. Proc. 2025-32 (2026) and Rev. Proc. 2026-35 (2027) brackets held frozen with identical Washington state rate and income assumptions:</p>
+    <div class="pseo-table-wrap">
+      <table class="pseo-table">
+        <thead>
+          <tr>
+            <th>Tax rule year</th>
+            <th>Std. deduction (MFJ)</th>
+            <th>Wait Yr 10 tax</th>
+            <th>Smoothed tax</th>
+            <th>Wait Yr 10 net</th>
+            <th>Smoothed net</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>2026 rules</strong></td>
+            <td class="tabular-nums">$32,200</td>
+            <td class="tabular-nums">$101,816</td>
+            <td class="tabular-nums col-optimized">$67,824</td>
+            <td class="tabular-nums">$323,155</td>
+            <td class="tabular-nums">$256,031</td>
+          </tr>
+          <tr>
+            <td><strong>2027 rules</strong></td>
+            <td class="tabular-nums">$33,200</td>
+            <td class="tabular-nums">$99,606</td>
+            <td class="tabular-nums col-optimized">$65,551</td>
+            <td class="tabular-nums">$325,365</td>
+            <td class="tabular-nums">$258,304</td>
           </tr>
         </tbody>
       </table>
@@ -140,19 +170,19 @@
 
     <div class="calc-cta-banner">
       <div>
-        <h3>Run your exact Washington numbers</h3>
-        <p>Launch the Inherited IRA 10-Year Rule Optimizer pre-filled for Washington (0% (No state income tax)).</p>
+        <h3>Run your exact Washington scenario privately</h3>
+        <p>Launch the Inherited IRA 10-Year Optimizer pre-set for Washington (0% (No state income tax)) and switch between 2026 &amp; 2027 IRS rules.</p>
       </div>
-      <a class="btn btn-primary" href="/#tab=inherited&amp;state=WA">Open Washington Calculator</a>
+      <a class="btn btn-primary" href="/#tab=inherited&amp;state=WA&amp;year=2027">Open Washington Calculator</a>
     </div>
 
-    <h2>Washington planning notes</h2>
-    <p>Washington does impose a state estate tax on larger estates, separate from beneficiary income tax.</p>
-    <p>All federal brackets and RMD divisors follow <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Publication 590-B</a> and our <a href="/methodology.html">2026 Methodology &amp; IRS Sources</a>. For a national comparison, read our <a href="/guides/state-tax-inherited-ira.html">50-State Inherited IRA Tax Guide</a>.</p>
+    <h2>Washington planning notes &amp; official sources</h2>
+    <p>Washington imposes a separate state estate tax on estates above its statutory threshold, distinct from beneficiary income taxes.</p>
+    <p>All federal brackets and RMD divisors follow <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Publication 590-B</a>, IRS Rev. Proc. 2025-32 (2026), IRS Rev. Proc. 2026-35 (2027), and our <a href="/methodology.html">2026–2027 Methodology &amp; IRS Sources</a>. Compare national rules in our <a href="/guides/state-tax-inherited-ira.html">50-State Inherited IRA Tax Guide</a> or review missed/unpaid RMD rules in our <a href="/guides/year-of-death-rmd-form-5329-waiver.html">Year-of-Death RMD &amp; Form 5329 Guide</a>.</p>
 
     <h2>Compare other states</h2>
     <div class="related-guides-grid">
-      <a class="related-link-card" href="/states/california-inherited-ira-tax.html"><strong>California Inherited IRA Tax</strong><span>9.3% modeled (1%–13.3% brackets)</span></a><a class="related-link-card" href="/states/texas-inherited-ira-tax.html"><strong>Texas Inherited IRA Tax</strong><span>0% (No state income tax)</span></a><a class="related-link-card" href="/states/florida-inherited-ira-tax.html"><strong>Florida Inherited IRA Tax</strong><span>0% (No state income tax)</span></a>
+      <a class="related-link-card" href="/states/arizona-inherited-ira-tax.html"><strong>Arizona Inherited IRA Tax</strong><span>2.5% flat rate</span></a><a class="related-link-card" href="/states/massachusetts-inherited-ira-tax.html"><strong>Massachusetts Inherited IRA Tax</strong><span>5.0% flat (+4% surtax >$1M)</span></a><a class="related-link-card" href="/states/oregon-inherited-ira-tax.html"><strong>Oregon Inherited IRA Tax</strong><span>8.75% modeled (4.75%–9.9% brackets)</span></a><a class="related-link-card" href="/states/minnesota-inherited-ira-tax.html"><strong>Minnesota Inherited IRA Tax</strong><span>6.8% modeled (5.35%–9.85% brackets)</span></a>
     </div>
   
       </article>
@@ -161,8 +191,8 @@
 
   <footer class="site-footer">
     <div class="container footer-bottom">
-      <p>&copy; 2026 IRACALCULATOR (iracalculator.online). All rights reserved.</p>
-      <p><a href="/">Inherited IRA</a> &bull; <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Trad.</a> &bull; <a href="/rmd-calculator.html">RMD Calculator</a> &bull; <a href="/states/index.html">State Taxes</a> &bull; <a href="/rmd-table/index.html">RMD Tables</a> &bull; <a href="/methodology.html">Methodology</a></p>
+      <p>&copy; 2026 IRACALCULATOR (iracalculator.online). Educational estimates only — not tax or legal advice.</p>
+      <p><a href="/">Inherited IRA</a> &bull; <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Trad.</a> &bull; <a href="/rmd-calculator.html">RMD Calculator</a> &bull; <a href="/states/index.html">State Taxes</a> &bull; <a href="/rmd-table/index.html">RMD Tables</a> &bull; <a href="/methodology.html">Methodology</a> &bull; <a href="/privacy.html">Privacy</a> &bull; <a href="/disclaimer.html">Disclaimer</a></p>
     </div>
   </footer>
   <script type="module" src="/assets/js/main.js"></script>

@@ -4,23 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Resolve the color theme before first paint (no flash of the wrong mode) -->
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia
-        ? window.matchMedia('(prefers-color-scheme: dark)').matches
-        : false;
-      var theme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
-      document.documentElement.setAttribute('data-theme', theme);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
-  <title>IRA Calculator 2026 — Inherited, Roth &amp; RMD Tools</title>
-  <meta name="description" content="Free 2026 IRA calculator: optimize Inherited IRA 10-year taxes, compare Roth vs. Traditional growth ($7,500/$8,600 limits), and estimate annual RMDs privately.">
+  <script src="/theme-init.js"></script>
+  <title>IRA Calculator 2026–2027 — Inherited, Roth &amp; RMD</title>
+  <meta name="description" content="Free 2026 &amp; 2027 IRA calculator: compare Inherited IRA 10-year taxes &amp; net payouts, Roth vs. Traditional growth ($7,500/$8,600 limits), and RMDs.">
   <link rel="canonical" href="https://iracalculator.online/">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 
@@ -28,18 +14,18 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="IRACALCULATOR">
   <meta property="og:url" content="https://iracalculator.online/">
-  <meta property="og:title" content="IRA Calculator 2026 — Inherited, Roth vs. Traditional &amp; RMD Suite">
-  <meta property="og:description" content="Plan Inherited IRA 10-year withdrawals with official 2026 IRS brackets, compare Roth vs. Traditional growth ($7,500 / $8,600 limits), and estimate annual RMDs. Private, client-side, and free.">
+  <meta property="og:title" content="IRA Calculator 2026–2027 — Inherited, Roth vs. Traditional &amp; RMD">
+  <meta property="og:description" content="Model Inherited IRA 10-year tax and net payout tradeoffs with official 2026 &amp; 2027 IRS brackets, compare Roth vs. Traditional growth ($7,500/$8,600), and calculate RMDs privately.">
   <meta property="og:image" content="https://iracalculator.online/assets/og-preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="IRACALCULATOR 2026 — Free Inherited IRA, Roth vs. Traditional, and RMD Calculator">
+  <meta property="og:image:alt" content="IRACALCULATOR 2026–2027 — Free Inherited IRA, Roth vs. Traditional, and RMD Calculator">
   <meta property="og:locale" content="en_US">
 
   <!-- Twitter Meta Tags -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="IRA Calculator 2026 — Inherited, Roth vs. Traditional &amp; RMD Suite">
-  <meta name="twitter:description" content="Model Inherited IRA 10-year rule taxes, compare Roth vs. Traditional IRA growth, and calculate age 73+ RMDs using official 2026 IRS rules.">
+  <meta name="twitter:title" content="IRA Calculator 2026–2027 — Inherited, Roth &amp; RMD Suite">
+  <meta name="twitter:description" content="Model Inherited IRA 10-year taxes and net payouts, compare Roth vs. Traditional wealth, and calculate RMDs using official 2026 &amp; 2027 IRS rules.">
   <meta name="twitter:image" content="https://iracalculator.online/assets/og-preview.png">
   <meta name="twitter:image:alt" content="IRACALCULATOR 2026 — Free retirement tax calculator suite">
 
@@ -62,19 +48,30 @@
     "@graph": [
       {
         "@type": "WebApplication",
-        "name": "IRACALCULATOR — 2026 Inherited, Roth vs. Traditional & RMD Calculator",
+        "name": "IRACALCULATOR — 2026 & 2027 Inherited, Roth vs. Traditional & RMD Calculator",
         "url": "https://iracalculator.online/",
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "All",
         "browserRequirements": "Requires JavaScript",
-        "description": "Free client-side 2026 IRA calculator suite covering Inherited IRA 10-year rule tax-bracket smoothing, Roth vs. Traditional IRA growth comparisons ($7,500 / $8,600 IRS limits), and Required Minimum Distributions (IRS Pub 590-B).",
+        "inLanguage": "en-US",
+        "description": "Free client-side 2026 & 2027 IRA calculator suite covering Inherited IRA 10-year rule tax & net payout comparisons, Roth vs. Traditional equal cash-flow comparisons ($7,500 / $8,600 IRS limits & MAGI phase-outs), and Required Minimum Distributions (IRS Pub 590-B).",
+        "publisher": { "@id": "https://iracalculator.online/#organization" },
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       },
       {
         "@type": "Organization",
+        "@id": "https://iracalculator.online/#organization",
         "name": "IRACALCULATOR",
         "url": "https://iracalculator.online/",
         "logo": "https://iracalculator.online/favicon.svg"
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://iracalculator.online/#website",
+        "name": "IRACALCULATOR",
+        "url": "https://iracalculator.online/",
+        "inLanguage": "en-US",
+        "publisher": { "@id": "https://iracalculator.online/#organization" }
       },
       {
         "@type": "BreadcrumbList",
@@ -90,7 +87,7 @@
             "name": "What is the inherited IRA 10-year rule under SECURE Act 2.0?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Most non-spouse designated beneficiaries who inherit a Traditional or Roth IRA after December 31, 2019 must empty the account by December 31 of the 10th calendar year following the owner's death. If the owner died on or after their Required Beginning Date (age 73), annual RMDs are also required in years 1 through 9 under IRS final regulations (TD 10001)."
+              "text": "Most non-spouse designated beneficiaries who inherit a Traditional or Roth IRA after December 31, 2019 must empty the account by December 31 of the 10th calendar year following the owner's death. If the owner died on or after their statutory Required Beginning Date (April 1 following the year reaching their cohort RMD age — 70½, 72, 73, or 75), annual RMDs are also required in Years 1 through 9 under IRS final regulations (T.D. 10001)."
             }
           },
           {
@@ -211,26 +208,26 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
-          Updated with official 2026 IRS rules
+          Official 2026 &amp; 2027 IRS rules
         </span>
-        <h1 class="hero-title">Clear answers for every IRA decision</h1>
+        <h1 class="hero-title">Precision IRA planning workspace</h1>
         <p class="hero-subtitle">
-          Pick a calculator below to optimize an Inherited IRA 10-year payout, compare Roth vs. Traditional growth, or estimate your annual RMD — in seconds.
+          Compare Inherited IRA 10-year schedules, Roth vs. Traditional cash flows, and owner RMDs locally in your browser.
         </p>
       </div>
 
       <aside class="hero-aside" aria-label="Key facts">
         <p class="hero-fact">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
-          2026 federal brackets, standard deduction &amp; $7,500 / $8,600 limits
+          2026 &amp; 2027 federal brackets &amp; $7,500 / $8,600 limits
         </p>
         <p class="hero-fact">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
-          IRS Pub 590-B Table I &amp; Table III divisors built in
+          IRS Pub 590-B Tables I &amp; III · Date-based RBD rules
         </p>
         <p class="hero-fact">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
-          100% private — calculations stay in your browser
+          Client-side only — zero telemetry or uploads
         </p>
       </aside>
     </div>
@@ -240,21 +237,32 @@
   <main id="main-content" class="calculator-app-section">
     <div class="container" id="calculator">
 
-      <!-- Suite Switcher -->
+      <!-- Suite Switcher + Versioned Tax Year Selector -->
       <div class="suite-tabs-wrap">
         <div class="suite-tabs" role="tablist" aria-label="Choose an IRA calculator">
           <button type="button" class="suite-tab-btn active" role="tab" id="suite-tab-inherited" aria-selected="true" aria-controls="panel-inherited" data-suite="inherited">
             <strong>Inherited IRA</strong>
-            <span>10-year rule &amp; tax-bomb optimizer</span>
+            <span>10-year rule comparison</span>
           </button>
           <button type="button" class="suite-tab-btn" role="tab" id="suite-tab-rvt" aria-selected="false" aria-controls="panel-roth-vs-trad" data-suite="roth-vs-trad" tabindex="-1">
-            <strong>Roth vs. Traditional</strong>
-            <span>After-tax growth with 2026 limits</span>
+            <strong>Roth vs. Trad.</strong>
+            <span>Equal cash-flow model</span>
           </button>
           <button type="button" class="suite-tab-btn" role="tab" id="suite-tab-rmd" aria-selected="false" aria-controls="panel-rmd" data-suite="rmd" tabindex="-1">
             <strong>RMD Calculator</strong>
-            <span>Age 73+ required distributions</span>
+            <span>Pub 590-B Table III</span>
           </button>
+        </div>
+
+        <div class="tax-year-bar">
+          <div class="tax-year-bar-top">
+            <label class="tax-year-label" for="select-tax-year">Tax rule year</label>
+            <select id="select-tax-year" class="tax-year-select tabular-nums" aria-describedby="tax-year-citation">
+              <option value="2026" selected>2026 IRS Rules</option>
+              <option value="2027">2027 IRS Rules</option>
+            </select>
+          </div>
+          <span class="tax-year-citation" id="tax-year-citation">Rev. Proc. 2025-32 · Notice 2025-67</span>
         </div>
       </div>
 
@@ -291,11 +299,11 @@
               </h2>
             </div>
 
-            <form id="calc-form" class="calc-body" onsubmit="return false;" novalidate>
+            <form id="calc-form" class="calc-body" novalidate>
 
               <!-- Quick presets + independent Reset -->
               <div class="preset-bar">
-                <span class="preset-label">Quick scenarios</span>
+                <span class="preset-label">Example scenarios</span>
                 <div class="preset-buttons">
                   <button type="button" class="btn-preset" data-balance="100000" data-income="75000">$100k</button>
                   <button type="button" class="btn-preset active" data-balance="250000" data-income="95000">$250k</button>
@@ -305,125 +313,166 @@
                 </div>
               </div>
 
-              <!-- Scope Selector: Supported vs. Unsupported Beneficiary/Account Cases -->
-              <div class="form-group">
-                <label class="form-label" for="input-beneficiary-scope">
-                  <span>Account &amp; beneficiary scenario</span>
-                </label>
-                <select id="input-beneficiary-scope" class="form-control" aria-describedby="help-beneficiary-scope">
-                  <option value="nedb_traditional" selected>Traditional IRA — Non-spouse adult beneficiary (10-year rule)</option>
-                  <option value="surviving_spouse">Traditional IRA — Surviving spouse (spousal rules)</option>
-                  <option value="edb_stretch">Traditional IRA — Eligible beneficiary (minor child, disabled, chronically ill, ≤10 yrs younger)</option>
-                  <option value="roth_inherited">Inherited Roth IRA — Non-spouse beneficiary (tax-free 10-year rule)</option>
-                  <option value="estate_trust_charity">Traditional IRA — Estate, charity, or non-qualifying trust</option>
-                </select>
-                <p class="form-help" id="help-beneficiary-scope">This optimizer models post-2019 inherited Traditional IRAs subject to the SECURE Act 10-year rule.</p>
-              </div>
+              <!-- GROUP 1: ACCOUNT -->
+              <fieldset class="form-section">
+                <legend class="form-section-title">Account</legend>
+                <div class="form-group">
+                  <label class="form-label" for="input-balance">
+                    <span>Inherited IRA balance</span>
+                    <button type="button" class="tooltip-btn" data-tooltip="Today's fair market value of the inherited Traditional IRA. Type balances directly up to $50M.">Info</button>
+                  </label>
+                  <div class="input-with-prefix">
+                    <span class="input-prefix" aria-hidden="true">$</span>
+                    <input type="number" id="input-balance" class="form-control tabular-nums" value="250000" min="0" max="50000000" step="5000" inputmode="decimal" aria-describedby="help-balance">
+                  </div>
+                  <div class="range-slider-wrap">
+                    <input type="range" id="slider-balance" class="form-range" value="250000" min="10000" max="2000000" step="5000" aria-label="Account balance slider">
+                    <div class="range-labels"><span>$10k</span><span>$1M</span><span>$2M+</span></div>
+                  </div>
+                  <p class="form-help" id="help-balance">Current balance before future investment growth.</p>
+                </div>
+              </fieldset>
 
-              <!-- Essential 1: Balance -->
-              <div class="form-group">
-                <label class="form-label" for="input-balance">
-                  <span>1. Inherited IRA balance</span>
-                  <button type="button" class="tooltip-btn" data-tooltip="Today's fair market value of the inherited Traditional IRA. Balances above $2M can be typed directly (up to $50M).">Info</button>
-                </label>
-                <div class="input-with-prefix">
-                  <span class="input-prefix" aria-hidden="true">$</span>
-                  <input type="number" id="input-balance" class="form-control tabular-nums" value="250000" min="0" max="50000000" step="5000" inputmode="decimal" aria-describedby="help-balance">
+              <!-- GROUP 2: BENEFICIARY & RBD TIMING -->
+              <fieldset class="form-section">
+                <legend class="form-section-title">Beneficiary &amp; RBD timing</legend>
+                <div class="form-group">
+                  <label class="form-label" for="input-beneficiary-scope">
+                    <span>Account &amp; beneficiary scenario</span>
+                  </label>
+                  <select id="input-beneficiary-scope" class="form-control" aria-describedby="help-beneficiary-scope">
+                    <option value="nedb_traditional" selected>Traditional IRA — Non-spouse adult (10-yr rule)</option>
+                    <option value="surviving_spouse">Traditional IRA — Surviving spouse (spousal rules)</option>
+                    <option value="edb_stretch">Traditional IRA — Eligible beneficiary (EDB stretch)</option>
+                    <option value="roth_inherited">Inherited Roth IRA — Non-spouse (tax-free 10-yr)</option>
+                    <option value="estate_trust_charity">Traditional IRA — Estate, charity, or non-qualifying trust</option>
+                  </select>
+                  <p class="form-help" id="help-beneficiary-scope">Supports post-2019 inherited Traditional IRAs under the SECURE Act 10-year rule.</p>
                 </div>
-                <div class="range-slider-wrap">
-                  <input type="range" id="slider-balance" class="form-range" value="250000" min="10000" max="2000000" step="5000" aria-label="Account balance slider">
-                  <div class="range-labels"><span>$10k</span><span>$1M</span><span>$2M+</span></div>
-                </div>
-                <p class="form-help" id="help-balance">Current balance before future investment growth.</p>
-              </div>
 
-              <!-- Essential 2: Annual Income + Gross/Taxable Standard Deduction toggle -->
-              <div class="form-group">
-                <label class="form-label" for="input-income">
-                  <span>2. Your annual income</span>
-                  <button type="button" class="tooltip-btn" data-tooltip="Your usual income from work, business, or pension — excluding inherited IRA payouts. Choosing Gross Income automatically subtracts the 2026 IRS Standard Deduction.">Info</button>
-                </label>
-                <div class="input-with-prefix">
-                  <span class="input-prefix" aria-hidden="true">$</span>
-                  <input type="number" id="input-income" class="form-control tabular-nums" value="95000" min="0" max="10000000" step="5000" inputmode="decimal" aria-describedby="help-income">
-                </div>
-                <div class="seg-pill-group cols-2" role="radiogroup" aria-label="Income type">
-                  <label class="seg-pill active">
-                    <input type="radio" name="income_type" value="gross" checked>
-                    <span>Gross income</span>
-                  </label>
-                  <label class="seg-pill">
-                    <input type="radio" name="income_type" value="taxable">
-                    <span>Taxable income</span>
-                  </label>
-                </div>
-                <div class="range-slider-wrap">
-                  <input type="range" id="slider-income" class="form-range" value="95000" min="0" max="400000" step="5000" aria-label="Annual income slider">
-                  <div class="range-labels"><span>$0</span><span>$200k</span><span>$400k+</span></div>
-                </div>
-                <p class="form-help" id="help-income">We subtract the 2026 Married filing jointly standard deduction ($32,200) automatically.</p>
-              </div>
+                <div class="form-group">
+                  <span class="form-label" id="lbl-rbd-status">
+                    <span>Did the owner die on or after their RBD?</span>
+                    <button type="button" class="tooltip-btn" data-tooltip="The Required Beginning Date (RBD) is April 1 following the calendar year the owner reached their birth-cohort RMD age: 70½ (born before July 1, 1949), 72 (July 1, 1949–1950), 73 (1951–1959), or 75 (1960+). Death on or after RBD requires annual Table I RMDs in Years 1–9.">RBD rule</button>
+                  </span>
+                  <div class="radio-tile-group" role="radiogroup" aria-labelledby="lbl-rbd-status">
+                    <label class="radio-tile">
+                      <input type="radio" name="rbd_status" id="rbd-before" value="before">
+                      <strong>No (before RBD)</strong>
+                      <span class="form-help">No Years 1–9 RMDs</span>
+                    </label>
+                    <label class="radio-tile active">
+                      <input type="radio" name="rbd_status" id="rbd-after" value="after" checked>
+                      <strong>Yes (on/after RBD)</strong>
+                      <span class="form-help">Annual Table I RMDs</span>
+                    </label>
+                  </div>
+                  <p class="yod-rmd-note" id="yod-rmd-note"><strong>Year-of-death RMD note:</strong> If the owner died on or after their RBD without completing that calendar year's RMD, that final RMD must be taken separately (using the owner's Table III factor) in addition to Years 1–10 payouts.</p>
 
-              <!-- Essential 3: Filing Status (segmented pills) -->
-              <div class="form-group">
-                <span class="form-label" id="lbl-filing-status">3. Filing status</span>
-                <div class="seg-pill-group" role="radiogroup" aria-labelledby="lbl-filing-status">
-                  <label class="seg-pill">
-                    <input type="radio" name="filing_status" value="single">
-                    <span>Single</span>
-                  </label>
-                  <label class="seg-pill active">
-                    <input type="radio" name="filing_status" value="married" checked>
-                    <span>Married</span>
-                  </label>
-                  <label class="seg-pill">
-                    <input type="radio" name="filing_status" value="hoh">
-                    <span>Head of household</span>
-                  </label>
+                  <details class="rbd-date-helper" id="rbd-date-helper">
+                    <summary>Determine RBD from owner birth &amp; death dates</summary>
+                    <div class="rbd-helper-body">
+                      <div class="form-row">
+                        <div class="form-group" style="margin-bottom:0;">
+                          <label class="form-label" for="input-owner-birth-date">Owner birth date</label>
+                          <input type="date" id="input-owner-birth-date" class="form-control tabular-nums">
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                          <label class="form-label" for="input-owner-death-date">Owner death date</label>
+                          <input type="date" id="input-owner-death-date" class="form-control tabular-nums">
+                        </div>
+                      </div>
+                      <p class="rbd-classification-note" id="rbd-date-classification-note" hidden></p>
+                    </div>
+                  </details>
                 </div>
-              </div>
 
-              <!-- Essential 4: Owner RBD Status -->
-              <div class="form-group">
-                <span class="form-label" id="lbl-rbd-status">
-                  <span>4. Did the owner die on or after their RBD (age 73)?</span>
-                  <button type="button" class="tooltip-btn" data-tooltip="The Required Beginning Date (RBD) is April 1 of the year after reaching RMD age (73 for 1951–1959 births). Under IRS T.D. 10001, non-spouse NEDBs must take annual RMDs in years 1–9 if death occurred on or after the RBD. Applies to Traditional inherited IRAs (non-spouse NEDB).">IRS rule</button>
-                </span>
-                <div class="radio-tile-group" role="radiogroup" aria-labelledby="lbl-rbd-status">
-                  <label class="radio-tile">
-                    <input type="radio" name="rbd_status" id="rbd-before" value="before">
-                    <strong>No (before RBD)</strong>
-                    <span class="form-help">Flexible years 1–9</span>
-                  </label>
-                  <label class="radio-tile active">
-                    <input type="radio" name="rbd_status" id="rbd-after" value="after" checked>
-                    <strong>Yes (on/after RBD)</strong>
-                    <span class="form-help">Annual RMDs req.</span>
-                  </label>
+                <div class="form-row">
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="input-death-year">Owner death year</label>
+                    <input type="number" id="input-death-year" class="form-control tabular-nums" value="2025" min="2020" max="2027" step="1" inputmode="numeric" aria-describedby="help-death-year">
+                    <p class="form-help" id="help-death-year">Dec 31 Year-10 deadline = death year + 10.</p>
+                    <p class="limit-warning" id="death-year-warning" role="alert" hidden></p>
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="input-age">Your age (Yr 1)</label>
+                    <input type="number" id="input-age" class="form-control tabular-nums" value="45" min="0" max="120" inputmode="numeric">
+                    <p class="form-help">Used for Pub 590-B Table I factor.</p>
+                  </div>
                 </div>
-              </div>
+              </fieldset>
 
-              <!-- Progressive Disclosure: Collapsible Advanced Assumptions -->
+              <!-- GROUP 3: INCOME & TAXES -->
+              <fieldset class="form-section">
+                <legend class="form-section-title">Income &amp; taxes</legend>
+                <div class="form-group">
+                  <label class="form-label" for="input-income">
+                    <span>Annual non-IRA income</span>
+                    <button type="button" class="tooltip-btn" data-tooltip="Your usual income from work, business, or pension — excluding inherited IRA payouts. Gross Income automatically subtracts the selected tax year's IRS standard deduction.">Info</button>
+                  </label>
+                  <div class="input-with-prefix">
+                    <span class="input-prefix" aria-hidden="true">$</span>
+                    <input type="number" id="input-income" class="form-control tabular-nums" value="95000" min="0" max="10000000" step="5000" inputmode="decimal" aria-describedby="help-income">
+                  </div>
+                  <div class="seg-pill-group cols-2" role="radiogroup" aria-label="Income type">
+                    <label class="seg-pill active">
+                      <input type="radio" name="income_type" value="gross" checked>
+                      <span>Gross income</span>
+                    </label>
+                    <label class="seg-pill">
+                      <input type="radio" name="income_type" value="taxable">
+                      <span>Taxable income</span>
+                    </label>
+                  </div>
+                  <div class="range-slider-wrap">
+                    <input type="range" id="slider-income" class="form-range" value="95000" min="0" max="400000" step="5000" aria-label="Annual income slider">
+                    <div class="range-labels"><span>$0</span><span>$200k</span><span>$400k+</span></div>
+                  </div>
+                  <p class="form-help" id="help-income">Subtracts the 2026 Married filing jointly standard deduction ($32,200) automatically.</p>
+                </div>
+
+                <div class="form-group">
+                  <span class="form-label" id="lbl-filing-status">Filing status</span>
+                  <div class="seg-pill-group" role="radiogroup" aria-labelledby="lbl-filing-status">
+                    <label class="seg-pill">
+                      <input type="radio" name="filing_status" value="single">
+                      <span>Single</span>
+                    </label>
+                    <label class="seg-pill active">
+                      <input type="radio" name="filing_status" value="married" checked>
+                      <span>Married</span>
+                    </label>
+                    <label class="seg-pill">
+                      <input type="radio" name="filing_status" value="hoh">
+                      <span>Head of house.</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="input-state">State income tax</label>
+                  <select id="input-state" class="form-control">
+                    <!-- Populated with all 50 states + DC + tiers + custom by calculator.js -->
+                  </select>
+                  <div id="custom-state-wrap" style="margin-top:0.5rem;" hidden>
+                    <label class="form-label" for="input-custom-state">Custom state tax rate (%)</label>
+                    <input type="number" id="input-custom-state" class="form-control tabular-nums" value="5.0" min="0" max="20" step="0.1" inputmode="decimal">
+                  </div>
+                </div>
+              </fieldset>
+
+              <!-- GROUP 4: COLLAPSIBLE INVESTMENT & TIME-VALUE ASSUMPTIONS -->
               <details class="advanced-drawer" id="advanced-assumptions">
                 <summary class="advanced-drawer-summary">
                   <div class="advanced-summary-top">
-                    <span>Customize assumptions</span>
+                    <span>Investment &amp; time-value assumptions</span>
                     <svg class="advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                   </div>
-                  <span class="advanced-summary-chips" id="advanced-summary-chips">6.0% return · 5.5% state · Age 45 · 2.5% inc. growth</span>
+                  <span class="advanced-summary-chips" id="advanced-summary-chips">6.0% return · 5.5% state · 2.5% inc. growth</span>
                 </summary>
                 <div class="advanced-drawer-body">
                   <div class="form-group">
-                    <label class="form-label" for="input-death-year">Owner year of death (2020–2026)</label>
-                    <input type="number" id="input-death-year" class="form-control tabular-nums" value="2025" min="2020" max="2026" step="1" inputmode="numeric" aria-describedby="help-death-year">
-                    <p class="form-help" id="help-death-year">Sets your exact Dec 31 Year-10 depletion deadline (year of death + 10).</p>
-                    <p class="limit-warning" id="death-year-warning" role="alert" hidden></p>
-                  </div>
-
-                  <div class="form-group">
-                    <label class="form-label" for="input-growth">
-                      <span>Expected annual return (%)</span>
-                    </label>
+                    <label class="form-label" for="input-growth">Expected annual return (%)</label>
                     <input type="number" id="input-growth" class="form-control tabular-nums" value="6.0" min="-30" max="20" step="0.5">
                     <div class="range-slider-wrap">
                       <input type="range" id="slider-growth" class="form-range" value="6.0" min="-10" max="12" step="0.5" aria-label="Expected return slider">
@@ -432,34 +481,31 @@
                   </div>
 
                   <div class="form-group">
-                    <label class="form-label" for="input-state">State income tax</label>
-                    <select id="input-state" class="form-control">
-                      <!-- Populated with all 50 states + DC + tiers + custom by calculator.js -->
-                    </select>
-                    <div id="custom-state-wrap" style="margin-top:0.5rem;" hidden>
-                      <label class="form-label" for="input-custom-state">Custom state tax rate (%)</label>
-                      <input type="number" id="input-custom-state" class="form-control tabular-nums" value="5.0" min="0" max="20" step="0.1" inputmode="decimal">
-                    </div>
+                    <label class="form-label" for="input-income-growth">Annual income growth (%/yr)</label>
+                    <input type="number" id="input-income-growth" class="form-control tabular-nums" value="2.5" min="0" max="15" step="0.5" inputmode="decimal">
                   </div>
 
-                  <div class="form-row">
+                  <label class="time-adj-toggle" for="input-show-time-adjusted">
+                    <input type="checkbox" id="input-show-time-adjusted">
+                    <span>Show optional present-value &amp; after-tax reinvestment comparison</span>
+                  </label>
+                  <div class="form-row" id="time-adjusted-inputs" style="margin-top:0.6rem;" hidden>
                     <div class="form-group" style="margin-bottom:0;">
-                      <label class="form-label" for="input-age">Your age (Yr 1)</label>
-                      <input type="number" id="input-age" class="form-control tabular-nums" value="45" min="0" max="120" inputmode="numeric">
+                      <label class="form-label" for="input-discount-rate">PV discount (%)</label>
+                      <input type="number" id="input-discount-rate" class="form-control tabular-nums" value="3.0" min="0" max="20" step="0.5" inputmode="decimal">
                     </div>
                     <div class="form-group" style="margin-bottom:0;">
-                      <label class="form-label" for="input-income-growth">Income growth (%/yr)</label>
-                      <input type="number" id="input-income-growth" class="form-control tabular-nums" value="2.5" min="0" max="15" step="0.5" inputmode="decimal">
+                      <label class="form-label" for="input-reinvest-drag">Reinv. tax drag (%)</label>
+                      <input type="number" id="input-reinvest-drag" class="form-control tabular-nums" value="15.0" min="0" max="37" step="1" inputmode="decimal">
                     </div>
                   </div>
                 </div>
               </details>
 
-              <div class="form-action-jump">
-                <button type="button" class="btn btn-primary btn-jump-results" id="btn-jump-results">
-                  <span>View recommended plan</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                </button>
+              <!-- Compact non-obstructive mobile summary right below inputs -->
+              <div class="mobile-inline-summary" id="mobile-inline-summary" aria-live="polite">
+                <span id="mobile-summary-text">10-yr tax: — · Net: —</span>
+                <a href="#results-panel" class="btn btn-outline btn-sm">See comparison &darr;</a>
               </div>
 
             </form>
@@ -521,25 +567,45 @@
                   </div>
                 </div>
 
-                <div class="hero-metrics-grid">
+                <div class="hero-metrics-grid cols-2x2">
                   <div class="hero-metric is-primary">
-                    <div class="hero-metric-label">Year 1 withdrawal (Smoothed)</div>
-                    <div id="hero-y1-withdrawal" class="hero-metric-value tabular-nums">$0</div>
-                    <div class="hero-metric-sub" id="hero-y1-tax">Alt: $0 · Est. 2026 tax: $0</div>
+                    <div class="hero-metric-label">Cumulative 10-yr est. tax</div>
+                    <div id="hero-total-tax" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub" id="hero-total-tax-sub">Alt: $0 · Diff: $0</div>
                   </div>
                   <div class="hero-metric">
-                    <div class="hero-metric-label">Est. 10-yr tax difference</div>
-                    <div id="display-savings" class="hero-metric-value tabular-nums" aria-live="polite" aria-atomic="true">$0</div>
-                    <div class="hero-metric-sub">Illustrative projection vs. selected alternative (not guaranteed)</div>
-                  </div>
-                  <div class="hero-metric">
-                    <div class="hero-metric-label">Net after-tax proceeds (Smoothed)</div>
+                    <div class="hero-metric-label">Nominal net IRA distributions</div>
                     <div id="hero-net-total" class="hero-metric-value tabular-nums">$0</div>
-                    <div class="hero-metric-sub" id="hero-net-sub">Alt: $0 · Net diff: $0</div>
+                    <div class="hero-metric-sub" id="hero-net-sub">Alt: $0 · Diff: $0 (uninvested)</div>
+                  </div>
+                  <div class="hero-metric">
+                    <div class="hero-metric-label">Year 1 withdrawal &amp; est. tax</div>
+                    <div id="hero-y1-withdrawal" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub" id="hero-y1-tax">Alt: $0 · Tax: $0</div>
+                  </div>
+                  <div class="hero-metric">
+                    <div class="hero-metric-label">Year 10 final withdrawal &amp; tax</div>
+                    <div id="hero-y10-withdrawal" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub" id="hero-y10-tax">Alt: $0 · Tax: $0</div>
                   </div>
                 </div>
 
-                <p class="savings-basis" id="savings-basis">Calculating your 10-year distribution comparison…</p>
+                <!-- Optional Time-Adjusted & Reinvestment Comparison Strip -->
+                <div class="time-adjusted-strip" id="time-adjusted-strip" hidden>
+                  <div class="time-adjusted-grid">
+                    <div>
+                      <div class="ta-metric-label">Present value of net payouts</div>
+                      <div class="ta-metric-value" id="ta-pv-net">$0 vs. $0</div>
+                    </div>
+                    <div>
+                      <div class="ta-metric-label">Reinvested Year-10 net wealth</div>
+                      <div class="ta-metric-value" id="ta-reinvest-net">$0 vs. $0</div>
+                    </div>
+                  </div>
+                  <p class="form-help" id="ta-assumptions-note" style="margin:0;"></p>
+                </div>
+
+                <p class="savings-basis tradeoff-banner" id="savings-basis">Calculating your 10-year distribution comparison…</p>
               </div>
 
               <!-- Block 2: Side-by-Side 2-Strategy Comparison Cards (Identical Assumptions) -->
@@ -585,8 +651,8 @@
                 <div class="chart-header">
                   <div class="chart-title" id="chart-comparison-title">Annual withdrawals: Bracket smoothing vs. Defer to Year 10</div>
                   <div class="chart-legend">
-                    <div class="legend-item"><span class="legend-color" style="background:var(--accent);"></span> Bracket smoothing</div>
-                    <div class="legend-item"><span class="legend-color" style="background:var(--chart-alt-from);"></span> <span id="chart-legend-alt">Defer to Year 10</span></div>
+                    <div class="legend-item"><span class="legend-color series-a"></span> Bracket smoothing</div>
+                    <div class="legend-item"><span class="legend-color series-b"></span> <span id="chart-legend-alt">Defer to Year 10</span></div>
                   </div>
                 </div>
                 <div id="chart-interactive-tooltip" class="chart-tooltip-box">
@@ -646,7 +712,7 @@
             <div class="calc-header">
               <h2>Roth vs. Traditional IRA inputs</h2>
             </div>
-            <form class="calc-body" onsubmit="return false;" novalidate>
+            <form class="calc-body" novalidate>
               <div class="form-group">
                 <label class="form-label" for="rvt-balance">Current IRA balance ($)</label>
                 <div class="input-with-prefix">
@@ -695,66 +761,111 @@
               <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label" for="rvt-state-rate">State tax rate (%)</label>
                 <input type="number" id="rvt-state-rate" class="form-control tabular-nums" value="5.0" min="0" max="20" step="0.5" inputmode="decimal">
-                <p class="form-help">Apples-to-apples model invests Traditional IRA upfront tax savings in a taxable side account (15% long-term cap gains on earnings).</p>
+                <p class="form-help">Equal out-of-pocket model invests Traditional IRA upfront tax savings into a taxable side account (15% long-term capital-gains drag on earnings).</p>
               </div>
+
+              <details class="advanced-drawer" id="rvt-eligibility-drawer">
+                <summary class="advanced-drawer-summary">
+                  <div class="advanced-summary-top">
+                    <span>Eligibility check (MAGI &amp; workplace plan)</span>
+                    <svg class="advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  </div>
+                  <span class="advanced-summary-chips">Check Roth / deductible Traditional phase-outs</span>
+                </summary>
+                <div class="advanced-drawer-body">
+                  <div class="form-group">
+                    <label class="form-label" for="rvt-filing-status">Filing status</label>
+                    <select id="rvt-filing-status" class="form-control">
+                      <option value="single" selected>Single / Head of household</option>
+                      <option value="married">Married filing jointly</option>
+                      <option value="mfs">Married filing separately</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="rvt-workplace-plan">Workplace retirement plan coverage</label>
+                    <select id="rvt-workplace-plan" class="form-control">
+                      <option value="none" selected>Not covered at work</option>
+                      <option value="self">Covered by workplace plan</option>
+                      <option value="spouse_only">Only spouse is covered (MFJ)</option>
+                    </select>
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="rvt-magi">Modified AGI ($) <span style="font-weight:400; color:var(--ink-muted);">(optional)</span></label>
+                    <input type="number" id="rvt-magi" class="form-control tabular-nums" placeholder="Leave blank to skip phase-out check" min="0" max="10000000" step="1000" inputmode="decimal">
+                  </div>
+                </div>
+              </details>
             </form>
           </section>
 
           <section class="results-card" aria-label="Roth vs. Traditional IRA results">
-            <div class="hero-result-card">
-              <div class="hero-result-top">
-                <span class="hero-plan-badge" id="rvt-winner-badge">Traditional IRA wins</span>
-                <span class="results-block-hint" id="rvt-years-label">At age 65 (30 yrs)</span>
-              </div>
-              <div class="hero-metrics-grid">
-                <div class="hero-metric is-primary">
-                  <div class="hero-metric-label">After-tax advantage</div>
-                  <div id="rvt-advantage" class="hero-metric-value tabular-nums">$0</div>
-                  <div class="hero-metric-sub">Extra spendable wealth</div>
-                </div>
-                <div class="hero-metric">
-                  <div class="hero-metric-label">Roth IRA (tax-free)</div>
-                  <div id="rvt-roth-final" class="hero-metric-value tabular-nums">$0</div>
-                  <div class="hero-metric-sub">No withdrawal taxes</div>
-                </div>
-                <div class="hero-metric">
-                  <div class="hero-metric-label">Traditional + savings</div>
-                  <div id="rvt-trad-final" class="hero-metric-value tabular-nums">$0</div>
-                  <div class="hero-metric-sub">Account: <span id="rvt-trad-account-only">$0</span> · Side fund: <span id="rvt-trad-side-fund">$0</span></div>
-                </div>
-              </div>
-              <p class="savings-basis" id="rvt-winner-desc"></p>
+            <div class="unsupported-scope-card" id="rvt-unsupported-card" role="alert" hidden>
+              <span class="unsupported-badge">Check Contribution / Horizon</span>
+              <h3 id="rvt-unsupported-title">Comparison paused for invalid or excess inputs</h3>
+              <p id="rvt-unsupported-reason"></p>
             </div>
-
-            <div class="chart-section">
-              <div class="chart-header">
-                <div class="chart-title">Projected after-tax wealth over time</div>
-                <div class="chart-legend">
-                  <div class="legend-item"><span class="legend-color" style="background:var(--accent);"></span> Roth IRA</div>
-                  <div class="legend-item"><span class="legend-color" style="background:var(--warning);"></span> Traditional + tax savings</div>
+            <div id="rvt-supported-results">
+              <div class="warning-banner" id="rvt-warning-banner" role="status" hidden></div>
+              <div class="hero-result-card">
+                <div class="hero-result-top">
+                  <span class="hero-plan-badge" id="rvt-winner-badge">Higher projected balance</span>
+                  <span class="results-block-hint" id="rvt-years-label">At age 65 (30 yrs)</span>
                 </div>
+                <div class="hero-metrics-grid">
+                  <div class="hero-metric is-primary">
+                    <div class="hero-metric-label">Projected difference</div>
+                    <div id="rvt-advantage" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub">After-tax delta (illustrative)</div>
+                  </div>
+                  <div class="hero-metric">
+                    <div class="hero-metric-label">Roth IRA (tax-free*)</div>
+                    <div id="rvt-roth-final" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub">*Qualified after age 59½ &amp; 5 yrs</div>
+                  </div>
+                  <div class="hero-metric">
+                    <div class="hero-metric-label">Traditional + side fund</div>
+                    <div id="rvt-trad-final" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub">Account: <span id="rvt-trad-account-only">$0</span> · Side fund: <span id="rvt-trad-side-fund">$0</span></div>
+                  </div>
+                </div>
+                <p class="cashflow-note" id="rvt-cashflow-note"></p>
+                <p class="form-help" id="rvt-existing-balance-note" hidden></p>
+                <p class="savings-basis" id="rvt-winner-desc"></p>
               </div>
-              <div id="rvt-chart-container" class="chart-svg-wrapper"></div>
-            </div>
 
-            <div class="schedule-table-wrap">
-              <div class="schedule-table-header">
-                <h4>Milestone projection</h4>
+              <div class="chart-section">
+                <div class="chart-header">
+                  <div class="chart-title">Projected after-tax wealth over time</div>
+                  <div class="chart-legend">
+                    <div class="legend-item"><span class="legend-color series-a"></span> Roth IRA</div>
+                    <div class="legend-item"><span class="legend-color series-b"></span> Traditional + tax savings</div>
+                  </div>
+                </div>
+                <div id="rvt-chart-tooltip" class="chart-tooltip-box">
+                  <span class="cit-prompt">Hover, tap, or tab to a milestone marker to inspect Roth vs. Traditional balances.</span>
+                </div>
+                <div id="rvt-chart-container" class="chart-svg-wrapper"></div>
               </div>
-              <div class="table-scroll-container" tabindex="0" role="region" aria-label="Roth vs. Traditional milestone projection table">
-                <table class="schedule-table">
-                  <caption class="visually-hidden">Roth vs. Traditional IRA after-tax milestone balance comparison by age</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Age</th>
-                      <th scope="col">Contribution</th>
-                      <th scope="col">Gross IRA</th>
-                      <th scope="col">Roth after-tax</th>
-                      <th scope="col">Trad. + side fund</th>
-                    </tr>
-                  </thead>
-                  <tbody id="rvt-schedule-tbody"></tbody>
-                </table>
+
+              <div class="schedule-table-wrap">
+                <div class="schedule-table-header">
+                  <h4>Milestone projection</h4>
+                </div>
+                <div class="table-scroll-container" tabindex="0" role="region" aria-label="Roth vs. Traditional milestone projection table">
+                  <table class="schedule-table">
+                    <caption class="visually-hidden">Roth vs. Traditional IRA after-tax milestone balance comparison by age</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Age</th>
+                        <th scope="col">Contribution</th>
+                        <th scope="col">Gross IRA</th>
+                        <th scope="col">Roth after-tax</th>
+                        <th scope="col">Trad. + side fund</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rvt-schedule-tbody"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </section>
@@ -770,87 +881,110 @@
             <div class="calc-header">
               <h2>Your RMD details</h2>
             </div>
-            <form class="calc-body" onsubmit="return false;" novalidate>
+            <form class="calc-body" novalidate>
+              <div class="form-group">
+                <label class="form-label" for="rmd-beneficiary-rule">Account / beneficiary rule</label>
+                <select id="rmd-beneficiary-rule" class="form-control">
+                  <option value="table_iii" selected>Original owner — Uniform Lifetime (Table III)</option>
+                  <option value="spouse_over_10_younger">Sole spouse &gt;10 yrs younger (Joint Life Table II)</option>
+                  <option value="inherited_ira">Inherited IRA beneficiary (use Inherited IRA tab)</option>
+                </select>
+              </div>
               <div class="form-group">
                 <label class="form-label" for="rmd-balance">Prior Dec 31 IRA balance ($)</label>
                 <div class="input-with-prefix">
                   <span class="input-prefix" aria-hidden="true">$</span>
                   <input type="number" id="rmd-balance" class="form-control tabular-nums" value="500000" min="0" max="50000000" step="5000" inputmode="decimal">
                 </div>
-                <p class="form-help">The IRS calculates your RMD using your account balance on December 31 of the previous year.</p>
+                <p class="form-help">RMDs divide your December 31 balance of the prior year by the IRS life-expectancy factor.</p>
               </div>
 
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label" for="rmd-age">Your age this year</label>
-                  <input type="number" id="rmd-age" class="form-control tabular-nums" value="73" min="72" max="105" inputmode="numeric">
+                  <input type="number" id="rmd-age" class="form-control tabular-nums" value="73" min="50" max="120" inputmode="numeric">
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="rmd-return">Expected return (%)</label>
-                  <input type="number" id="rmd-return" class="form-control tabular-nums" value="5.0" min="0" max="15" step="0.5" inputmode="decimal">
+                  <label class="form-label" for="rmd-birth-year">Birth year (cohort)</label>
+                  <input type="number" id="rmd-birth-year" class="form-control tabular-nums" value="1953" min="1905" max="1980" inputmode="numeric">
                 </div>
               </div>
 
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label" for="rmd-tax-rate">Est. combined tax rate (%)</label>
-                <input type="number" id="rmd-tax-rate" class="form-control tabular-nums" value="22" min="0" max="55" step="1" inputmode="decimal">
-                <p class="form-help">Uses the IRS Uniform Lifetime Table (Pub 590-B Table III). Spouses more than 10 years younger qualify for the lower Joint Life Table.</p>
+              <div class="form-row">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="rmd-return">Expected return (%)</label>
+                  <input type="number" id="rmd-return" class="form-control tabular-nums" value="5.0" min="-30" max="20" step="0.5">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="rmd-tax-rate">Est. tax rate (%)</label>
+                  <input type="number" id="rmd-tax-rate" class="form-control tabular-nums" value="22" min="0" max="55" step="1" inputmode="decimal">
+                </div>
               </div>
             </form>
           </section>
 
           <section class="results-card" aria-label="RMD calculator results">
-            <div class="hero-result-card">
-              <div class="hero-result-top">
-                <span class="hero-plan-badge">IRS Pub 590-B Table III</span>
-                <span class="results-block-hint">10-year total RMDs: <strong id="rmd-total-10yr">$0</strong></span>
-              </div>
-              <div class="hero-metrics-grid">
-                <div class="hero-metric is-primary">
-                  <div class="hero-metric-label">This year's RMD</div>
-                  <div id="rmd-year1-amount" class="hero-metric-value tabular-nums">$0</div>
-                  <div class="hero-metric-sub">Must take by Dec 31</div>
-                </div>
-                <div class="hero-metric">
-                  <div class="hero-metric-label">IRS divisor (% of bal.)</div>
-                  <div id="rmd-year1-divisor" class="hero-metric-value tabular-nums">26.5</div>
-                  <div class="hero-metric-sub">Uniform Lifetime Table</div>
-                </div>
-                <div class="hero-metric">
-                  <div class="hero-metric-label">Net after est. tax</div>
-                  <div id="rmd-year1-net" class="hero-metric-value tabular-nums">$0</div>
-                  <div class="hero-metric-sub">Est. tax withheld: <span id="rmd-year1-tax">$0</span></div>
-                </div>
-              </div>
-              <p class="savings-basis" id="rmd-year1-sub"></p>
+            <div class="unsupported-scope-card" id="rmd-unsupported-card" role="alert" hidden>
+              <span class="unsupported-badge">RMD Calculation Stopped</span>
+              <h3 id="rmd-unsupported-title">Scenario outside Table III owner RMD calculator</h3>
+              <p id="rmd-unsupported-reason"></p>
             </div>
-
-            <div class="chart-section">
-              <div class="chart-header">
-                <div class="chart-title">Projected annual RMD over the next 10 years</div>
+            <div id="rmd-supported-results">
+              <div class="hero-result-card">
+                <div class="hero-result-top">
+                  <span class="hero-plan-badge">IRS Pub 590-B Table III</span>
+                  <span class="results-block-hint">10-year total RMDs: <strong id="rmd-total-10yr" class="tabular-nums">$0</strong></span>
+                </div>
+                <div class="hero-metrics-grid">
+                  <div class="hero-metric is-primary">
+                    <div class="hero-metric-label">This year's RMD</div>
+                    <div id="rmd-year1-amount" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub" id="rmd-deadline-sub">Annual deadline: December 31</div>
+                  </div>
+                  <div class="hero-metric">
+                    <div class="hero-metric-label">IRS divisor (% of bal.)</div>
+                    <div id="rmd-year1-divisor" class="hero-metric-value tabular-nums">26.5</div>
+                    <div class="hero-metric-sub">Uniform Lifetime Table</div>
+                  </div>
+                  <div class="hero-metric">
+                    <div class="hero-metric-label">Net after est. tax</div>
+                    <div id="rmd-year1-net" class="hero-metric-value tabular-nums">$0</div>
+                    <div class="hero-metric-sub">Est. tax at assumed rate: <span id="rmd-year1-tax">$0</span></div>
+                  </div>
+                </div>
+                <p class="savings-basis" id="rmd-year1-sub"></p>
               </div>
-              <div id="rmd-chart-container" class="chart-svg-wrapper"></div>
-            </div>
 
-            <div class="schedule-table-wrap">
-              <div class="schedule-table-header">
-                <h4>10-year RMD projection</h4>
+              <div class="chart-section">
+                <div class="chart-header">
+                  <div class="chart-title">Projected annual RMD over the next 10 years</div>
+                </div>
+                <div id="rmd-chart-tooltip" class="chart-tooltip-box">
+                  <span class="cit-prompt">Hover, tap, or tab to a year bar to inspect the required distribution and tax estimate.</span>
+                </div>
+                <div id="rmd-chart-container" class="chart-svg-wrapper"></div>
               </div>
-              <div class="table-scroll-container" tabindex="0" role="region" aria-label="10-year RMD projection table">
-                <table class="schedule-table">
-                  <caption class="visually-hidden">10-year Required Minimum Distribution projection using IRS Table III factors</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Age</th>
-                      <th scope="col">Start balance</th>
-                      <th scope="col">IRS factor</th>
-                      <th scope="col">Required RMD</th>
-                      <th scope="col">Est. tax</th>
-                      <th scope="col">End balance</th>
-                    </tr>
-                  </thead>
-                  <tbody id="rmd-schedule-tbody"></tbody>
-                </table>
+
+              <div class="schedule-table-wrap">
+                <div class="schedule-table-header">
+                  <h4>10-year RMD projection</h4>
+                </div>
+                <div class="table-scroll-container" tabindex="0" role="region" aria-label="10-year RMD projection table">
+                  <table class="schedule-table">
+                    <caption class="visually-hidden">10-year Required Minimum Distribution projection using IRS Table III factors</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Age</th>
+                        <th scope="col">Start balance</th>
+                        <th scope="col">IRS factor</th>
+                        <th scope="col">Required RMD</th>
+                        <th scope="col">Est. tax</th>
+                        <th scope="col">End balance</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rmd-schedule-tbody"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </section>
@@ -866,7 +1000,7 @@
       <div class="section-header">
         <span class="section-tag">Methodology</span>
         <h2 class="section-title">How our calculators stay accurate</h2>
-        <p class="section-subtitle">Built directly from official 2026 IRS tax brackets, contribution limits, and Publication 590-B life-expectancy tables — with zero black boxes.</p>
+        <p class="section-subtitle">Built directly from official 2026 &amp; 2027 IRS tax brackets, contribution limits, and Publication 590-B life-expectancy tables — with zero black boxes.</p>
       </div>
 
       <div class="how-grid">
@@ -874,9 +1008,9 @@
           <article class="step-card">
             <div class="step-card-head">
               <span class="step-number" aria-hidden="true">1</span>
-              <h3 class="step-title">2026 IRS rules built in</h3>
+              <h3 class="step-title">2026 &amp; 2027 IRS rules</h3>
             </div>
-            <p class="step-desc">Models official 2026 federal brackets, standard deductions ($16,100 Single / $32,200 Married / $24,150 HOH), and IRA limits ($7,500 under 50; $8,600 age 50+).</p>
+            <p class="step-desc">Switch between official 2026 (Rev. Proc. 2025-32) and 2027 (Rev. Proc. 2026-35) brackets, standard deductions, and IRA limits ($7,500 under 50; $8,600 age 50+).</p>
           </article>
 
           <article class="step-card">
@@ -951,9 +1085,9 @@
             </tr>
             <tr>
               <td><strong>Annual RMDs</strong></td>
-              <td>Start at age 73 (rising to 75 in 2033)</td>
+              <td>Start after cohort RMD age (70½, 72, 73, or 75 by birth year)</td>
               <td>None for original owner</td>
-              <td>Required years 1–9 if owner died age 73+</td>
+              <td>Required Years 1–9 if owner died on/after statutory RBD</td>
             </tr>
           </tbody>
         </table>
@@ -1005,6 +1139,20 @@
           <p class="guide-excerpt">Federal tax is only half the picture. See which states levy no income tax on withdrawals and which reach top marginal rates above 13%.</p>
           <div class="guide-meta"><span>50-state breakdown</span><span>8 min read</span></div>
         </a>
+
+        <a href="/guides/ira-contribution-limits-2026-2027.html" class="guide-card">
+          <span class="guide-tag">2026–2027 limits</span>
+          <h3 class="guide-title">2026 &amp; 2027 IRA limits &amp; Roth MAGI phase-outs</h3>
+          <p class="guide-excerpt">Official IRS Notice 2025-67 &amp; 2026-66 contribution caps ($7,500/$8,600), rising 2027 Roth MAGI ranges, deduction thresholds, and Backdoor Roth warnings.</p>
+          <div class="guide-meta"><span>IRS Notice 2026-66</span><span>6 min read</span></div>
+        </a>
+
+        <a href="/guides/year-of-death-rmd-form-5329-waiver.html" class="guide-card">
+          <span class="guide-tag">Penalty relief</span>
+          <h3 class="guide-title">Year-of-death RMD &amp; Form 5329 waiver guide</h3>
+          <p class="guide-excerpt">Automatic penalty-waiver deadline for unpaid final-year RMDs, SECURE 2.0 25%/10% rules, and the Form 5329 Part IX “RC” reasonable-cause checklist.</p>
+          <div class="guide-meta"><span>26 CFR § 54.4974-1(g)</span><span>6 min read</span></div>
+        </a>
       </div>
     </div>
   </section>
@@ -1021,11 +1169,11 @@
       <div class="faq-list">
         <div class="faq-item">
           <button type="button" class="faq-question" aria-expanded="false">
-            <span>What are the 2026 IRA contribution limits and catch-up rules?</span>
+            <span>What are the 2026 and 2027 IRA contribution limits and Roth phase-outs?</span>
             <span class="faq-icon" aria-hidden="true">+</span>
           </button>
           <div class="faq-answer">
-            For 2026, you can contribute up to <strong>$7,500</strong> across all Traditional and Roth IRAs combined. Individuals age 50 and older can contribute an additional <strong>$1,100</strong> catch-up contribution, for a total of <strong>$8,600</strong>. Note that the enhanced age 60–63 "super catch-up" and mandatory Roth catch-up rules apply to workplace plans (401(k)/403(b)), not IRAs.
+            For both 2026 and 2027, you can contribute up to <strong>$7,500</strong> across all Traditional and Roth IRAs combined, plus an additional <strong>$1,100</strong> catch-up contribution if age 50+ (<strong>$8,600 total</strong>). Direct Roth IRA contributions phase out in 2027 at MAGI of <strong>$158,000–$173,000</strong> Single/HOH (up from $153,000–$168,000 in 2026) and <strong>$250,000–$260,000</strong> Married Filing Jointly (up from $242,000–$252,000 in 2026). See our <a href="/guides/ira-contribution-limits-2026-2027.html">2026 &amp; 2027 IRA Limits Guide</a>.
           </div>
         </div>
 
@@ -1045,10 +1193,10 @@
             <span class="faq-icon" aria-hidden="true">+</span>
           </button>
           <div class="faq-answer">
-            It depends on whether the original owner reached their Required Beginning Date (RBD, age 73) under IRS final regulations (TD 10001):
+            It depends on whether the original owner died before or on/after their statutory <strong>Required Beginning Date (RBD)</strong> — April 1 of the year following the calendar year they reached their birth-cohort RMD age (70½ if born before July 1, 1949; 72 if July 1, 1949–1950; 73 if 1951–1959; 75 if 1960+):
             <ul>
-              <li><strong>Owner died before age 73:</strong> annual distributions in years 1–9 are optional. The balance must be $0 by December 31 of Year 10.</li>
-              <li><strong>Owner died at age 73 or older:</strong> annual RMDs are required in years 1 through 9 using your IRS Single Life Expectancy factor, and the remainder must come out in Year 10.</li>
+              <li><strong>Owner died before their RBD:</strong> annual distributions in Years 1–9 are optional. The balance must be $0 by December 31 of Year 10.</li>
+              <li><strong>Owner died on or after their RBD:</strong> annual RMDs are required in Years 1 through 9 using your IRS Single Life Expectancy factor (Table I), plus any unpaid year-of-death RMD separately. The remainder must come out in Year 10.</li>
             </ul>
           </div>
         </div>
@@ -1087,17 +1235,17 @@
   </section>
 
   <!-- ===================== Concise Context Section ===================== -->
-  <section class="seo-content-section" aria-label="2026 IRA planning overview">
+  <section class="seo-content-section" aria-label="2026–2027 IRA planning overview">
     <div class="container">
-      <h2 class="section-title">2026 IRA Planning &amp; Tax Reference</h2>
+      <h2 class="section-title">2026–2027 IRA Planning &amp; Tax Reference</h2>
       <div class="seo-content-grid">
         <div class="seo-block">
-          <h3>Inherited IRA Bracket Smoothing</h3>
-          <p>Traditional inherited IRA withdrawals count as ordinary income. Rather than compounding untouched into a single Year 10 spike, our optimizer finds the lowest-tax distribution schedule across all 10 years using official 2026 federal brackets and state tax rates. Compare states in our <a href="/states/index.html">State Inherited IRA Tax Hub</a> or inspect every formula on our <a href="/methodology.html">Methodology &amp; IRS Sources</a> page.</p>
+          <h3>Inherited IRA Bracket Smoothing &amp; Tradeoffs</h3>
+          <p>Traditional inherited IRA withdrawals count as ordinary income. Rather than compounding untouched into a single Year 10 spike, our optimizer compares cumulative tax and nominal net payout tradeoffs across all 10 years using official 2026 &amp; 2027 federal brackets and state tax rates. Explore 30 states/DC in our <a href="/states/index.html">State Inherited IRA Tax Hub</a> or inspect every formula on our <a href="/methodology.html">Methodology &amp; IRS Sources</a> page.</p>
         </div>
         <div class="seo-block">
-          <h3>2026 Contribution Limits &amp; RMDs</h3>
-          <p>Savers can contribute up to <strong>$7,500</strong> in 2026 across all Traditional and Roth IRAs, plus a <strong>$1,100</strong> catch-up if age 50+ (<strong>$8,600 total</strong>), per <a href="https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-ira-contribution-limits" target="_blank" rel="noopener noreferrer">IRS.gov</a>. Compare accounts on our <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Traditional Calculator</a> or look up age 73+ divisors in the <a href="/rmd-table/index.html">RMD Table by Age</a>.</p>
+          <h3>2026–2027 Contribution Limits &amp; RMDs</h3>
+          <p>Savers can contribute up to <strong>$7,500</strong> in 2026 and 2027 across all Traditional and Roth IRAs, plus a <strong>$1,100</strong> catch-up if age 50+ (<strong>$8,600 total</strong>), per <a href="https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-ira-contribution-limits" target="_blank" rel="noopener noreferrer">IRS.gov</a>. Compare accounts on our <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Traditional Calculator</a> or look up ages 73–95 divisors in the <a href="/rmd-table/index.html">RMD Table by Age</a>.</p>
         </div>
       </div>
     </div>
@@ -1131,6 +1279,8 @@
         <div class="footer-col">
           <h4>Guides</h4>
           <ul class="footer-links">
+            <li><a href="/guides/ira-contribution-limits-2026-2027.html">2026–2027 IRA limits</a></li>
+            <li><a href="/guides/year-of-death-rmd-form-5329-waiver.html">Year-of-death RMD &amp; 5329</a></li>
             <li><a href="/guides/secure-act-10-year-rule.html">SECURE Act 2.0 guide</a></li>
             <li><a href="/guides/how-to-avoid-year-10-tax-bomb.html">Avoiding tax bombs</a></li>
             <li><a href="/guides/state-tax-inherited-ira.html">State tax rates</a></li>

@@ -1,6 +1,6 @@
 /**
  * Automated SEO CI Guardrail — runs against dist/ after `vite build`.
- * Fails with exit code 1 if any page violates SEO, schema, link, or sitemap rules.
+ * Fails with exit code 1 if any page violates SEO, schema, link, privacy, CSP, or sitemap rules.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,12 +29,19 @@ const htmlFiles = walkHtml(distDir).sort();
 const seenTitles = new Map();
 const seenDescs = new Map();
 const builtUrls = new Set();
+const incomingLinks = new Map(); // canonicalUrl -> Set(sourceRel)
+
+for (const file of htmlFiles) {
+  const rel = path.relative(distDir, file).replace(/\\/g, '/');
+  const url = rel === 'index.html' ? `${origin}/` : `${origin}/${rel}`;
+  builtUrls.add(url);
+  incomingLinks.set(url, new Set());
+}
 
 for (const file of htmlFiles) {
   const rel = path.relative(distDir, file).replace(/\\/g, '/');
   const html = fs.readFileSync(file, 'utf8');
-  const url = rel === 'index.html' ? `${origin}/` : `${origin}/${rel}`;
-  builtUrls.add(url);
+  const expectedCanonical = rel === 'index.html' ? `${origin}/` : `${origin}/${rel}`;
 
   // 1. Title check
   const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
@@ -74,10 +81,12 @@ for (const file of htmlFiles) {
     errors.push(`[${rel}] Expected exactly 1 <h1>, found ${h1Count}`);
   }
 
-  // 4. Canonical check
+  // 4. Exact self-referencing canonical check (Check #12)
   const canonMatch = html.match(/<link\s+rel="canonical"\s+href="([^"]*)"/i);
-  if (!canonMatch || !canonMatch[1].startsWith('https://iracalculator.online/')) {
-    errors.push(`[${rel}] Missing or invalid canonical tag: ${canonMatch ? canonMatch[1] : 'none'}`);
+  if (!canonMatch) {
+    errors.push(`[${rel}] Missing canonical tag`);
+  } else if (canonMatch[1].trim() !== expectedCanonical) {
+    errors.push(`[${rel}] Canonical mismatch: got "${canonMatch[1]}", expected "${expectedCanonical}"`);
   }
 
   // 5. Open Graph tags
@@ -98,16 +107,39 @@ for (const file of htmlFiles) {
     }
   }
 
-  // 7. Internal links check
-  const hrefRegex = /href="(\/[^"#?]*)/g;
+  // 7. Internal links check + incoming graph (for orphan detection)
+  const hrefAllRegex = /href="(\/[^"]*)"/g;
   let hrefMatch;
-  while ((hrefMatch = hrefRegex.exec(html)) !== null) {
-    const targetPath = hrefMatch[1];
-    if (targetPath === '/') continue;
+  while ((hrefMatch = hrefAllRegex.exec(html)) !== null) {
+    const rawHref = hrefMatch[1];
+    // 13. Zero balance/income query or fragment leaks
+    if (/(?:[?&#])(bal|inc|balance|income)=/i.test(rawHref)) {
+      errors.push(`[${rel}] Privacy leak in href (contains balance/income param): ${rawHref}`);
+    }
+
+    const targetPath = rawHref.split('#')[0].split('?')[0];
+    if (targetPath === '/' || targetPath === '') {
+      if (rel !== 'index.html') incomingLinks.get(`${origin}/`)?.add(rel);
+      continue;
+    }
+
     const candidate = path.join(distDir, targetPath.replace(/^\/+/, ''));
     if (!fs.existsSync(candidate)) {
       errors.push(`[${rel}] Broken internal link: ${targetPath}`);
+    } else if (targetPath.endsWith('.html')) {
+      const targetUrl = `${origin}${targetPath}`;
+      if (targetUrl !== expectedCanonical && incomingLinks.has(targetUrl)) {
+        incomingLinks.get(targetUrl).add(rel);
+      }
     }
+  }
+}
+
+// 14. Zero orphan pages check
+for (const [url, sources] of incomingLinks.entries()) {
+  if (url === `${origin}/`) continue;
+  if (sources.size === 0) {
+    errors.push(`[ORPHAN] Page has 0 incoming internal HTML links: ${url}`);
   }
 }
 
@@ -126,10 +158,30 @@ if (!fs.existsSync(sitemapPath)) {
   }
 }
 
-// 9. Verify critical root SEO assets
-for (const asset of ['robots.txt', 'llms.txt', '_headers', 'assets/og-preview.png']) {
+// 9. Verify critical root SEO & security assets
+for (const asset of ['robots.txt', 'llms.txt', '_headers', 'theme-init.js', 'assets/og-preview.png']) {
   if (!fs.existsSync(path.join(distDir, asset))) {
     errors.push(`Missing dist/${asset}`);
+  }
+}
+
+// 11. Strict CSP guardrail: zero executable inline <script> blocks or inline on*= event handlers
+for (const file of htmlFiles) {
+  const rel = path.relative(distDir, file).replace(/\\/g, '/');
+  const html = fs.readFileSync(file, 'utf8');
+  const scriptRegex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let sm;
+  while ((sm = scriptRegex.exec(html)) !== null) {
+    const attrs = sm[1] || '';
+    const isJsonLd = /type=["']application\/ld\+json["']/i.test(attrs);
+    const hasSrc = /\bsrc=["'][^"']+["']/i.test(attrs);
+    if (!isJsonLd && !hasSrc) {
+      errors.push(`[${rel}] Executable inline <script> found (violates script-src 'self' CSP)`);
+    }
+  }
+  const inlineHandler = html.match(/\bon(click|submit|change|input|load|error|mouseover|focus|blur|keydown|keyup)=/i);
+  if (inlineHandler) {
+    errors.push(`[${rel}] Inline event handler "${inlineHandler[0]}" found (violates CSP)`);
   }
 }
 
@@ -153,4 +205,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`\nSEO CHECK PASSED — ${htmlFiles.length} pages audited, 0 errors (titles, meta, H1, canonical, OG, JSON-LD, internal links, sitemap, robots/llms/og-preview).`);
+console.log(`\nSEO CHECK PASSED — ${htmlFiles.length} pages audited, 0 errors (14 checks: titles, meta, H1, exact self-canonicals, OG, JSON-LD, internal links, 0 orphans, 0 balance URL leaks, strict CSP, sitemap, robots/llms/og-preview).`);

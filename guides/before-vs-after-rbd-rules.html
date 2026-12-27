@@ -1,26 +1,12 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Resolve the color theme before first paint (no flash of the wrong mode) -->
-  <script>
-    (function () {
-      var mode = 'system';
-      try {
-        var saved = localStorage.getItem('ira_theme_mode');
-        if (saved === 'light' || saved === 'dark') mode = saved;
-      } catch (e) {}
-      var systemDark = window.matchMedia
-        ? window.matchMedia('(prefers-color-scheme: dark)').matches
-        : false;
-      var theme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
-      document.documentElement.setAttribute('data-theme', theme);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-    })();
-  </script>
-  <title>Before vs. After RBD Inherited IRA Rules | 2026 Guide</title>
-  <meta name="description" content="Did the IRA owner die before or after age 73 (RBD)? See how IRS TD 10001 decides whether annual RMDs are required in years 1–9 and avoid 25% penalties.">
+  <script src="/theme-init.js"></script>
+  <title>Before vs. After RBD Inherited IRA Rules (2026–2027)</title>
+  <meta name="description" content="Did the owner die before or after their April 1 Required Beginning Date (RBD)? See how T.D. 10001 sets annual RMDs in years 1–9 and 25%/10% penalties.">
   <link rel="canonical" href="https://iracalculator.online/guides/before-vs-after-rbd-rules.html">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#F8F6F0">
@@ -53,18 +39,22 @@
     "@context": "https://schema.org",
     "@type": "Article",
     "headline": "Inherited IRA: Death Before vs. After Required Beginning Date (RBD)",
-    "description": "Analysis of the IRS 'At Least As Rapidly' rule and how the decedent's age at death governs annual distribution mandates.",
+    "description": "Analysis of the IRS 'At Least As Rapidly' rule and how the decedent's statutory April 1 Required Beginning Date governs annual distribution mandates.",
+    "image": "https://iracalculator.online/assets/og-preview.png",
+    "inLanguage": "en-US",
+    "mainEntityOfPage": "https://iracalculator.online/guides/before-vs-after-rbd-rules.html",
     "author": {
       "@type": "Organization",
       "name": "IRACALCULATOR Editorial Team"
     },
     "publisher": {
       "@type": "Organization",
+      "@id": "https://iracalculator.online/#organization",
       "name": "IRACALCULATOR",
       "url": "https://iracalculator.online/"
     },
     "datePublished": "2026-03-01",
-    "dateModified": "2026-10-13"
+    "dateModified": "2026-12-27"
   }
   </script>
   <script type="application/ld+json">
@@ -73,7 +63,7 @@
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://iracalculator.online/" },
-      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://iracalculator.online/#guides" },
+      { "@type": "ListItem", "position": 2, "name": "Methodology & Guides", "item": "https://iracalculator.online/methodology.html" },
       { "@type": "ListItem", "position": 3, "name": "Before vs. After RBD Rules", "item": "https://iracalculator.online/guides/before-vs-after-rbd-rules.html" }
     ]
   }
@@ -95,11 +85,11 @@
           <span class="mobile-nav-title">Navigation</span>
           <button type="button" class="mobile-nav-close" aria-label="Close Navigation">&times;</button>
         </div>
-        <a href="/" class="nav-link">Calculator</a>
-        <a href="/#guides" class="nav-link active">Guides</a>
-        <a href="/#faq" class="nav-link">FAQ</a>
-        <a href="/about.html" class="nav-link">About</a>
-        <a href="/contact.html" class="nav-link">Contact</a>
+        <a href="/" class="nav-link">Inherited IRA</a>
+        <a href="/roth-vs-traditional-ira-calculator.html" class="nav-link">Roth vs. Trad.</a>
+        <a href="/rmd-calculator.html" class="nav-link">RMD</a>
+        <a href="/states/index.html" class="nav-link">State taxes</a>
+        <a href="/methodology.html" class="nav-link active">Methodology</a>
       </nav>
       <div class="header-actions">
         <div class="theme-menu">
@@ -161,7 +151,7 @@
       <div class="article-content">
         <div class="quick-answer-box">
           <span class="quick-answer-label">Quick answer (2026)</span>
-          <p>Under IRS final regulations (TD 10001), if the IRA owner died before their Required Beginning Date (age 73), non-spouse beneficiaries owe no annual RMDs in years 1–9 — just empty the account by Year 10. If they died at 73 or older, annual RMDs are mandatory every year. <a href="/methodology.html">See our IRS methodology</a>.</p>
+          <p>Under IRS final regulations (TD 10001), the owner's <strong>Required Beginning Date (RBD)</strong> is <strong>April 1 following the year they reached their birth-cohort RMD age</strong> (70½ if born before July 1, 1949; 72 if July 1, 1949–1950; 73 if 1951–1959; 75 if 1960+). Death before RBD means no Years 1–9 RMDs (empty by Year 10); death on or after RBD requires annual Table I RMDs every year. <a href="/methodology.html">See our IRS methodology</a>.</p>
         </div>
 
         <p>
@@ -237,8 +227,9 @@
 
         <h2>Related guides &amp; calculators</h2>
         <div class="related-guides-grid">
-          <a class="related-link-card" href="/rmd-calculator.html"><strong>RMD Calculator (Age 73+)</strong><span>Calculate owner RMDs with IRS Table III.</span></a>
-          <a class="related-link-card" href="/rmd-table/index.html"><strong>RMD Table by Age (73–85)</strong><span>Look up exact distribution factors by age.</span></a>
+          <a class="related-link-card" href="/guides/year-of-death-rmd-form-5329-waiver.html"><strong>Year-of-Death RMD &amp; Form 5329</strong><span>Automatic grace window &amp; penalty waivers.</span></a>
+          <a class="related-link-card" href="/rmd-calculator.html"><strong>RMD Calculator (Table III)</strong><span>Calculate owner RMDs with cohort deadlines.</span></a>
+          <a class="related-link-card" href="/rmd-table/index.html"><strong>RMD Table by Age (73–95)</strong><span>Look up exact distribution factors by age.</span></a>
           <a class="related-link-card" href="/guides/eligible-vs-non-eligible-beneficiaries.html"><strong>Beneficiary Types Guide</strong><span>Who is exempt from the 10-year rule?</span></a>
         </div>
       </div>
@@ -248,7 +239,7 @@
   <footer class="site-footer">
     <div class="container footer-bottom">
       <p>&copy; 2026 IRACALCULATOR (iracalculator.online). Educational analysis compliant with IRS Treasury Decision 10001.</p>
-      <p><a href="/privacy.html" style="color:#cbd5e1;">Privacy Policy</a> &bull; <a href="/disclaimer.html" style="color:#cbd5e1;">Financial Disclaimer</a></p>
+      <p><a href="/">Inherited IRA</a> &bull; <a href="/roth-vs-traditional-ira-calculator.html">Roth vs. Trad.</a> &bull; <a href="/rmd-calculator.html">RMD Calculator</a> &bull; <a href="/methodology.html">Methodology</a> &bull; <a href="/privacy.html">Privacy Policy</a> &bull; <a href="/disclaimer.html">Financial Disclaimer</a></p>
     </div>
   </footer>
 
