@@ -1047,3 +1047,39 @@ test('Worker html_handling none serves canonical URLs as 200 and 301-redirects a
     assert.ok(res.headers.get('Content-Security-Policy')?.includes("script-src 'self'"));
   }
 });
+
+test('Quoted percentages on methodology.html and states/index.html link inline to primary https:// sources', () => {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const rootDir = path.resolve(__dirname, '..');
+  const checks = [
+    { rel: 'methodology.html', requiredTokens: ['n = 500', 'n = 100'] },
+    { rel: 'states/index.html', requiredTokens: ['n = 30', 'n = 500'] }
+  ];
+
+  for (const { rel, requiredTokens } of checks) {
+    const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    const mainMatch = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+    assert.ok(mainMatch, `${rel} must contain <main>`);
+    const mainHtml = mainMatch[1];
+
+    for (const token of requiredTokens) {
+      assert.ok(mainHtml.includes(token), `${rel} must disclose measurement sample size "${token}"`);
+    }
+
+    const blockRegex = /<(p|li|th|td)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+    let bm;
+    let pctBlocks = 0;
+    while ((bm = blockRegex.exec(mainHtml)) !== null) {
+      const inner = bm[2];
+      const visibleText = inner.replace(/<[^>]+>/g, ' ');
+      if (/\d+(?:\.\d+)?%/.test(visibleText)) {
+        pctBlocks++;
+        assert.ok(
+          /href="https:\/\//i.test(inner),
+          `${rel} <${bm[1]}> quotes percentage without inline https:// source link: ${visibleText.trim().slice(0, 80)}`
+        );
+      }
+    }
+    assert.ok(pctBlocks > 0, `${rel} expected percentage-bearing elements to be audited`);
+  }
+});

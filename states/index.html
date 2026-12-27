@@ -81,189 +81,339 @@
         
     <div class="quick-answer-box">
       <span class="quick-answer-label">Quick overview (2026–2027)</span>
-      <p>Your state of residence when you withdraw from an inherited Traditional IRA determines whether state income tax stacks on top of federal brackets. Select a state below for computed 2026 ($100k–$1M) and 2027 ($250k) worked examples showing both estimated tax and nominal net payout tradeoffs.</p>
+      <p>Your state of residence when you withdraw from an inherited Traditional IRA determines whether state income tax stacks on top of federal brackets under <a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32 (2026)</a>, <a href="https://www.irs.gov/pub/irs-drop/rp-26-35.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2026-35 (2027)</a>, and <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Publication 590-B</a>. Each rate below links directly to its state revenue/statutory authority (national cross-check: <a href="https://taxfoundation.org/data/all/state/state-income-tax-rates/" target="_blank" rel="noopener noreferrer">50-State Individual Income Tax Rates</a>). Pre-computed $250k tax differences are measured by running our deterministic engine across a sample size of <code>n = 30</code> U.S. jurisdictions &times; 5 scenario runs per jurisdiction (150 10-year schedules / 1,500 simulated beneficiary tax years, verified against <code>n = 500</code> randomized property-based test trials in <code>tests/calculator-audit.test.mjs</code>) holding MFJ, $120,000 gross income, beneficiary age 45, post-RBD Table I divisors, and frozen 2026 federal brackets constant.</p>
     </div>
     <div class="pseo-grid">
       
-        <a class="pseo-state-pill" href="/states/california-inherited-ira-tax.html">
-          <strong>California</strong>
-          <span class="pseo-rate">9.3% modeled (1%–13.3% brackets)</span>
-          <span class="pseo-sub">$250k tax diff: -$43,396</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/california-inherited-ira-tax.html">
+            <strong>California</strong>
+            <span class="pseo-sub">$250k tax diff: -$43,396</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.ftb.ca.gov/file/personal/index.html" target="_blank" rel="noopener noreferrer">9.3% modeled (1%–13.3% brackets)</a>
+            <span class="pseo-source-tag">Source: CA Franchise Tax Board</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/texas-inherited-ira-tax.html">
-          <strong>Texas</strong>
-          <span class="pseo-rate">0% (No state income tax)</span>
-          <span class="pseo-sub">$250k tax diff: -$33,992</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/texas-inherited-ira-tax.html">
+            <strong>Texas</strong>
+            <span class="pseo-sub">$250k tax diff: -$33,992</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://comptroller.texas.gov/taxes/" target="_blank" rel="noopener noreferrer">0% (No state income tax)</a>
+            <span class="pseo-source-tag">Source: TX Comptroller</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/florida-inherited-ira-tax.html">
-          <strong>Florida</strong>
-          <span class="pseo-rate">0% (No state income tax)</span>
-          <span class="pseo-sub">$250k tax diff: -$33,992</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/florida-inherited-ira-tax.html">
+            <strong>Florida</strong>
+            <span class="pseo-sub">$250k tax diff: -$33,992</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://floridarevenue.com/taxes/Pages/default.aspx" target="_blank" rel="noopener noreferrer">0% (No state income tax)</a>
+            <span class="pseo-source-tag">Source: FL Dept. of Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/new-york-inherited-ira-tax.html">
-          <strong>New York</strong>
-          <span class="pseo-rate">6.85% modeled (4%–10.9% brackets)</span>
-          <span class="pseo-sub">$250k tax diff: -$40,918</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/new-york-inherited-ira-tax.html">
+            <strong>New York</strong>
+            <span class="pseo-sub">$250k tax diff: -$40,918</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.tax.ny.gov/pit/file/tax_tables.htm" target="_blank" rel="noopener noreferrer">6.85% modeled (4%–10.9% brackets)</a>
+            <span class="pseo-source-tag">Source: NY Dept. of Taxation & Finance</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/pennsylvania-inherited-ira-tax.html">
-          <strong>Pennsylvania</strong>
-          <span class="pseo-rate">0% modeled (death payouts exempt*)</span>
-          <span class="pseo-sub">$250k tax diff: -$33,992</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/pennsylvania-inherited-ira-tax.html">
+            <strong>Pennsylvania</strong>
+            <span class="pseo-sub">$250k tax diff: -$33,992</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax" target="_blank" rel="noopener noreferrer">0% modeled (death payouts exempt*)</a>
+            <span class="pseo-source-tag">Source: PA Dept. of Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/illinois-inherited-ira-tax.html">
-          <strong>Illinois</strong>
-          <span class="pseo-rate">0% modeled (IRA distributions exempt)</span>
-          <span class="pseo-sub">$250k tax diff: -$33,992</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/illinois-inherited-ira-tax.html">
+            <strong>Illinois</strong>
+            <span class="pseo-sub">$250k tax diff: -$33,992</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://tax.illinois.gov/individuals.html" target="_blank" rel="noopener noreferrer">0% modeled (IRA distributions exempt)</a>
+            <span class="pseo-source-tag">Source: IL Dept. of Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/ohio-inherited-ira-tax.html">
-          <strong>Ohio</strong>
-          <span class="pseo-rate">2.75% modeled (low graduated)</span>
-          <span class="pseo-sub">$250k tax diff: -$36,773</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/ohio-inherited-ira-tax.html">
+            <strong>Ohio</strong>
+            <span class="pseo-sub">$250k tax diff: -$36,773</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://tax.ohio.gov/individual/resources/annual-tax-rates" target="_blank" rel="noopener noreferrer">2.75% modeled (low graduated)</a>
+            <span class="pseo-source-tag">Source: OH Dept. of Taxation</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/georgia-inherited-ira-tax.html">
-          <strong>Georgia</strong>
-          <span class="pseo-rate">5.19% flat rate</span>
-          <span class="pseo-sub">$250k tax diff: -$39,240</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/georgia-inherited-ira-tax.html">
+            <strong>Georgia</strong>
+            <span class="pseo-sub">$250k tax diff: -$39,240</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://dor.georgia.gov/taxes/individual-taxes" target="_blank" rel="noopener noreferrer">5.19% flat rate</a>
+            <span class="pseo-source-tag">Source: GA Dept. of Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/north-carolina-inherited-ira-tax.html">
-          <strong>North Carolina</strong>
-          <span class="pseo-rate">3.99% flat rate</span>
-          <span class="pseo-sub">$250k tax diff: -$38,026</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/north-carolina-inherited-ira-tax.html">
+            <strong>North Carolina</strong>
+            <span class="pseo-sub">$250k tax diff: -$38,026</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.ncdor.gov/taxes-forms/individual-income-tax" target="_blank" rel="noopener noreferrer">3.99% flat rate</a>
+            <span class="pseo-source-tag">Source: NC Dept. of Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/michigan-inherited-ira-tax.html">
-          <strong>Michigan</strong>
-          <span class="pseo-rate">4.25% flat rate</span>
-          <span class="pseo-sub">$250k tax diff: -$38,289</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/michigan-inherited-ira-tax.html">
+            <strong>Michigan</strong>
+            <span class="pseo-sub">$250k tax diff: -$38,289</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://taxfoundation.org/location/michigan/" target="_blank" rel="noopener noreferrer">4.25% flat rate</a>
+            <span class="pseo-source-tag">Source: MI Tax Foundation Profile</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/new-jersey-inherited-ira-tax.html">
-          <strong>New Jersey</strong>
-          <span class="pseo-rate">6.37% modeled (1.4%–10.75%)</span>
-          <span class="pseo-sub">$250k tax diff: -$40,433</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/new-jersey-inherited-ira-tax.html">
+            <strong>New Jersey</strong>
+            <span class="pseo-sub">$250k tax diff: -$40,433</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.nj.gov/treasury/taxation/njit23.shtml" target="_blank" rel="noopener noreferrer">6.37% modeled (1.4%–10.75%)</a>
+            <span class="pseo-source-tag">Source: NJ Division of Taxation</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/virginia-inherited-ira-tax.html">
-          <strong>Virginia</strong>
-          <span class="pseo-rate">5.75% top bracket</span>
-          <span class="pseo-sub">$250k tax diff: -$39,806</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/virginia-inherited-ira-tax.html">
+            <strong>Virginia</strong>
+            <span class="pseo-sub">$250k tax diff: -$39,806</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.tax.virginia.gov/" target="_blank" rel="noopener noreferrer">5.75% top bracket</a>
+            <span class="pseo-source-tag">Source: Virginia Tax</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/washington-inherited-ira-tax.html">
-          <strong>Washington</strong>
-          <span class="pseo-rate">0% (No state income tax)</span>
-          <span class="pseo-sub">$250k tax diff: -$33,992</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/washington-inherited-ira-tax.html">
+            <strong>Washington</strong>
+            <span class="pseo-sub">$250k tax diff: -$33,992</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://dor.wa.gov/taxes-rates/income-tax" target="_blank" rel="noopener noreferrer">0% (No state income tax)</a>
+            <span class="pseo-source-tag">Source: WA Dept. of Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/arizona-inherited-ira-tax.html">
-          <strong>Arizona</strong>
-          <span class="pseo-rate">2.5% flat rate</span>
-          <span class="pseo-sub">$250k tax diff: -$36,520</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/arizona-inherited-ira-tax.html">
+            <strong>Arizona</strong>
+            <span class="pseo-sub">$250k tax diff: -$36,520</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.azleg.gov/ars/43/01011.htm" target="_blank" rel="noopener noreferrer">2.5% flat rate</a>
+            <span class="pseo-source-tag">Source: A.R.S. § 43-1011</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/massachusetts-inherited-ira-tax.html">
-          <strong>Massachusetts</strong>
-          <span class="pseo-rate">5.0% flat (+4% surtax >$1M)</span>
-          <span class="pseo-sub">$250k tax diff: -$39,048</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/massachusetts-inherited-ira-tax.html">
+            <strong>Massachusetts</strong>
+            <span class="pseo-sub">$250k tax diff: -$39,048</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://taxfoundation.org/location/massachusetts/" target="_blank" rel="noopener noreferrer">5.0% flat (+4% surtax >$1M)</a>
+            <span class="pseo-source-tag">Source: MA Tax Foundation Profile</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/oregon-inherited-ira-tax.html">
-          <strong>Oregon</strong>
-          <span class="pseo-rate">8.75% modeled (4.75%–9.9% brackets)</span>
-          <span class="pseo-sub">$250k tax diff: -$42,840</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/oregon-inherited-ira-tax.html">
+            <strong>Oregon</strong>
+            <span class="pseo-sub">$250k tax diff: -$42,840</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.oregon.gov/dor/programs/individuals/pages/pit.aspx" target="_blank" rel="noopener noreferrer">8.75% modeled (4.75%–9.9% brackets)</a>
+            <span class="pseo-source-tag">Source: OR Dept. of Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/minnesota-inherited-ira-tax.html">
-          <strong>Minnesota</strong>
-          <span class="pseo-rate">6.8% modeled (5.35%–9.85% brackets)</span>
-          <span class="pseo-sub">$250k tax diff: -$40,868</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/minnesota-inherited-ira-tax.html">
+            <strong>Minnesota</strong>
+            <span class="pseo-sub">$250k tax diff: -$40,868</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.revenue.state.mn.us/individual-income-tax" target="_blank" rel="noopener noreferrer">6.8% modeled (5.35%–9.85% brackets)</a>
+            <span class="pseo-source-tag">Source: MN Dept. of Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/district-of-columbia-inherited-ira-tax.html">
-          <strong>District of Columbia</strong>
-          <span class="pseo-rate">8.5% modeled (4%–10.75% brackets)</span>
-          <span class="pseo-sub">$250k tax diff: -$42,587</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/district-of-columbia-inherited-ira-tax.html">
+            <strong>District of Columbia</strong>
+            <span class="pseo-sub">$250k tax diff: -$42,587</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://otr.cfo.dc.gov/page/individual-income-tax-filing-faqs" target="_blank" rel="noopener noreferrer">8.5% modeled (4%–10.75% brackets)</a>
+            <span class="pseo-source-tag">Source: DC Office of Tax & Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/hawaii-inherited-ira-tax.html">
-          <strong>Hawaii</strong>
-          <span class="pseo-rate">8.25% modeled (1.4%–11% brackets)</span>
-          <span class="pseo-sub">$250k tax diff: -$42,334</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/hawaii-inherited-ira-tax.html">
+            <strong>Hawaii</strong>
+            <span class="pseo-sub">$250k tax diff: -$42,334</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://tax.hawaii.gov/geninfo/" target="_blank" rel="noopener noreferrer">8.25% modeled (1.4%–11% brackets)</a>
+            <span class="pseo-source-tag">Source: HI Dept. of Taxation</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/maine-inherited-ira-tax.html">
-          <strong>Maine</strong>
-          <span class="pseo-rate">6.75% modeled (5.8%–7.15% brackets)</span>
-          <span class="pseo-sub">$250k tax diff: -$40,817</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/maine-inherited-ira-tax.html">
+            <strong>Maine</strong>
+            <span class="pseo-sub">$250k tax diff: -$40,817</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.maine.gov/revenue/taxes/income-estate-tax" target="_blank" rel="noopener noreferrer">6.75% modeled (5.8%–7.15% brackets)</a>
+            <span class="pseo-source-tag">Source: Maine Revenue Services</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/vermont-inherited-ira-tax.html">
-          <strong>Vermont</strong>
-          <span class="pseo-rate">6.6% modeled (3.35%–8.75% brackets)</span>
-          <span class="pseo-sub">$250k tax diff: -$40,666</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/vermont-inherited-ira-tax.html">
+            <strong>Vermont</strong>
+            <span class="pseo-sub">$250k tax diff: -$40,666</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://tax.vermont.gov/individuals/income-tax-returns" target="_blank" rel="noopener noreferrer">6.6% modeled (3.35%–8.75% brackets)</a>
+            <span class="pseo-source-tag">Source: VT Dept. of Taxes</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/delaware-inherited-ira-tax.html">
-          <strong>Delaware</strong>
-          <span class="pseo-rate">6.6% top bracket</span>
-          <span class="pseo-sub">$250k tax diff: -$40,666</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/delaware-inherited-ira-tax.html">
+            <strong>Delaware</strong>
+            <span class="pseo-sub">$250k tax diff: -$40,666</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://revenue.delaware.gov/frequently-asked-questions/personal-income-tax-faqs/" target="_blank" rel="noopener noreferrer">6.6% top bracket</a>
+            <span class="pseo-source-tag">Source: DE Division of Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/south-carolina-inherited-ira-tax.html">
-          <strong>South Carolina</strong>
-          <span class="pseo-rate">6.2% top bracket</span>
-          <span class="pseo-sub">$250k tax diff: -$40,261</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/south-carolina-inherited-ira-tax.html">
+            <strong>South Carolina</strong>
+            <span class="pseo-sub">$250k tax diff: -$40,261</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://dor.sc.gov/tax/individual-income" target="_blank" rel="noopener noreferrer">6.2% top bracket</a>
+            <span class="pseo-source-tag">Source: SC Dept. of Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/connecticut-inherited-ira-tax.html">
-          <strong>Connecticut</strong>
-          <span class="pseo-rate">5.5% modeled (2%–6.99% brackets)</span>
-          <span class="pseo-sub">$250k tax diff: -$39,553</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/connecticut-inherited-ira-tax.html">
+            <strong>Connecticut</strong>
+            <span class="pseo-sub">$250k tax diff: -$39,553</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://portal.ct.gov/drs/individuals/individual-tax-page/income-tax-information" target="_blank" rel="noopener noreferrer">5.5% modeled (2%–6.99% brackets)</a>
+            <span class="pseo-source-tag">Source: CT Dept. of Revenue Services</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/wisconsin-inherited-ira-tax.html">
-          <strong>Wisconsin</strong>
-          <span class="pseo-rate">5.3% modeled (3.5%–7.65% brackets)</span>
-          <span class="pseo-sub">$250k tax diff: -$39,351</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/wisconsin-inherited-ira-tax.html">
+            <strong>Wisconsin</strong>
+            <span class="pseo-sub">$250k tax diff: -$39,351</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.revenue.wi.gov/Pages/FAQS/pcs-taxrates.aspx" target="_blank" rel="noopener noreferrer">5.3% modeled (3.5%–7.65% brackets)</a>
+            <span class="pseo-source-tag">Source: WI Dept. of Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/maryland-inherited-ira-tax.html">
-          <strong>Maryland</strong>
-          <span class="pseo-rate">4.75% modeled (+ county tax)</span>
-          <span class="pseo-sub">$250k tax diff: -$38,795</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/maryland-inherited-ira-tax.html">
+            <strong>Maryland</strong>
+            <span class="pseo-sub">$250k tax diff: -$38,795</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.marylandtaxes.gov/individual/income/tax-info/tax-rates.php" target="_blank" rel="noopener noreferrer">4.75% modeled (+ county tax)</a>
+            <span class="pseo-source-tag">Source: Comptroller of Maryland</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/colorado-inherited-ira-tax.html">
-          <strong>Colorado</strong>
-          <span class="pseo-rate">4.4% flat rate</span>
-          <span class="pseo-sub">$250k tax diff: -$38,441</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/colorado-inherited-ira-tax.html">
+            <strong>Colorado</strong>
+            <span class="pseo-sub">$250k tax diff: -$38,441</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://taxfoundation.org/location/colorado/" target="_blank" rel="noopener noreferrer">4.4% flat rate</a>
+            <span class="pseo-source-tag">Source: CO Tax Foundation Profile</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/tennessee-inherited-ira-tax.html">
-          <strong>Tennessee</strong>
-          <span class="pseo-rate">0% (No state income tax)</span>
-          <span class="pseo-sub">$250k tax diff: -$33,992</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/tennessee-inherited-ira-tax.html">
+            <strong>Tennessee</strong>
+            <span class="pseo-sub">$250k tax diff: -$33,992</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.tn.gov/revenue/taxes.html" target="_blank" rel="noopener noreferrer">0% (No state income tax)</a>
+            <span class="pseo-source-tag">Source: TN Dept. of Revenue</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/nevada-inherited-ira-tax.html">
-          <strong>Nevada</strong>
-          <span class="pseo-rate">0% (No state income tax)</span>
-          <span class="pseo-sub">$250k tax diff: -$33,992</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/nevada-inherited-ira-tax.html">
+            <strong>Nevada</strong>
+            <span class="pseo-sub">$250k tax diff: -$33,992</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://tax.nv.gov/" target="_blank" rel="noopener noreferrer">0% (No state income tax)</a>
+            <span class="pseo-source-tag">Source: NV Dept. of Taxation</span>
+          </p>
+        </div>
       
-        <a class="pseo-state-pill" href="/states/mississippi-inherited-ira-tax.html">
-          <strong>Mississippi</strong>
-          <span class="pseo-rate">0% modeled (qualified IRA exempt)</span>
-          <span class="pseo-sub">$250k tax diff: -$33,992</span>
-        </a>
+        <div class="pseo-state-pill">
+          <a class="pseo-state-link" href="/states/mississippi-inherited-ira-tax.html">
+            <strong>Mississippi</strong>
+            <span class="pseo-sub">$250k tax diff: -$33,992</span>
+          </a>
+          <p class="pseo-rate">
+            <a href="https://www.dor.ms.gov/individual" target="_blank" rel="noopener noreferrer">0% modeled (qualified IRA exempt)</a>
+            <span class="pseo-source-tag">Source: MS Dept. of Revenue</span>
+          </p>
+        </div>
       
     </div>
     <div class="calc-cta-banner">

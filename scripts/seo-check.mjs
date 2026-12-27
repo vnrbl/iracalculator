@@ -275,10 +275,36 @@ if (fs.existsSync(sitemapPath)) {
   }
 }
 
+// 17. Verify every quoted percentage inside <main> on methodology.html & states/index.html has an inline https:// source link
+for (const citedRel of ['methodology.html', 'states/index.html']) {
+  const citedPath = path.join(distDir, citedRel);
+  if (!fs.existsSync(citedPath)) {
+    errors.push(`[${citedRel}] Missing expected page for citation check`);
+    continue;
+  }
+  const fullHtml = fs.readFileSync(citedPath, 'utf8');
+  const mainMatch = fullHtml.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+  if (!mainMatch) {
+    errors.push(`[${citedRel}] Missing <main> element for percentage citation check`);
+    continue;
+  }
+  const mainHtml = mainMatch[1];
+  const blockRegex = /<(p|li|th|td)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  let bm;
+  while ((bm = blockRegex.exec(mainHtml)) !== null) {
+    const tag = bm[1].toLowerCase();
+    const inner = bm[2];
+    const visibleText = inner.replace(/<[^>]+>/g, ' ');
+    if (/\d+(?:\.\d+)?%/.test(visibleText) && !/href="https:\/\//i.test(inner)) {
+      errors.push(`[${citedRel}] <${tag}> quotes percentage without inline https:// source link: "${visibleText.trim().slice(0, 80)}"`);
+    }
+  }
+}
+
 if (errors.length > 0) {
   console.error(`\nSEO CHECK FAILED (${errors.length} issue(s)):\n`);
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
 
-console.log(`\nSEO CHECK PASSED — ${htmlFiles.length} pages audited, 0 errors (16 checks: titles, meta, H1, exact self-canonicals, OG, JSON-LD, internal links, 0 orphans, 0 balance URL leaks, strict CSP, sitemap, robots/llms/og-preview, AI crawler access, direct 200 html_handling).`);
+console.log(`\nSEO CHECK PASSED — ${htmlFiles.length} pages audited, 0 errors (17 checks: titles, meta, H1, exact self-canonicals, OG, JSON-LD, internal links, 0 orphans, 0 balance URL leaks, strict CSP, sitemap, robots/llms/og-preview, AI crawler access, direct 200 html_handling, inline percentage citations).`);
