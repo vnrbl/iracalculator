@@ -988,3 +988,62 @@ test('robots.txt and Worker allow GPTBot, ClaudeBot, CCBot, and major search/AI 
     }
   }
 });
+
+test('Worker html_handling none serves canonical URLs as 200 and 301-redirects aliases in one hop', async () => {
+  const exactAssets = new Set([
+    '/index.html',
+    '/about.html',
+    '/contact.html',
+    '/methodology.html',
+    '/rmd-calculator.html',
+    '/states/index.html'
+  ]);
+  const strictEnv = {
+    ASSETS: {
+      async fetch(req) {
+        const p = new URL(req.url).pathname;
+        if (exactAssets.has(p)) {
+          return new Response(`<html>${p}</html>`, { status: 200, headers: { 'Content-Type': 'text/html' } });
+        }
+        return new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain' } });
+      }
+    }
+  };
+
+  // Direct 200 OK canonical URLs
+  for (const directUrl of [
+    'https://iracalculator.online/',
+    'https://iracalculator.online/about.html',
+    'https://iracalculator.online/contact.html',
+    'https://iracalculator.online/methodology.html',
+    'https://iracalculator.online/rmd-calculator.html',
+    'https://iracalculator.online/states/index.html'
+  ]) {
+    const res = await worker.fetch(new Request(directUrl), strictEnv);
+    assert.equal(res.status, 200, `Expected direct 200 for ${directUrl}`);
+    assert.equal(res.headers.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
+  }
+
+  // Single-hop 301 canonical redirects
+  const redirects = [
+    ['https://iracalculator.online/index.html', 'https://iracalculator.online/'],
+    ['https://iracalculator.online/about', 'https://iracalculator.online/about.html'],
+    ['https://iracalculator.online/about/', 'https://iracalculator.online/about.html'],
+    ['https://iracalculator.online/states', 'https://iracalculator.online/states/index.html'],
+    ['https://iracalculator.online/states/', 'https://iracalculator.online/states/index.html'],
+    ['http://www.iracalculator.online/methodology?year=2027', 'https://iracalculator.online/methodology.html?year=2027']
+  ];
+  for (const [fromUrl, expectedLoc] of redirects) {
+    const res = await worker.fetch(new Request(fromUrl), strictEnv);
+    assert.equal(res.status, 301, `Expected 301 for ${fromUrl}`);
+    assert.equal(res.headers.get('Location'), expectedLoc, `Wrong Location for ${fromUrl}`);
+    assert.equal(res.headers.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
+  }
+
+  // True 404 responses preserve security headers
+  for (const missingUrl of ['https://iracalculator.online/missing', 'https://iracalculator.online/missing.html']) {
+    const res = await worker.fetch(new Request(missingUrl), strictEnv);
+    assert.equal(res.status, 404, `Expected 404 for ${missingUrl}`);
+    assert.ok(res.headers.get('Content-Security-Policy')?.includes("script-src 'self'"));
+  }
+});

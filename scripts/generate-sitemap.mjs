@@ -49,15 +49,20 @@ function collectUrls() {
         changefreq = 'monthly';
       }
 
-      entries.push(`  <url>
+      entries.push({
+        loc,
+        priorityNum: Number(priority),
+        xml: `  <url>
     <loc>${loc}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>${image}
-  </url>`);
+  </url>`
+      });
     }
   }
-  return entries;
+  entries.sort((a, b) => (b.priorityNum - a.priorityNum) || a.loc.localeCompare(b.loc));
+  return entries.map(e => e.xml);
 }
 
 const entries = collectUrls();

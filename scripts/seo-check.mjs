@@ -238,10 +238,47 @@ if (fs.existsSync(robotsPath)) {
   }
 }
 
+// 16. Verify wrangler.json sets html_handling: "none" and every sitemap URL maps directly to a dist/ HTML file
+const wranglerPath = path.join(rootDir, 'wrangler.json');
+if (!fs.existsSync(wranglerPath)) {
+  errors.push('[wrangler.json] Missing wrangler.json');
+} else {
+  try {
+    const wranglerCfg = JSON.parse(fs.readFileSync(wranglerPath, 'utf8'));
+    if (wranglerCfg?.assets?.html_handling !== 'none') {
+      errors.push(
+        `[wrangler.json] Expected assets.html_handling === "none" (got ${JSON.stringify(wranglerCfg?.assets?.html_handling)}) so .html sitemap URLs return 200 without 307 redirects`
+      );
+    }
+  } catch (err) {
+    errors.push(`[wrangler.json] Failed to parse wrangler.json: ${err.message}`);
+  }
+}
+
+if (fs.existsSync(sitemapPath)) {
+  const xml = fs.readFileSync(sitemapPath, 'utf8');
+  const sitemapUrls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1].trim());
+  for (const loc of sitemapUrls) {
+    if (!loc.startsWith(origin)) {
+      errors.push(`[sitemap.xml] URL does not start with ${origin}: ${loc}`);
+      continue;
+    }
+    const rel = loc.slice(origin.length);
+    if (rel === '/index.html') {
+      errors.push('[sitemap.xml] Root must be listed as "/" rather than "/index.html"');
+      continue;
+    }
+    const distFile = rel === '/' ? path.join(distDir, 'index.html') : path.join(distDir, rel.replace(/^\/+/, ''));
+    if (!fs.existsSync(distFile) || !distFile.endsWith('.html')) {
+      errors.push(`[sitemap.xml] URL does not map directly to an HTML asset in dist/: ${loc}`);
+    }
+  }
+}
+
 if (errors.length > 0) {
   console.error(`\nSEO CHECK FAILED (${errors.length} issue(s)):\n`);
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
 
-console.log(`\nSEO CHECK PASSED — ${htmlFiles.length} pages audited, 0 errors (15 checks: titles, meta, H1, exact self-canonicals, OG, JSON-LD, internal links, 0 orphans, 0 balance URL leaks, strict CSP, sitemap, robots/llms/og-preview, AI crawler access).`);
+console.log(`\nSEO CHECK PASSED — ${htmlFiles.length} pages audited, 0 errors (16 checks: titles, meta, H1, exact self-canonicals, OG, JSON-LD, internal links, 0 orphans, 0 balance URL leaks, strict CSP, sitemap, robots/llms/og-preview, AI crawler access, direct 200 html_handling).`);

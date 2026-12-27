@@ -49,18 +49,51 @@ export default {
       needsRedirect = true;
     }
 
+    if (url.pathname === '/index.html') {
+      url.pathname = '/';
+      needsRedirect = true;
+    } else if (url.pathname !== '/') {
+      const trimmed = url.pathname.replace(/\/+$/, '');
+      const lastSeg = trimmed.split('/').pop() || '';
+      if (trimmed.length > 0 && !lastSeg.includes('.')) {
+        const probeHtml = await env.ASSETS.fetch(new Request(new URL(`${trimmed}.html`, url.origin)));
+        await probeHtml.body?.cancel();
+        if (probeHtml.status === 200) {
+          url.pathname = `${trimmed}.html`;
+          needsRedirect = true;
+        } else {
+          const probeIdx = await env.ASSETS.fetch(new Request(new URL(`${trimmed}/index.html`, url.origin)));
+          await probeIdx.body?.cancel();
+          if (probeIdx.status === 200) {
+            url.pathname = `${trimmed}/index.html`;
+            needsRedirect = true;
+          }
+        }
+      }
+    }
+
     if (needsRedirect) {
+      const redirectHeaders = {
+        Location: url.toString(),
+        'Cache-Control': 'public, max-age=31536000'
+      };
+      if (!isLocal) {
+        redirectHeaders['Strict-Transport-Security'] = SECURITY_HEADERS['Strict-Transport-Security'];
+      }
       return new Response(null, {
         status: 301,
-        headers: {
-          Location: url.toString(),
-          'Strict-Transport-Security': SECURITY_HEADERS['Strict-Transport-Security'],
-          'Cache-Control': 'public, max-age=31536000'
-        }
+        headers: redirectHeaders
       });
     }
 
-    const assetRes = await env.ASSETS.fetch(request);
+    let assetReq = request;
+    if (url.pathname === '/') {
+      const indexUrl = new URL(request.url);
+      indexUrl.pathname = '/index.html';
+      assetReq = new Request(indexUrl.toString(), request);
+    }
+
+    const assetRes = await env.ASSETS.fetch(assetReq);
     const headers = new Headers(assetRes.headers);
 
     for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
