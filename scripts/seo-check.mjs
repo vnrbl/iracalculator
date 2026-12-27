@@ -199,10 +199,49 @@ if (fs.existsSync(redirectsPath)) {
   });
 }
 
+// 15. Verify dist/robots.txt declares Sitemap and does not block major search or AI crawlers
+const robotsPath = path.join(distDir, 'robots.txt');
+if (fs.existsSync(robotsPath)) {
+  const robotsText = fs.readFileSync(robotsPath, 'utf8');
+  if (!robotsText.includes('Sitemap: https://iracalculator.online/sitemap.xml')) {
+    errors.push('[robots.txt] Missing Sitemap: https://iracalculator.online/sitemap.xml');
+  }
+  const requiredAllowedBots = [
+    'Googlebot',
+    'Bingbot',
+    'GPTBot',
+    'OAI-SearchBot',
+    'ChatGPT-User',
+    'ClaudeBot',
+    'Claude-SearchBot',
+    'Claude-User',
+    'PerplexityBot',
+    'Perplexity-User',
+    'CCBot'
+  ];
+  const blocks = robotsText.split(/\r?\n\s*\r?\n/);
+  for (const bot of requiredAllowedBots) {
+    const botRe = new RegExp(`^User-agent:\\s*${bot.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\s*$`, 'im');
+    const matchingBlocks = blocks.filter(b => botRe.test(b));
+    if (matchingBlocks.length === 0) {
+      errors.push(`[robots.txt] Missing explicit rule block for User-agent: ${bot}`);
+      continue;
+    }
+    for (const b of matchingBlocks) {
+      if (/^Disallow:\s*\/\s*$/im.test(b)) {
+        errors.push(`[robots.txt] Unexpected "Disallow: /" block for User-agent: ${bot}`);
+      }
+      if (!/^Allow:\s*\/\s*$/im.test(b)) {
+        errors.push(`[robots.txt] Missing "Allow: /" directive for User-agent: ${bot}`);
+      }
+    }
+  }
+}
+
 if (errors.length > 0) {
   console.error(`\nSEO CHECK FAILED (${errors.length} issue(s)):\n`);
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
 
-console.log(`\nSEO CHECK PASSED — ${htmlFiles.length} pages audited, 0 errors (14 checks: titles, meta, H1, exact self-canonicals, OG, JSON-LD, internal links, 0 orphans, 0 balance URL leaks, strict CSP, sitemap, robots/llms/og-preview).`);
+console.log(`\nSEO CHECK PASSED — ${htmlFiles.length} pages audited, 0 errors (15 checks: titles, meta, H1, exact self-canonicals, OG, JSON-LD, internal links, 0 orphans, 0 balance URL leaks, strict CSP, sitemap, robots/llms/og-preview, AI crawler access).`);

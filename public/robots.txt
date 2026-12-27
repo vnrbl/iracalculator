@@ -13,11 +13,17 @@ Allow: /
 User-agent: Applebot
 Allow: /
 
-# AI search, citation & user-initiated assistant fetchers (allowed for answers & referrals)
+# AI search, citation, training & user-initiated assistant crawlers (allowed for indexing & citations)
+User-agent: GPTBot
+Allow: /
+
 User-agent: OAI-SearchBot
 Allow: /
 
 User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
 Allow: /
 
 User-agent: Claude-SearchBot
@@ -26,10 +32,19 @@ Allow: /
 User-agent: Claude-User
 Allow: /
 
+User-agent: Claude-Web
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
 User-agent: PerplexityBot
 Allow: /
 
 User-agent: Perplexity-User
+Allow: /
+
+User-agent: CCBot
 Allow: /
 
 User-agent: MistralAI-User
@@ -46,18 +61,5 @@ Allow: /
 
 User-agent: Applebot-Extended
 Allow: /
-
-# Bulk AI model-training scrapers (blocked by site policy)
-User-agent: GPTBot
-Disallow: /
-
-User-agent: ClaudeBot
-Disallow: /
-
-User-agent: CCBot
-Disallow: /
-
-User-agent: anthropic-ai
-Disallow: /
 
 Sitemap: https://iracalculator.online/sitemap.xml

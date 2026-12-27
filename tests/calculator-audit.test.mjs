@@ -931,3 +931,60 @@ test('Worker enforces single-hop 301 HTTP-to-HTTPS and www-to-apex redirects wit
   assert.equal(r6.status, 200);
   assert.equal(r6.headers.get('Strict-Transport-Security'), null);
 });
+
+test('robots.txt and Worker allow GPTBot, ClaudeBot, CCBot, and major search/AI crawlers', async () => {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const robotsPath = path.resolve(__dirname, '..', 'public', 'robots.txt');
+  const robotsText = fs.readFileSync(robotsPath, 'utf8');
+  const blocks = robotsText.split(/\r?\n\s*\r?\n/);
+
+  const allowedBots = [
+    'Googlebot',
+    'Bingbot',
+    'GPTBot',
+    'OAI-SearchBot',
+    'ChatGPT-User',
+    'ClaudeBot',
+    'Claude-SearchBot',
+    'Claude-User',
+    'PerplexityBot',
+    'CCBot'
+  ];
+
+  for (const bot of allowedBots) {
+    const botRe = new RegExp(`^User-agent:\\s*${bot.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\s*$`, 'im');
+    const matches = blocks.filter(b => botRe.test(b));
+    assert.ok(matches.length > 0, `robots.txt missing User-agent: ${bot}`);
+    for (const block of matches) {
+      assert.equal(/^Disallow:\s*\/\s*$/im.test(block), false, `robots.txt must not Disallow / for ${bot}`);
+      assert.equal(/^Allow:\s*\/\s*$/im.test(block), true, `robots.txt must Allow / for ${bot}`);
+    }
+  }
+
+  const mockEnv = {
+    ASSETS: {
+      async fetch(req) {
+        const p = new URL(req.url).pathname;
+        return new Response(p === '/robots.txt' ? robotsText : '<html>ok</html>', {
+          status: 200,
+          headers: { 'Content-Type': p === '/robots.txt' ? 'text/plain' : 'text/html' }
+        });
+      }
+    }
+  };
+
+  const botUserAgents = [
+    'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.4; +https://openai.com/gptbot',
+    'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)',
+    'CCBot/2.0 (https://commoncrawl.org/faq/)'
+  ];
+
+  for (const ua of botUserAgents) {
+    for (const targetUrl of ['https://iracalculator.online/', 'https://iracalculator.online/robots.txt']) {
+      const res = await worker.fetch(new Request(targetUrl, { headers: { 'User-Agent': ua } }), mockEnv);
+      assert.equal(res.status, 200, `Expected 200 for ${ua} on ${targetUrl}`);
+      assert.equal(res.headers.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
+      assert.ok(res.headers.get('Content-Security-Policy')?.includes("script-src 'self'"));
+    }
+  }
+});
