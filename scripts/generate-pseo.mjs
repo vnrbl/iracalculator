@@ -55,16 +55,16 @@ const STATE_PROFILES = {
     note: 'A Year 10 lump sum in New York can push combined federal + NY state (+ NYC) marginal tax rates well above 40%.'
   },
   PA: {
-    rateLabel: '0% modeled (retirement exempt*)',
-    effectiveKey: 'NONE',
-    summary: 'Pennsylvania generally exempts qualifying retirement distributions — including many inherited IRA payouts from owners who met retirement-age conditions — from its 3.07% state income tax. However, Pennsylvania does levy a separate state inheritance tax (4.5% for direct descendants) on inherited assets.',
-    note: '*Always confirm PA inheritance tax and distribution eligibility rules with a Pennsylvania CPA or estate attorney. Table below reflects 0% PA income tax.'
+    rateLabel: '0% modeled (death payouts exempt*)',
+    effectiveKey: 'PA',
+    summary: 'Pennsylvania generally exempts IRA distributions paid to a beneficiary by reason of the owner\u2019s death (Form 1099-R Code 4) from its 3.07% state personal income tax. However, Pennsylvania does levy a separate state inheritance tax (4.5% for direct descendants) on inherited assets.',
+    note: '*Always confirm PA inheritance tax and cost-recovery basis rules with a Pennsylvania CPA or estate attorney. Table below reflects 0% PA personal income tax.'
   },
   IL: {
     rateLabel: '0% modeled (IRA distributions exempt)',
-    effectiveKey: 'NONE',
-    summary: 'Illinois is one of the few states with an income tax (4.95% flat) that exempts qualified retirement plan and Traditional IRA distributions from state income tax — including properly reported inherited IRA distributions.',
-    note: 'Illinois does have a state estate tax (threshold $4M). Confirm Form IL-1040 Schedule M reporting with an Illinois tax preparer.'
+    effectiveKey: 'IL',
+    summary: 'Illinois exempts federally taxed qualified retirement plan and Traditional IRA distributions from its 4.95% flat state income tax under 35 ILCS 5/203(a)(2)(F) and IDOR Publication 120 (Line 5 subtraction on Form IL-1040).',
+    note: 'Illinois does impose a separate state estate tax ($4M threshold). Confirm individual Form 1099-R vs. estate/trust K-1-T reporting with an Illinois tax preparer.'
   },
   OH: {
     rateLabel: '2.75% modeled (low graduated)',
@@ -361,7 +361,7 @@ for (const code of WAVE_1_STATES) {
         <h3>Run your exact ${stateObj.name} numbers</h3>
         <p>Launch the Inherited IRA 10-Year Rule Optimizer pre-filled for ${stateObj.name} (${profile.rateLabel}).</p>
       </div>
-      <a class="btn btn-primary" href="/?tab=inherited&amp;bal=250000&amp;state=${profile.effectiveKey}#calculator">Open ${stateObj.name} Calculator</a>
+      <a class="btn btn-primary" href="/#tab=inherited&amp;bal=250000&amp;state=${profile.effectiveKey}">Open ${stateObj.name} Calculator</a>
     </div>
 
     <h2>${stateObj.name} planning notes</h2>
@@ -532,7 +532,7 @@ for (const age of RMD_AGES) {
         <h3>Calculate your exact age ${age} RMD</h3>
         <p>Enter your real December 31 balance and tax rate for a custom 10-year RMD projection.</p>
       </div>
-      <a class="btn btn-primary" href="/rmd-calculator.html?tab=rmd&amp;age=${age}#calculator">Open Age ${age} RMD Calculator</a>
+      <a class="btn btn-primary" href="/rmd-calculator.html#tab=rmd&amp;age=${age}">Open Age ${age} RMD Calculator</a>
     </div>
 
     <h2>Official IRS citation</h2>

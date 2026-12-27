@@ -351,8 +351,8 @@
 
               <!-- Essential 3: Filing Status (segmented pills) -->
               <div class="form-group">
-                <label class="form-label">3. Filing status</label>
-                <div class="seg-pill-group" role="radiogroup" aria-label="Tax filing status">
+                <span class="form-label" id="lbl-filing-status">3. Filing status</span>
+                <div class="seg-pill-group" role="radiogroup" aria-labelledby="lbl-filing-status">
                   <label class="seg-pill">
                     <input type="radio" name="filing_status" value="single">
                     <span>Single</span>
@@ -368,21 +368,21 @@
                 </div>
               </div>
 
-              <!-- Essential 4: Owner died age 73+ -->
+              <!-- Essential 4: Owner RBD Status -->
               <div class="form-group">
-                <label class="form-label">
-                  <span>4. Did the owner die at age 73 or older?</span>
-                  <button type="button" class="tooltip-btn" data-tooltip="Age 73 is the IRS Required Beginning Date (RBD). Under TD 10001, if the original owner died on or after age 73, you must take annual RMDs in years 1–9.">IRS rule</button>
-                </label>
-                <div class="radio-tile-group" role="radiogroup" aria-label="Owner age at death">
+                <span class="form-label" id="lbl-rbd-status">
+                  <span>4. Did the owner die on or after their RBD (age 73)?</span>
+                  <button type="button" class="tooltip-btn" data-tooltip="The Required Beginning Date (RBD) is April 1 of the year after reaching RMD age (73 for 1951–1959 births). Under IRS T.D. 10001, non-spouse NEDBs must take annual RMDs in years 1–9 if death occurred on or after the RBD. Applies to Traditional inherited IRAs (non-spouse NEDB).">IRS rule</button>
+                </span>
+                <div class="radio-tile-group" role="radiogroup" aria-labelledby="lbl-rbd-status">
                   <label class="radio-tile">
                     <input type="radio" name="rbd_status" id="rbd-before" value="before">
-                    <strong>No (before 73)</strong>
+                    <strong>No (before RBD)</strong>
                     <span class="form-help">Flexible years 1–9</span>
                   </label>
                   <label class="radio-tile active">
                     <input type="radio" name="rbd_status" id="rbd-after" value="after" checked>
-                    <strong>Yes (73 or older)</strong>
+                    <strong>Yes (on/after RBD)</strong>
                     <span class="form-help">Annual RMDs req.</span>
                   </label>
                 </div>
@@ -399,13 +399,20 @@
                 </summary>
                 <div class="advanced-drawer-body">
                   <div class="form-group">
+                    <label class="form-label" for="input-death-year">Owner year of death (2020–2026)</label>
+                    <input type="number" id="input-death-year" class="form-control tabular-nums" value="2025" min="2020" max="2026" step="1" inputmode="numeric" aria-describedby="help-death-year">
+                    <p class="form-help" id="help-death-year">Sets your exact Dec 31 Year-10 depletion deadline (year of death + 10).</p>
+                    <p class="limit-warning" id="death-year-warning" role="alert" hidden></p>
+                  </div>
+
+                  <div class="form-group">
                     <label class="form-label" for="input-growth">
                       <span>Expected annual return (%)</span>
                     </label>
-                    <input type="number" id="input-growth" class="form-control tabular-nums" value="6.0" min="0" max="20" step="0.5" inputmode="decimal">
+                    <input type="number" id="input-growth" class="form-control tabular-nums" value="6.0" min="-30" max="20" step="0.5">
                     <div class="range-slider-wrap">
-                      <input type="range" id="slider-growth" class="form-range" value="6.0" min="0" max="12" step="0.5" aria-label="Expected return slider">
-                      <div class="range-labels"><span>0% cash</span><span>6% balanced</span><span>12% equity</span></div>
+                      <input type="range" id="slider-growth" class="form-range" value="6.0" min="-10" max="12" step="0.5" aria-label="Expected return slider">
+                      <div class="range-labels"><span>-10% bear</span><span>6% balanced</span><span>12% equity</span></div>
                     </div>
                   </div>
 
@@ -423,7 +430,7 @@
                   <div class="form-row">
                     <div class="form-group" style="margin-bottom:0;">
                       <label class="form-label" for="input-age">Your age (Yr 1)</label>
-                      <input type="number" id="input-age" class="form-control tabular-nums" value="45" min="18" max="100" inputmode="numeric">
+                      <input type="number" id="input-age" class="form-control tabular-nums" value="45" min="0" max="120" inputmode="numeric">
                     </div>
                     <div class="form-group" style="margin-bottom:0;">
                       <label class="form-label" for="input-income-growth">Income growth (%/yr)</label>
@@ -481,9 +488,9 @@
                   <div class="hero-metric-sub" id="hero-y1-tax">Est. Year 1 tax: $0</div>
                 </div>
                 <div class="hero-metric">
-                  <div class="hero-metric-label">10-year tax saved</div>
+                  <div class="hero-metric-label">Est. 10-yr tax difference</div>
                   <div id="display-savings" class="hero-metric-value tabular-nums" aria-live="polite" aria-atomic="true">$0</div>
-                  <div class="hero-metric-sub">vs. waiting until Year 10</div>
+                  <div class="hero-metric-sub">Projected vs. Year-10 baseline (not guaranteed)</div>
                 </div>
                 <div class="hero-metric">
                   <div class="hero-metric-label">Net after-tax payout</div>
@@ -571,8 +578,9 @@
                   <button type="button" class="btn-toggle" id="btn-view-cards">Cards</button>
                 </div>
               </div>
-              <div class="table-scroll-container" id="schedule-table-container">
+              <div class="table-scroll-container" id="schedule-table-container" tabindex="0" role="region" aria-label="Inherited IRA 10-year schedule table">
                 <table class="schedule-table">
+                  <caption class="visually-hidden">Year-by-year inherited IRA balance, withdrawal, estimated tax, effective tax rate, and ending balance</caption>
                   <thead>
                     <tr>
                       <th scope="col">Period</th>
@@ -699,8 +707,9 @@
               <div class="schedule-table-header">
                 <h4>Milestone projection</h4>
               </div>
-              <div class="table-scroll-container">
+              <div class="table-scroll-container" tabindex="0" role="region" aria-label="Roth vs. Traditional milestone projection table">
                 <table class="schedule-table">
+                  <caption class="visually-hidden">Roth vs. Traditional IRA after-tax milestone balance comparison by age</caption>
                   <thead>
                     <tr>
                       <th scope="col">Age</th>
@@ -793,8 +802,9 @@
               <div class="schedule-table-header">
                 <h4>10-year RMD projection</h4>
               </div>
-              <div class="table-scroll-container">
+              <div class="table-scroll-container" tabindex="0" role="region" aria-label="10-year RMD projection table">
                 <table class="schedule-table">
+                  <caption class="visually-hidden">10-year Required Minimum Distribution projection using IRS Table III factors</caption>
                   <thead>
                     <tr>
                       <th scope="col">Age</th>

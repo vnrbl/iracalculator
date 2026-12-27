@@ -172,9 +172,34 @@
           <a href="https://www.irs.gov/forms-pubs/about-form-5329" target="_blank" rel="noopener noreferrer">IRS Form 5329 — Additional Taxes &amp; Missed RMD Penalty Relief</a>
         </div>
 
-        <h2>6. Model Limitations &amp; Editorial Policy</h2>
-        <p>These calculators are educational models, not individualized tax, legal, or investment advice. Estimates exclude itemized deductions, tax credits, Social Security provisional-income taxation, Medicare IRMAA surcharges, the Net Investment Income Tax (3.8%), and state-specific progressive brackets (state tiers use a flat representative rate unless customized). Always review distribution decisions with a licensed CPA or CFP.</p>
-        <p>We re-verify IRS tables whenever annual revenue procedures or treasury regulations are published. Spotted an issue? Please email <a href="mailto:contact@iracalculator.online">contact@iracalculator.online</a> or visit our <a href="/contact.html">contact page</a>.</p>
+        <h2>6. Supported vs. Unsupported Scope (Dated Rule Matrix)</h2>
+        <div class="pseo-table-wrap">
+          <table class="pseo-table">
+            <caption class="visually-hidden">Inherited IRA scenarios supported and unsupported by the 10-year optimizer</caption>
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th>Death window</th>
+                <th>Annual RMDs</th>
+                <th>Depletion deadline</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Traditional IRA, NEDB (pre-RBD)</th><td>2020–2026</td><td>No (yrs 1–9)</td><td>Dec 31, death yr + 10</td><td class="col-optimized">Supported</td></tr>
+              <tr><th scope="row">Traditional IRA, NEDB (post-RBD)</th><td>2020–2026</td><td>Yes (Table I, −1/yr)</td><td>Dec 31, death yr + 10</td><td class="col-optimized">Supported</td></tr>
+              <tr><th scope="row">Inherited Roth IRA (NEDB)</th><td>2020–2026</td><td>No</td><td>Dec 31, death yr + 10</td><td>Not modeled (tax-free)</td></tr>
+              <tr><th scope="row">Pre-SECURE Act death</th><td>2019 or earlier</td><td>Yes</td><td>Lifetime stretch</td><td>Unsupported</td></tr>
+              <tr><th scope="row">Surviving spouse / EDB</th><td>Any</td><td>Varies</td><td>Rollover / stretch</td><td>Unsupported</td></tr>
+              <tr><th scope="row">Estate, charity, non-qualifying trust</th><td>2020–2026</td><td>Varies</td><td>5-yr or ghost life</td><td>Unsupported</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>7. Model Limitations &amp; Editorial Policy</h2>
+        <p>These calculators are educational models, and all projected savings or tax differences are <strong>illustrative estimates — not guaranteed</strong>. Estimates use 2026 federal brackets (unindexed for future years) and exclude itemized deductions, tax credits, AMT, Social Security provisional-income taxation, Medicare IRMAA surcharges, the Net Investment Income Tax (3.8%), decedent "ghost-life" divisors when a beneficiary is older than the owner, local city income taxes, and separate state estate/inheritance taxes (e.g., PA 4.5% lineal inheritance tax).</p>
+        <p><strong>State exemptions modeled at 0%:</strong> Nine states with no income tax (AK, FL, NV, NH, SD, TN, TX, WA, WY) plus three states whose statutes exempt qualifying IRA/death distributions (Illinois Pub 120 / 35 ILCS 5/203(a)(2)(F), Pennsylvania 61 Pa. Code § 101.6 death payouts, and Mississippi Miss. Code Ann. § 27-7-15(4)(i)). Always review distribution decisions with a licensed CPA or CFP.</p>
+        <p>See the full reproducible engineering audit in <code>CALCULATION_AUDIT.md</code> in the repository. Spotted an issue? Email <a href="mailto:contact@iracalculator.online">contact@iracalculator.online</a> or visit our <a href="/contact.html">contact page</a>.</p>
 
         <div class="calc-cta-banner">
           <div>

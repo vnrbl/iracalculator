@@ -345,10 +345,17 @@
       },
       {
         id: 'input-growth',
-        min: 0,
+        min: -30,
         max: 20,
-        minMsg: "Expected return can't be negative.",
-        maxMsg: 'Enter an expected return between 0% and 20%.'
+        minMsg: 'Enter an expected return between -30% and 20%.',
+        maxMsg: 'Enter an expected return between -30% and 20%.'
+      },
+      {
+        id: 'input-death-year',
+        min: 2020,
+        max: 2026,
+        minMsg: 'Pre-2020 deaths follow pre-SECURE Act lifetime-stretch rules (unsupported by this 10-year tool).',
+        maxMsg: 'Enter an owner death year between 2020 and 2026.'
       },
       {
         id: 'input-income',
@@ -359,10 +366,10 @@
       },
       {
         id: 'input-age',
-        min: 18,
-        max: 100,
-        minMsg: 'Enter an age between 18 and 100.',
-        maxMsg: 'Enter an age between 18 and 100.'
+        min: 0,
+        max: 120,
+        minMsg: 'Enter an age between 0 and 120.',
+        maxMsg: 'Enter an age between 0 and 120.'
       },
       {
         id: 'input-income-growth',
