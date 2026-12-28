@@ -5256,6 +5256,17 @@ button[disabled] {
   line-height: 1.45;
 }
 
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+[hidden] {
+  display: none !important;
+}
+
 .warning-banner {
   background: var(--warning-soft);
   border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--line));
@@ -5266,4 +5277,501 @@ button[disabled] {
   font-size: 0.875rem;
   line-height: 1.45;
   color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   Guided 5-Step Setup, Uncertainty Branches, Assumptions Summary & Trace
+   -------------------------------------------------------------------------- */
+.setup-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.btn-mode-link {
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--accent-strong);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.35rem 0.65rem;
+  min-height: 36px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--ease-fast), border-color var(--ease-fast);
+}
+
+.btn-mode-link:hover,
+.btn-mode-link:focus-visible {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.setup-stepper-wrap {
+  padding: 0.75rem var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-sunken);
+}
+
+.setup-stepper {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.setup-step-btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 46px;
+  padding: 0.35rem 0.2rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.15;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color var(--ease-fast), background var(--ease-fast), color var(--ease-fast);
+}
+
+.setup-step-btn .step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.setup-step-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.setup-step-btn.active .step-num {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.setup-step-btn.is-complete .step-num {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--accent-line);
+}
+
+.setup-step-btn.is-warn {
+  border-color: var(--warning);
+}
+
+.setup-step-btn.is-warn .step-num {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.setup-step-btn.is-error {
+  border-color: var(--danger);
+}
+
+.setup-step-btn.is-error .step-num {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.setup-step-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.setup-step {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.setup-form[data-setup-mode="all"] .setup-step + .setup-step {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.setup-step-legend {
+  display: block;
+  width: 100%;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 0.45rem;
+  padding: 0;
+}
+
+.why-matters {
+  margin: 0 0 var(--space-4);
+  padding: 0.55rem 0.75rem;
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.radio-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.radio-tile-group.cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+@media (max-width: 480px) {
+  .radio-tile-group.cols-3 {
+    grid-template-columns: 1fr;
+  }
+  .setup-step-btn .step-lbl {
+    font-size: 0.65rem;
+  }
+}
+
+.setup-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.setup-form[data-setup-mode="all"] .setup-nav-bar {
+  display: none;
+}
+
+.setup-nav-status {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.setup-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.setup-review-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+}
+
+.setup-review-item.status-warn {
+  border-left-color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.setup-review-item.status-error {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.setup-review-item strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 0.1rem;
+}
+
+.setup-review-item span {
+  display: block;
+  color: var(--ink-2);
+  line-height: 1.35;
+}
+
+/* Uncertainty & Alternative Branch Card */
+.uncertainty-card {
+  background: var(--warning-soft);
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--line));
+  border-left: 4px solid var(--warning);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+  color: var(--ink);
+}
+
+.uncertainty-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.uncertainty-badge {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: var(--warning);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.uncertainty-card h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--ink);
+}
+
+.uncertainty-card p {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.48;
+  color: var(--ink-2);
+}
+
+.uncertainty-list {
+  margin: 0.35rem 0 0.65rem;
+  padding-left: 1.15rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.uncertainty-verify-box {
+  padding: 0.6rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  margin-bottom: 0.7rem;
+  font-size: 0.84rem;
+}
+
+.branch-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0.65rem 0 0.2rem;
+}
+
+@media (max-width: 640px) {
+  .branch-compare-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.branch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  text-align: left;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  transition: border-color var(--ease-fast), background var(--ease-fast);
+}
+
+.branch-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.branch-card-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.branch-card-meta {
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Compact Assumptions Summary Card */
+.assumptions-summary-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 0.8rem var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.assumptions-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.assumptions-summary-head h3 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.assumptions-3col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+@media (max-width: 720px) {
+  .assumptions-3col {
+    grid-template-columns: 1fr;
+  }
+}
+
+.assumption-col {
+  padding: 0.55rem 0.65rem;
+  background: var(--surface-sunken);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.assumption-col strong {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--accent-strong);
+  margin-bottom: 0.25rem;
+}
+
+.assumption-col span {
+  display: block;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hero separated 3-primary + 2-secondary grid */
+.hero-metrics-grid.cols-3-sep {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.hero-metrics-grid.cols-2-sub {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 780px) {
+  .hero-metrics-grid.cols-3-sep,
+  .hero-metrics-grid.cols-2-sub {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Transparent Calculation Trace Drawer */
+.calc-trace-drawer {
+  margin-top: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.calc-trace-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem var(--space-4);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+  background: var(--surface-sunken);
+  min-height: 48px;
+}
+
+.calc-trace-summary::-webkit-details-marker {
+  display: none;
+}
+
+.calc-trace-drawer[open] .calc-trace-summary .advanced-chevron {
+  transform: rotate(180deg);
+}
+
+.calc-trace-body {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.trace-table th,
+.trace-table td {
+  font-size: 0.78rem;
+  vertical-align: top;
+  white-space: normal;
+  min-width: 118px;
+}
+
+.trace-sub {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  margin-top: 0.15rem;
+}
+
+.trace-table a {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 420px) {
+  .setup-card-header,
+  .assumptions-summary-head {
+    flex-wrap: wrap;
+  }
+  .btn-mode-link {
+    min-height: 44px;
+  }
+  .setup-nav-bar .btn {
+    min-height: 44px;
+  }
 }

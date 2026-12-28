@@ -1892,3 +1892,722 @@ export function buildComparisonCsv(simResult, alternativeKey = 1, options = {}) 
 
   return lines.map(row => row.map(sanitizeCsvCell).join(',')).join('\r\n') + '\r\n';
 }
+
+// =========================================================================
+// GUIDED SETUP, LOCALE FORMATTERS, EXACT 10-YEAR AGE GAP & IMMUTABLE CONTRACT
+// =========================================================================
+
+export const CONTRACT_VERSION = '2.0.0';
+
+/**
+ * Verified authoritative IRS sources with effective years and canonical URLs.
+ */
+export const VERIFIED_IRS_SOURCES = deepFreeze([
+  {
+    id: 'pub-590b',
+    title: 'IRS Publication 590-B — Distributions from Individual Retirement Arrangements (Tables I–III)',
+    effectiveYear: '2022+ (life expectancy tables); ongoing',
+    url: 'https://www.irs.gov/publications/p590b'
+  },
+  {
+    id: 'td-10001',
+    title: 'Treasury Decision T.D. 10001 — Final RMD Regulations (26 CFR §§ 1.401(a)(9)-1 to -9; July 19, 2024)',
+    effectiveYear: 'Distribution calendar years 2025+',
+    url: 'https://www.irs.gov/publications/p590b'
+  },
+  {
+    id: 'prop-reg-1959',
+    title: 'IRS Proposed Regs REG-103529-23 / § 1.401(a)(9)-2(b)(2)(v) (birth year 1959 RMD age 73; 1960+ age 75)',
+    effectiveYear: '2024 proposed / 2033 (age 75 cohort)',
+    url: 'https://www.irs.gov/retirement-plans/retirement-plan-and-ira-required-minimum-distributions-faqs'
+  },
+  {
+    id: 'notices-2022-2024',
+    title: 'IRS Notices 2022-53, 2023-54 & 2024-35 (transitional post-RBD inherited IRA RMD penalty relief)',
+    effectiveYear: 'Distribution calendar years 2021–2024',
+    url: 'https://www.irs.gov/forms-pubs/about-form-5329'
+  },
+  {
+    id: 'rev-proc-2025-32',
+    title: 'IRS Rev. Proc. 2025-32 — Tax Year 2026 Federal Income Tax Brackets & Standard Deductions (Oct 9, 2025)',
+    effectiveYear: 'Tax Year 2026',
+    url: 'https://www.irs.gov/pub/irs-drop/rp-25-32.pdf'
+  },
+  {
+    id: 'notice-2025-67',
+    title: 'IRS Notice 2025-67 (IR-2025-111) — 2026 IRA Contribution Limits & MAGI Phase-Outs (Nov 13, 2025)',
+    effectiveYear: 'Tax Year 2026',
+    url: 'https://www.irs.gov/pub/irs-drop/n-25-67.pdf'
+  },
+  {
+    id: 'rev-proc-2026-35',
+    title: 'IRS Rev. Proc. 2026-35 (IR-2026-133) — Tax Year 2027 Federal Income Tax Brackets & Standard Deductions (Nov 5, 2026)',
+    effectiveYear: 'Tax Year 2027',
+    url: 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf'
+  },
+  {
+    id: 'notice-2026-66',
+    title: 'IRS Notice 2026-66 (IR-2026-136) — 2027 IRA Contribution Limits & MAGI Phase-Outs (Nov 12, 2026)',
+    effectiveYear: 'Tax Year 2027',
+    url: 'https://www.irs.gov/pub/irs-drop/n-26-66.pdf'
+  }
+]);
+
+export const ACCOUNT_TYPES = deepFreeze({
+  traditional_inherited: {
+    id: 'traditional_inherited',
+    label: 'Inherited Traditional IRA (pre-tax)',
+    supported: true,
+    uncertain: false,
+    description: 'Traditional, SEP, or SIMPLE IRA inherited from a deceased owner (ordinary income tax on distributions).',
+    authority: 'IRC § 408; IRC § 401(a)(9)(H); IRS Pub 590-B.'
+  },
+  roth_inherited: {
+    id: 'roth_inherited',
+    label: 'Inherited Roth IRA (after-tax / tax-free)',
+    supported: false,
+    uncertain: false,
+    description: 'Qualified withdrawals are generally federal income tax-free with no annual RMDs in Years 1–9 (owner deemed died before RBD).',
+    authority: 'IRC § 408A(c)(4); 26 CFR § 1.401(a)(9)-5 (T.D. 10001).'
+  },
+  unknown: {
+    id: 'unknown',
+    label: 'Not sure (Traditional vs. Roth)',
+    supported: false,
+    uncertain: true,
+    description: 'Account tax type must be confirmed on the custodian title or Form 5498 (Box 1 vs. Box 10) before tax projections are reliable.',
+    authority: 'IRS Form 5498 & Publication 590-B.'
+  }
+});
+
+export const BENEFICIARY_CATEGORIES = deepFreeze({
+  non_eligible_designated_beneficiary: {
+    id: 'non_eligible_designated_beneficiary',
+    label: 'Non-spouse adult child / other individual (Non-Eligible Designated Beneficiary)',
+    shortLabel: 'Non-eligible designated beneficiary (NEDB)',
+    supported: true,
+    uncertain: false,
+    title: 'Supported SECURE Act 10-year rule',
+    reason: 'Individual beneficiary who is not a surviving spouse, minor child of the owner, disabled/chronically ill, or within 10 years of the owner’s exact birth date.',
+    authority: 'IRC § 401(a)(9)(H); 26 CFR §§ 1.401(a)(9)-4 & -5 (T.D. 10001, effective 2025+).'
+  },
+  surviving_spouse: {
+    id: 'surviving_spouse',
+    label: 'Surviving spouse',
+    shortLabel: 'Surviving spouse',
+    supported: false,
+    uncertain: false,
+    title: 'Surviving spouse rules are outside this 10-year optimizer',
+    reason: 'Surviving spouses may roll over the IRA into their own IRA, delay distributions until the deceased spouse would have reached RBD, or elect SECURE 2.0 § 327 Table III treatment.',
+    authority: 'IRC § 401(a)(9)(B)(iv); SECURE 2.0 Act § 327; IRS Pub 590-B.'
+  },
+  minor_child_of_owner: {
+    id: 'minor_child_of_owner',
+    label: 'Minor child of the original owner (under age 21)',
+    shortLabel: 'Minor child of owner (EDB)',
+    supported: false,
+    uncertain: false,
+    title: 'Minor child EDB stretch rules are not modeled',
+    reason: 'Only the original owner’s minor child (not a grandchild) qualifies for EDB stretch RMDs until age 21, after which the 10-year full-depletion clock begins (final depletion at age 31).',
+    authority: 'IRC § 401(a)(9)(E)(ii)(II); 26 CFR § 1.401(a)(9)-4(e)(3) (T.D. 10001).'
+  },
+  disabled_or_chronically_ill: {
+    id: 'disabled_or_chronically_ill',
+    label: 'Disabled or chronically ill individual (EDB)',
+    shortLabel: 'Disabled / chronically ill (EDB)',
+    supported: false,
+    uncertain: false,
+    title: 'Disabled / chronically ill EDB stretch rules are not modeled',
+    reason: 'Individuals meeting strict IRS disability (§ 72(m)(7)) or chronic illness (§ 7702B(c)(2)) definitions as of the owner’s death generally qualify for lifetime stretch RMDs (with custodian documentation requirements).',
+    authority: 'IRC § 401(a)(9)(E)(ii)(III)–(IV); 26 CFR § 1.401(a)(9)-4(e)(4)–(6).'
+  },
+  not_more_than_10_years_younger: {
+    id: 'not_more_than_10_years_younger',
+    label: 'Older, same age, or not more than 10 years younger than owner (EDB)',
+    shortLabel: '≤ 10 years younger (EDB)',
+    supported: false,
+    uncertain: false,
+    title: '≤ 10-years-younger EDB stretch rules are not modeled',
+    reason: 'Under T.D. 10001, an individual born on or before the exact 10-year anniversary of the owner’s birth date qualifies for lifetime stretch RMDs rather than the mandatory 10-year clock.',
+    authority: 'IRC § 401(a)(9)(E)(ii)(V); 26 CFR § 1.401(a)(9)-4(e)(7) (T.D. 10001).'
+  },
+  eligible_designated_beneficiary: {
+    id: 'eligible_designated_beneficiary',
+    label: 'Eligible Designated Beneficiary (other / legacy EDB)',
+    shortLabel: 'Eligible designated beneficiary (EDB)',
+    supported: false,
+    uncertain: false,
+    title: 'Eligible Designated Beneficiary (EDB) stretch rules are not modeled',
+    reason: 'EDBs (surviving spouse, minor child of owner, disabled/chronically ill, or ≤ 10 years younger by exact DOB) generally qualify for lifetime stretch RMDs outside the NEDB 10-year optimizer.',
+    authority: 'IRC § 401(a)(9)(E)(ii); 26 CFR § 1.401(a)(9)-4 (T.D. 10001).'
+  },
+  non_designated_beneficiary: {
+    id: 'non_designated_beneficiary',
+    label: 'Estate, charity, or non-qualifying trust (Non-Designated Beneficiary)',
+    shortLabel: 'Estate / charity / non-qualifying trust',
+    supported: false,
+    uncertain: false,
+    title: 'Non-designated beneficiary rules are outside this optimizer',
+    reason: 'Estates, charities, and non-see-through trusts follow the 5-year rule (pre-RBD death) or the decedent’s remaining ghost-life expectancy (post-RBD death), not the individual 10-year NEDB schedule.',
+    authority: '26 CFR §§ 1.401(a)(9)-3 & -5 (T.D. 10001).'
+  },
+  unknown: {
+    id: 'unknown',
+    label: 'Not sure / need to verify beneficiary status',
+    shortLabel: 'Unknown beneficiary category',
+    supported: false,
+    uncertain: true,
+    title: 'Beneficiary category is uncertain',
+    reason: 'Distribution rules differ drastically between surviving spouses, EDB lifetime stretch, 10-year NEDB, and 5-year/ghost-life entity rules. Confirm beneficiary designation and exact birth dates before relying on any projection.',
+    authority: 'IRC § 401(a)(9)(E); 26 CFR § 1.401(a)(9)-4 (T.D. 10001).'
+  }
+});
+
+export const DEATH_TIMING_OPTIONS = deepFreeze({
+  known_2020_plus: { id: 'known_2020_plus', label: '2020 or later (known year)' },
+  before_2020: { id: 'before_2020', label: '2019 or earlier (pre-SECURE Act)' },
+  unknown: { id: 'unknown', label: 'Not sure of owner death year' }
+});
+
+/**
+ * Parse a locale-formatted numeric string (allows "$", spaces, thousands commas).
+ * Rejects malformed strings such as "250abc", "12.3.4", or empty strings -> NaN.
+ */
+export function parseLocaleNumber(raw) {
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : NaN;
+  if (raw === null || raw === undefined) return NaN;
+  let str = String(raw).trim();
+  if (str === '') return NaN;
+  // Strip currency symbol, NBSP / thin spaces, regular spaces, and US thousands separators
+  str = str.replace(/[$\u00A0\u202F\s]/g, '');
+  if (/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(str)) {
+    str = str.replace(/,/g, '');
+  } else if (str.includes(',')) {
+    return NaN;
+  }
+  if (!/^[-+]?(\d+(\.\d+)?|\.\d+)$/.test(str)) return NaN;
+  const num = Number(str);
+  return Number.isFinite(num) ? num : NaN;
+}
+
+/**
+ * Locale-aware USD formatter with -0 normalized to $0.
+ */
+export function formatUsd(value, locale = 'en-US') {
+  const rounded = Math.round(Number(value) || 0);
+  const normalized = rounded === 0 ? 0 : rounded;
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0
+  }).format(normalized);
+}
+
+/**
+ * Locale-aware signed USD formatter (+$1,234 / -$1,234 / $0).
+ */
+export function formatSignedUsd(value, locale = 'en-US') {
+  const rounded = Math.round(Number(value) || 0);
+  if (rounded === 0) return formatUsd(0, locale);
+  const absFormatted = formatUsd(Math.abs(rounded), locale);
+  return rounded > 0 ? `+${absFormatted}` : `-${absFormatted}`;
+}
+
+/**
+ * Locale-aware percentage formatter (input is percentage points, e.g. 6.0 -> "6.0%").
+ */
+export function formatPercent(value, digits = 1, locale = 'en-US') {
+  const n = Number(value);
+  const safe = Number.isFinite(n) ? n : 0;
+  return new Intl.NumberFormat(locale, {
+    style: 'percent',
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits
+  }).format((safe === 0 ? 0 : safe) / 100);
+}
+
+/**
+ * Check exact date-of-birth 10-year age-gap EDB rule (26 CFR § 1.401(a)(9)-4(e)(7), T.D. 10001).
+ * Never infers eligibility from beneficiary age alone.
+ * Regulatory example: owner DOB 1953-10-01 -> beneficiary DOB <= 1963-10-01 is within 10 years (EDB);
+ * beneficiary DOB 1963-10-02 is > 10 years younger (NEDB).
+ */
+export function checkTenYearAgeGapEligibility({ ownerBirthDate, beneficiaryBirthDate } = {}) {
+  const owner = parseIsoDate(ownerBirthDate);
+  const ben = parseIsoDate(beneficiaryBirthDate);
+  if (!owner) {
+    return deepFreeze({
+      valid: false,
+      code: 'invalid_owner_birth_date',
+      isWithinTenYears: null,
+      cutoffDate: null,
+      explanation: 'Enter a valid original owner birth date (YYYY-MM-DD).',
+      citation: '26 CFR § 1.401(a)(9)-4(e)(7) (T.D. 10001)'
+    });
+  }
+  if (!ben) {
+    return deepFreeze({
+      valid: false,
+      code: 'invalid_beneficiary_birth_date',
+      isWithinTenYears: null,
+      cutoffDate: null,
+      explanation: 'Enter a valid beneficiary birth date (YYYY-MM-DD).',
+      citation: '26 CFR § 1.401(a)(9)-4(e)(7) (T.D. 10001)'
+    });
+  }
+
+  const cutoffYear = owner.y + 10;
+  const isLeapDay = owner.m === 2 && owner.d === 29;
+  const targetIsLeapYear = (cutoffYear % 4 === 0 && cutoffYear % 100 !== 0) || (cutoffYear % 400 === 0);
+  const cutoffDay = isLeapDay && !targetIsLeapYear ? 28 : owner.d;
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const cutoffDate = `${cutoffYear}-${pad2(owner.m)}-${pad2(cutoffDay)}`;
+  const isWithinTenYears = ben.iso <= cutoffDate;
+  const leapNote = isLeapDay && !targetIsLeapYear
+    ? ' (Owner was born on Feb 29; non-leap anniversary maps to Feb 28 — confirm edge cases with a CPA.)'
+    : '';
+
+  const explanation = isWithinTenYears
+    ? `Beneficiary DOB (${ben.iso}) is on or before ${cutoffDate} (exact 10-year anniversary of owner DOB ${owner.iso}). Under 26 CFR § 1.401(a)(9)-4(e)(7), this beneficiary is NOT more than 10 years younger and may qualify as an Eligible Designated Beneficiary (lifetime stretch).${leapNote}`
+    : `Beneficiary DOB (${ben.iso}) is after ${cutoffDate} (exact 10-year anniversary of owner DOB ${owner.iso}). Under 26 CFR § 1.401(a)(9)-4(e)(7), this beneficiary is more than 10 years younger (not an EDB by age gap alone; confirm other EDB categories such as spouse, minor child, disabled, or chronically ill).${leapNote}`;
+
+  return deepFreeze({
+    valid: true,
+    code: isWithinTenYears ? 'edb_within_10_years' : 'nedb_over_10_years_younger',
+    isWithinTenYears,
+    cutoffDate,
+    explanation,
+    citation: '26 CFR § 1.401(a)(9)-4(e)(7) (T.D. 10001, effective 2025+)'
+  });
+}
+
+function buildCalculationTrace(simResult, comp) {
+  const cfg = comp.taxYearConfig;
+  const a = comp.sharedAssumptions;
+  const bracketsUrl = comp.taxYear === 2027
+    ? 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf'
+    : 'https://www.irs.gov/pub/irs-drop/rp-25-32.pdf';
+  const rmdUrl = 'https://www.irs.gov/publications/p590b';
+  const stdDedCitation = a.incomeType === 'gross'
+    ? `${cfg.bracketsSource}: -${formatUsd(a.stdDeduction)} std. ded.`
+    : 'User supplied taxable income base (no extra deduction)';
+  const gInc = Math.max(0, a.incomeGrowthRate) / 100;
+
+  return comp.rows.map((row, idx) => {
+    const optSch = simResult.scenario3.schedule[idx];
+    const altSc = comp.alternativeKey === 2 ? simResult.scenario2 : simResult.scenario1;
+    const altSch = altSc.schedule[idx];
+    const grossOrTaxableBase = Math.max(0, a.baseIncome) * Math.pow(1 + gInc, row.year - 1);
+    const taxableBase = toTaxableBase(grossOrTaxableBase, a.filingStatus, a.incomeType, comp.taxYear);
+    const rmdApplies = Boolean(a.diedAfterRBD && row.year < 10 && row.optStartBalance > 0);
+    const rmdFormula = rmdApplies
+      ? `${formatUsd(row.optStartBalance)} ÷ ${row.rmdDivisor.toFixed(1)} = ${formatUsd(row.minRMD)}`
+      : (row.year === 10 ? 'Full depletion required by Dec 31' : '$0 (before RBD — no Y1–9 RMD)');
+
+    return {
+      year: row.year,
+      calendarYear: row.calendarYear,
+      age: row.age,
+      startingBalance: row.optStartBalance,
+      altStartingBalance: row.altStartBalance,
+      growthRatePct: a.annualGrowthRate,
+      growth: row.optGrowth,
+      altGrowth: row.altGrowth,
+      balanceBefore: optSch.balanceBefore,
+      altBalanceBefore: altSch.balanceBefore,
+      rmdApplies,
+      rmdDivisor: row.rmdDivisor,
+      minRMD: row.minRMD,
+      rmdFormula,
+      rmdCitation: rmdApplies
+        ? `IRS Pub 590-B Table I (divisor ${row.rmdDivisor.toFixed(1)})`
+        : (row.year === 10 ? 'IRC § 401(a)(9)(H) 10-yr deadline' : 'IRC § 401(a)(9)(H) pre-RBD'),
+      rmdUrl,
+      grossOrTaxableBase,
+      stdDeduction: a.stdDeduction,
+      taxableBase,
+      stdDedCitation,
+      bracketsSource: cfg.bracketsSource,
+      bracketsUrl,
+      optWithdrawal: row.optWithdrawal,
+      optFederalTax: row.optFederalTax,
+      optStateTax: row.optStateTax,
+      optTotalTax: row.optTax,
+      optTopBracket: row.optTopBracket,
+      optNetDistribution: row.optNetDistribution,
+      optEndingBalance: row.optEndBalance,
+      altWithdrawal: row.altWithdrawal,
+      altFederalTax: row.altFederalTax,
+      altStateTax: row.altStateTax,
+      altTotalTax: row.altTax,
+      altTopBracket: row.altTopBracket,
+      altNetDistribution: row.altNetDistribution,
+      altEndingBalance: row.altEndBalance,
+      taxDiff: row.taxDiff,
+      netDiff: row.netDiff,
+      penaltyReliefYear: row.penaltyReliefYear
+    };
+  });
+}
+
+/**
+ * Single typed, immutable scenario & result contract shared across every UI surface,
+ * table, chart, calculation trace, explanation, printable report, and CSV export.
+ *
+ * @typedef {Object} InheritedScenarioContract
+ * @property {string} contractVersion
+ * @property {'supported'|'unsupported'|'invalid'|'uncertain_blocked'|'uncertain_conditional'|'uncertain_dual_branch'} status
+ * @property {boolean} hasProjections
+ * @property {number} taxYear
+ * @property {Object} uncertainty
+ * @property {Object|null} branches
+ * @property {'beforeRbd'|'afterRbd'|null} activeBranchKey
+ * @property {Object|null} primaryResult
+ * @property {Object|null} primaryComparison
+ * @property {Array<Object>} calculationTrace
+ * @property {Object} assumptionsSummary
+ * @property {Array<Object>} sources
+ * @property {Array<string>} limitations
+ */
+export function evaluateInheritedScenarioContract(rawInput = {}) {
+  const taxYear = validateTaxYear(rawInput.taxYear) ? Number(rawInput.taxYear) : TAX_YEAR;
+  const cfg = getTaxYearConfig(taxYear);
+  const altKey = Number(rawInput.alternativeKey) === 2 ? 2 : 1;
+  const includeTimeAdjusted = Boolean(rawInput.includeTimeAdjusted);
+  const allowConditionalPreview = Boolean(rawInput.allowConditionalPreview);
+
+  const accountType = rawInput.accountType ?? DEFAULT_INHERITED_PARAMS.accountType;
+  const beneficiaryClass = rawInput.beneficiaryClass ?? DEFAULT_INHERITED_PARAMS.beneficiaryClass;
+  const deathTiming = rawInput.deathTiming ?? (
+    rawInput.ownerDeathYear !== undefined && parseLocaleNumber(rawInput.ownerDeathYear) < 2020
+      ? 'before_2020'
+      : 'known_2020_plus'
+  );
+  const rbdStatus = rawInput.rbdStatus ?? (
+    rawInput.diedAfterRBD === undefined ? 'after' : (rawInput.diedAfterRBD ? 'after' : 'before')
+  );
+  const activeBranchChoice = rawInput.activeBranchKey === 'beforeRbd' ? 'beforeRbd' : 'afterRbd';
+
+  const accountMeta = ACCOUNT_TYPES[accountType] || ACCOUNT_TYPES.unknown;
+  const benMeta = BENEFICIARY_CATEGORIES[beneficiaryClass] || BENEFICIARY_CATEGORIES.unknown;
+
+  const sources = [
+    ...VERIFIED_IRS_SOURCES.filter(s => ['pub-590b', 'td-10001', 'prop-reg-1959', 'notices-2022-2024'].includes(s.id)),
+    ...VERIFIED_IRS_SOURCES.filter(s => taxYear === 2027
+      ? ['rev-proc-2026-35', 'notice-2026-66'].includes(s.id)
+      : ['rev-proc-2025-32', 'notice-2025-67'].includes(s.id))
+  ];
+
+  const limitations = [
+    'Educational mathematical illustration only — not personalized tax, legal, or investment advice.',
+    'Projected taxes, estimated net proceeds, and assumed investment growth are not guaranteed.',
+    `Uses frozen Tax Year ${taxYear} statutory brackets (${cfg.bracketsSource}) with no future inflation indexing.`,
+    'Excludes itemized deductions, tax credits, AMT, Social Security provisional-income tax, Medicare IRMAA, 3.8% NIIT, Form 8606 basis, decedent ghost-life divisor overrides, unpaid year-of-death RMD sizing, local city taxes, and separate state estate/inheritance taxes.'
+  ];
+
+  const emptyBase = (status, reasonTitle, reasonMessage, authority, errors = [], uncertainty = null) => deepFreeze({
+    contractVersion: CONTRACT_VERSION,
+    status,
+    hasProjections: false,
+    taxYear,
+    taxYearConfig: cfg,
+    reasonTitle,
+    reasonMessage,
+    authority,
+    errors,
+    uncertainty: uncertainty || {
+      hasUncertainty: false,
+      blockingReasons: [],
+      verificationSteps: [],
+      dualRbdBranches: false
+    },
+    branches: null,
+    activeBranchKey: null,
+    alternativeKey: altKey,
+    includeTimeAdjusted,
+    primaryResult: null,
+    primaryComparison: null,
+    calculationTrace: [],
+    assumptionsSummary: {
+      ruleClassification: {
+        accountType,
+        accountLabel: accountMeta.label,
+        beneficiaryClass,
+        beneficiaryLabel: benMeta.shortLabel || benMeta.label,
+        deathTiming,
+        rbdStatus,
+        taxYear,
+        bracketsSource: cfg.bracketsSource,
+        bracketsReleaseDate: cfg.bracketsReleaseDate
+      },
+      taxAssumptions: null,
+      growthAssumptions: null,
+      modifiedVsDefaults: []
+    },
+    sources,
+    limitations
+  });
+
+  // 1. Check explicit unsupported account / beneficiary / pre-2020 death
+  if (accountType === 'roth_inherited') {
+    return emptyBase(
+      'unsupported',
+      'Inherited Roth IRAs follow tax-free 10-year rules',
+      accountMeta.description,
+      `Authority: ${accountMeta.authority}`
+    );
+  }
+  if (!benMeta.supported && !benMeta.uncertain) {
+    return emptyBase(
+      'unsupported',
+      benMeta.title,
+      benMeta.reason,
+      `Authority: ${benMeta.authority}`
+    );
+  }
+  if (deathTiming === 'before_2020') {
+    return emptyBase(
+      'unsupported',
+      'Pre-SECURE Act death (2019 or earlier)',
+      'Deaths on or before December 31, 2019 fall under pre-SECURE Act lifetime-stretch rules rather than the mandatory 10-year rule.',
+      'Authority: Pre-SECURE Act IRC § 401(a)(9)(B)(iii).'
+    );
+  }
+
+  // 2. Check optional exact DOB 10-year age-gap conflict (never infer from age alone)
+  const ownerDob = (rawInput.ownerBirthDate || '').trim();
+  const benDob = (rawInput.beneficiaryBirthDate || '').trim();
+  let ageGapCheck = null;
+  if (ownerDob && benDob) {
+    ageGapCheck = checkTenYearAgeGapEligibility({ ownerBirthDate: ownerDob, beneficiaryBirthDate: benDob });
+    if (ageGapCheck.valid && ageGapCheck.isWithinTenYears && beneficiaryClass === 'non_eligible_designated_beneficiary') {
+      return emptyBase(
+        'unsupported',
+        'Potential Eligible Designated Beneficiary (≤ 10 years younger)',
+        `${ageGapCheck.explanation} Update Step 2 to "Older, same age, or not more than 10 years younger (EDB)" if you want to confirm stretch eligibility with a CPA or custodian.`,
+        `Authority: ${ageGapCheck.citation}`
+      );
+    }
+  }
+
+  // 3. Check blocking uncertainty (account, beneficiary, or death timing unknown)
+  const blockingReasons = [];
+  const verificationSteps = [];
+  if (accountType === 'unknown') {
+    blockingReasons.push('Inherited account type (Traditional vs. Roth IRA) is unknown.');
+    verificationSteps.push('Check the account title or prior-year Form 5498 (Box 1 = Traditional IRA; Box 10 = Roth IRA).');
+  }
+  if (beneficiaryClass === 'unknown') {
+    blockingReasons.push('Beneficiary relationship/category (EDB vs. NEDB vs. spouse vs. entity) is unknown.');
+    verificationSteps.push('Review the owner’s beneficiary designation form, exact dates of birth (owner & beneficiary), and any disability/chronic-illness certification.');
+  }
+  if (deathTiming === 'unknown') {
+    blockingReasons.push('Original owner’s year of death (2019 or earlier vs. 2020 or later) is unknown.');
+    verificationSteps.push('Confirm the exact date of death on the death certificate or Form 1099-R / custodian inheritance paperwork.');
+  }
+
+  if (blockingReasons.length > 0 && !allowConditionalPreview) {
+    return emptyBase(
+      'uncertain_blocked',
+      'Additional information needed before projecting taxes',
+      'Required rule inputs are marked "Not sure." Rather than silently guessing a tax rule, confirm the items below with your custodian or explicitly opt into a conditional Traditional-NEDB 10-year illustration.',
+      'Authority: IRC § 401(a)(9); 26 CFR §§ 1.401(a)(9)-3 to -5 (T.D. 10001).',
+      [],
+      {
+        hasUncertainty: true,
+        blockingReasons,
+        verificationSteps,
+        dualRbdBranches: false,
+        conditionalPreview: false
+      }
+    );
+  }
+
+  // 4. Parse & strictly validate numeric assumptions (locale-aware)
+  const cleanedDeathYear = deathTiming === 'unknown' ? cfg.maxSupportedDeathYear - 1 : rawInput.ownerDeathYear;
+  const numericChecks = {
+    taxYear,
+    accountType: 'traditional_inherited',
+    beneficiaryClass: 'non_eligible_designated_beneficiary',
+    balance: rawInput.balance !== undefined ? parseLocaleNumber(rawInput.balance) : DEFAULT_INHERITED_PARAMS.balance,
+    baseIncome: rawInput.baseIncome !== undefined ? parseLocaleNumber(rawInput.baseIncome) : DEFAULT_INHERITED_PARAMS.baseIncome,
+    annualGrowthRate: rawInput.annualGrowthRate !== undefined ? parseLocaleNumber(rawInput.annualGrowthRate) : DEFAULT_INHERITED_PARAMS.annualGrowthRate,
+    incomeGrowthRate: rawInput.incomeGrowthRate !== undefined ? parseLocaleNumber(rawInput.incomeGrowthRate) : DEFAULT_INHERITED_PARAMS.incomeGrowthRate,
+    discountRate: rawInput.discountRate !== undefined ? parseLocaleNumber(rawInput.discountRate) : DEFAULT_INHERITED_PARAMS.discountRate,
+    reinvestTaxDragRate: rawInput.reinvestTaxDragRate !== undefined ? parseLocaleNumber(rawInput.reinvestTaxDragRate) : DEFAULT_INHERITED_PARAMS.reinvestTaxDragRate,
+    beneficiaryAge: rawInput.beneficiaryAge !== undefined ? parseLocaleNumber(rawInput.beneficiaryAge) : DEFAULT_INHERITED_PARAMS.beneficiaryAge,
+    filingStatus: rawInput.filingStatus ?? DEFAULT_INHERITED_PARAMS.filingStatus,
+    incomeType: rawInput.incomeType ?? DEFAULT_INHERITED_PARAMS.incomeType,
+    stateRateKey: rawInput.stateRateKey ?? DEFAULT_INHERITED_PARAMS.stateRateKey,
+    customStateRate: rawInput.customStateRate !== undefined ? parseLocaleNumber(rawInput.customStateRate) : DEFAULT_INHERITED_PARAMS.customStateRate,
+    ownerDeathYear: cleanedDeathYear
+  };
+
+  const validation = validateInheritedAssumptions(numericChecks);
+  if (!validation.valid) {
+    const status = !validation.supported ? 'unsupported' : 'invalid';
+    return emptyBase(
+      status,
+      !validation.supported ? `Owner death year is outside the SECURE Act 10-year window (2020–${cfg.maxSupportedDeathYear})` : 'Check highlighted input assumptions',
+      !validation.supported ? validation.scope.reason : validation.errors.map(e => e.message).join(' '),
+      !validation.supported ? 'Authority: Pre-SECURE Act IRC § 401(a)(9)(B)(iii) or tax years beyond selected IRS rule set.' : '',
+      validation.errors
+    );
+  }
+
+  // 5. Run simulations — dual branches when RBD is unknown
+  const isDualRbd = rbdStatus === 'unknown';
+  const baseSimParams = {
+    taxYear,
+    balance: numericChecks.balance,
+    annualGrowthRate: numericChecks.annualGrowthRate,
+    baseIncome: numericChecks.baseIncome,
+    incomeGrowthRate: numericChecks.incomeGrowthRate,
+    filingStatus: numericChecks.filingStatus,
+    incomeType: numericChecks.incomeType,
+    stateRateKey: numericChecks.stateRateKey,
+    customStateRate: numericChecks.stateRateKey === 'CUSTOM' ? numericChecks.customStateRate : 0,
+    beneficiaryAge: numericChecks.beneficiaryAge,
+    ownerDeathYear: cleanedDeathYear,
+    discountRate: numericChecks.discountRate,
+    reinvestTaxDragRate: numericChecks.reinvestTaxDragRate
+  };
+
+  let branches = null;
+  let activeBranchKey = null;
+  let primaryResult;
+
+  if (isDualRbd) {
+    const beforeSim = runInheritedSimulation({ ...baseSimParams, diedAfterRBD: false });
+    const afterSim = runInheritedSimulation({ ...baseSimParams, diedAfterRBD: true });
+    const beforeComp = buildScenarioComparison(beforeSim, altKey);
+    const afterComp = buildScenarioComparison(afterSim, altKey);
+    branches = {
+      beforeRbd: { key: 'beforeRbd', label: 'If owner died BEFORE RBD', result: beforeSim, comparison: beforeComp },
+      afterRbd: { key: 'afterRbd', label: 'If owner died ON/AFTER RBD', result: afterSim, comparison: afterComp }
+    };
+    activeBranchKey = activeBranchChoice;
+    primaryResult = branches[activeBranchKey].result;
+  } else {
+    primaryResult = runInheritedSimulation({ ...baseSimParams, diedAfterRBD: rbdStatus === 'after' });
+  }
+
+  const primaryComparison = isDualRbd
+    ? branches[activeBranchKey].comparison
+    : buildScenarioComparison(primaryResult, altKey);
+
+  const calculationTrace = buildCalculationTrace(primaryResult, primaryComparison);
+  const modifiedVsDefaults = describeModifiedInputs(primaryResult.params, DEFAULT_INHERITED_PARAMS);
+
+  const finalStatus = blockingReasons.length > 0
+    ? 'uncertain_conditional'
+    : (isDualRbd ? 'uncertain_dual_branch' : 'supported');
+
+  const uncertaintyNotes = [];
+  if (blockingReasons.length > 0) {
+    uncertaintyNotes.push('Conditional preview only: assumes an Inherited Traditional IRA, Non-Eligible Designated Beneficiary, and post-2019 owner death until verified.');
+  }
+  if (isDualRbd) {
+    uncertaintyNotes.push('Owner RBD status is unknown: both valid IRS branches (before RBD vs. on/after RBD) are computed side by side below under identical assumptions.');
+  }
+
+  return deepFreeze({
+    contractVersion: CONTRACT_VERSION,
+    status: finalStatus,
+    hasProjections: true,
+    taxYear,
+    taxYearConfig: cfg,
+    reasonTitle: '',
+    reasonMessage: uncertaintyNotes.join(' '),
+    authority: '',
+    errors: [],
+    ageGapCheck,
+    uncertainty: {
+      hasUncertainty: blockingReasons.length > 0 || isDualRbd,
+      blockingReasons,
+      verificationSteps: isDualRbd
+        ? [...verificationSteps, 'Check the owner’s date of birth and death date against their cohort RBD (April 1 following age 70½, 72, 73, or 75), or ask the custodian whether lifetime RMDs had started.']
+        : verificationSteps,
+      dualRbdBranches: isDualRbd,
+      conditionalPreview: blockingReasons.length > 0
+    },
+    branches,
+    activeBranchKey,
+    alternativeKey: altKey,
+    includeTimeAdjusted,
+    primaryResult,
+    primaryComparison,
+    calculationTrace,
+    assumptionsSummary: {
+      ruleClassification: {
+        accountType,
+        accountLabel: accountMeta.label,
+        beneficiaryClass,
+        beneficiaryLabel: benMeta.shortLabel || benMeta.label,
+        deathTiming,
+        ownerDeathYear: primaryResult.params.ownerDeathYear,
+        finalDeadlineDate: primaryResult.finalDeadlineDate,
+        rbdStatus,
+        effectiveDiedAfterRBD: primaryResult.params.diedAfterRBD,
+        taxYear,
+        bracketsSource: cfg.bracketsSource,
+        bracketsReleaseDate: cfg.bracketsReleaseDate
+      },
+      taxAssumptions: {
+        filingStatus: primaryResult.params.filingStatus,
+        filingStatusLabel: FILING_STATUS_LABELS[primaryResult.params.filingStatus],
+        baseIncome: primaryResult.params.baseIncome,
+        incomeType: primaryResult.params.incomeType,
+        stdDeduction: primaryResult.stdDeduction,
+        year1TaxableBase: primaryResult.year1TaxableBase,
+        incomeGrowthRate: primaryResult.params.incomeGrowthRate,
+        stateRateKey: primaryResult.params.stateRateKey,
+        stateRatePct: roundCents(primaryResult.stateRate * 100),
+        frozenBrackets: true
+      },
+      growthAssumptions: {
+        startingBalance: primaryResult.params.balance,
+        annualGrowthRate: primaryResult.params.annualGrowthRate,
+        optTotalGrowth: primaryComparison.totals.optTotalGrowth,
+        altTotalGrowth: primaryComparison.totals.altTotalGrowth,
+        discountRate: primaryResult.params.discountRate,
+        reinvestTaxDragRate: primaryResult.params.reinvestTaxDragRate,
+        afterTaxReinvestRatePct: primaryComparison.totals.afterTaxReinvestRatePct
+      },
+      modifiedVsDefaults
+    },
+    sources,
+    limitations
+  });
+}
+
+/**
+ * Contract-driven RFC-4180 CSV export — renders strictly from one frozen contract
+ * (never recomputes numbers). Returns '' if contract has no valid projections.
+ */
+export function buildContractCsv(contract, options = {}) {
+  if (!contract || !contract.hasProjections || !contract.primaryResult || !contract.primaryComparison) {
+    return '';
+  }
+  const baseCsv = buildComparisonCsv(contract.primaryResult, contract.alternativeKey, {
+    includeTimeAdjusted: Boolean(options.includeTimeAdjusted ?? contract.includeTimeAdjusted)
+  });
+
+  const t = contract.primaryComparison.totals;
+  const rc = contract.assumptionsSummary.ruleClassification;
+  const activeBranchLabel = contract.activeBranchKey === 'beforeRbd'
+    ? 'Before RBD (no Years 1-9 RMDs)'
+    : (contract.activeBranchKey === 'afterRbd' ? 'On/after RBD (annual Table I RMDs)' : (rc.effectiveDiedAfterRBD ? 'On/after RBD (annual Table I RMDs)' : 'Before RBD (no Years 1-9 RMDs)'));
+
+  const headerMeta = [
+    ['Contract Version', contract.contractVersion],
+    ['Scenario Status', contract.status],
+    ['Active RBD Branch', activeBranchLabel],
+    ['Uncertainty Disclosure', contract.uncertainty.hasUncertainty ? contract.reasonMessage : 'None — all required rule inputs supplied'],
+    ['Projected 10-Yr Tax (Smoothed / Alt)', `${csvMoney(t.optTotalTax)} / ${csvMoney(t.altTotalTax)}`],
+    ['Estimated Net Proceeds (Smoothed / Alt)', `${csvMoney(t.optNetAfterTax)} / ${csvMoney(t.altNetAfterTax)}`],
+    ['Assumed Investment Growth (Smoothed / Alt)', `${csvMoney(t.optTotalGrowth)} / ${csvMoney(t.altTotalGrowth)}`]
+  ].map(row => row.map(sanitizeCsvCell).join(',')).join('\r\n');
+
+  return `${headerMeta}\r\n${baseCsv}`;
+}

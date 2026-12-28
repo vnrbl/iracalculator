@@ -288,86 +288,175 @@
         </div>
 
         <div class="calc-grid">
-          <!-- ---------- Inputs (4 Essential + Collapsible Advanced Drawer) ---------- -->
-          <section class="calc-card" id="inh-input-card" aria-label="Inherited IRA inputs">
-            <div class="calc-header">
+          <!-- ---------- Guided 5-Step Setup & Validation Card ---------- -->
+          <section class="calc-card" id="inh-input-card" aria-label="Inherited IRA guided setup">
+            <div class="calc-header setup-card-header">
               <h2>
                 <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <rect x="2" y="3" width="20" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h4"/>
                 </svg>
-                Your inherited IRA details
+                Guided setup
               </h2>
+              <button type="button" class="btn-mode-link" id="btn-setup-mode-toggle" aria-pressed="false">Show all steps</button>
             </div>
 
-            <form id="calc-form" class="calc-body" novalidate>
+            <!-- Accessible 5-Step Progress Stepper -->
+            <nav class="setup-stepper-wrap" aria-label="Inherited IRA setup progress">
+              <ol class="setup-stepper" id="setup-stepper">
+                <li><button type="button" class="setup-step-btn active" data-goto-step="1" aria-current="step"><span class="step-num">1</span><span class="step-lbl">Account</span></button></li>
+                <li><button type="button" class="setup-step-btn" data-goto-step="2"><span class="step-num">2</span><span class="step-lbl">Beneficiary</span></button></li>
+                <li><button type="button" class="setup-step-btn" data-goto-step="3"><span class="step-num">3</span><span class="step-lbl">Dates &amp; RBD</span></button></li>
+                <li><button type="button" class="setup-step-btn" data-goto-step="4"><span class="step-num">4</span><span class="step-lbl">Assumptions</span></button></li>
+                <li><button type="button" class="setup-step-btn" data-goto-step="5"><span class="step-num">5</span><span class="step-lbl">Review</span></button></li>
+              </ol>
+              <p class="visually-hidden" id="setup-step-live" aria-live="polite"></p>
+            </nav>
 
-              <!-- Quick presets + independent Reset -->
-              <div class="preset-bar">
-                <span class="preset-label">Example scenarios</span>
-                <div class="preset-buttons">
-                  <button type="button" class="btn-preset" data-balance="100000" data-income="75000">$100k</button>
-                  <button type="button" class="btn-preset active" data-balance="250000" data-income="95000">$250k</button>
-                  <button type="button" class="btn-preset" data-balance="500000" data-income="140000">$500k</button>
-                  <button type="button" class="btn-preset" data-balance="1000000" data-income="220000">$1M</button>
-                  <button type="button" class="btn-preset-reset" id="btn-reset-defaults" title="Reset all inputs to defaults">Reset</button>
-                </div>
-              </div>
+            <form id="calc-form" class="calc-body setup-form" data-setup-mode="guided" novalidate>
 
-              <!-- GROUP 1: ACCOUNT -->
-              <fieldset class="form-section">
-                <legend class="form-section-title">Account</legend>
+              <!-- STEP 1: ACCOUNT TYPE & TAX YEAR -->
+              <fieldset class="setup-step active" data-step="1" id="setup-step-1">
+                <legend class="setup-step-legend">Step 1 of 5 · Inherited account &amp; tax year</legend>
+                <p class="why-matters"><strong>Why this matters:</strong> Only pre-tax inherited Traditional IRAs create ordinary-income bracket spikes. Roth IRAs follow tax-free rules, and the tax year selects the official IRS bracket table.</p>
+
                 <div class="form-group">
-                  <label class="form-label" for="input-balance">
-                    <span>Inherited IRA balance</span>
-                    <button type="button" class="tooltip-btn" data-tooltip="Today's fair market value of the inherited Traditional IRA. Type balances directly up to $50M.">Info</button>
-                  </label>
-                  <div class="input-with-prefix">
-                    <span class="input-prefix" aria-hidden="true">$</span>
-                    <input type="number" id="input-balance" class="form-control tabular-nums" value="250000" min="0" max="50000000" step="5000" inputmode="decimal" aria-describedby="help-balance">
+                  <span class="form-label" id="lbl-account-type">What type of IRA did you inherit?</span>
+                  <div class="radio-stack" role="radiogroup" aria-labelledby="lbl-account-type">
+                    <label class="radio-tile active">
+                      <input type="radio" name="account_type" id="acct-traditional" value="traditional_inherited" checked>
+                      <strong>Inherited Traditional IRA (pre-tax)</strong>
+                      <span class="form-help">Traditional, SEP, or SIMPLE IRA — withdrawals taxed as ordinary income (supported).</span>
+                    </label>
+                    <label class="radio-tile">
+                      <input type="radio" name="account_type" id="acct-roth" value="roth_inherited">
+                      <strong>Inherited Roth IRA (tax-free)</strong>
+                      <span class="form-help">Qualified distributions are tax-free; no annual RMDs (flagged as outside optimizer).</span>
+                    </label>
+                    <label class="radio-tile">
+                      <input type="radio" name="account_type" id="acct-unknown" value="unknown">
+                      <strong>Not sure (check Form 5498)</strong>
+                      <span class="form-help">Pauses projections and shows how to confirm before applying a tax rule.</span>
+                    </label>
                   </div>
-                  <div class="range-slider-wrap">
-                    <input type="range" id="slider-balance" class="form-range" value="250000" min="10000" max="2000000" step="5000" aria-label="Account balance slider">
-                    <div class="range-labels"><span>$10k</span><span>$1M</span><span>$2M+</span></div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0;">
+                  <span class="form-label" id="lbl-step1-year">Applicable IRS tax year rules</span>
+                  <div class="seg-pill-group cols-2" role="radiogroup" aria-labelledby="lbl-step1-year">
+                    <label class="seg-pill active">
+                      <input type="radio" name="setup_tax_year" id="setup-year-2026" value="2026" checked>
+                      <span>2026 (Rev. Proc. 2025-32)</span>
+                    </label>
+                    <label class="seg-pill">
+                      <input type="radio" name="setup_tax_year" id="setup-year-2027" value="2027">
+                      <span>2027 (Rev. Proc. 2026-35)</span>
+                    </label>
                   </div>
-                  <p class="form-help" id="help-balance">Current balance before future investment growth.</p>
+                  <p class="form-help">Brackets are held frozen at the selected IRS year (no unmodeled future inflation indexing).</p>
                 </div>
               </fieldset>
 
-              <!-- GROUP 2: BENEFICIARY & RBD TIMING -->
-              <fieldset class="form-section">
-                <legend class="form-section-title">Beneficiary &amp; RBD timing</legend>
-                <div class="form-group">
-                  <label class="form-label" for="input-beneficiary-scope">
-                    <span>Account &amp; beneficiary scenario</span>
-                  </label>
-                  <select id="input-beneficiary-scope" class="form-control" aria-describedby="help-beneficiary-scope">
-                    <option value="nedb_traditional" selected>Traditional IRA — Non-spouse adult (10-yr rule)</option>
-                    <option value="surviving_spouse">Traditional IRA — Surviving spouse (spousal rules)</option>
-                    <option value="edb_stretch">Traditional IRA — Eligible beneficiary (EDB stretch)</option>
-                    <option value="roth_inherited">Inherited Roth IRA — Non-spouse (tax-free 10-yr)</option>
-                    <option value="estate_trust_charity">Traditional IRA — Estate, charity, or non-qualifying trust</option>
-                  </select>
-                  <p class="form-help" id="help-beneficiary-scope">Supports post-2019 inherited Traditional IRAs under the SECURE Act 10-year rule.</p>
-                </div>
+              <!-- STEP 2: BENEFICIARY CATEGORY -->
+              <fieldset class="setup-step" data-step="2" id="setup-step-2" hidden>
+                <legend class="setup-step-legend">Step 2 of 5 · Beneficiary relationship &amp; category</legend>
+                <p class="why-matters"><strong>Why this matters:</strong> IRS rules never infer stretch eligibility from your age alone. Spouses, minor children of the owner, disabled/chronically ill heirs, and individuals within 10 years of the owner’s exact birth date have separate rules.</p>
 
                 <div class="form-group">
+                  <label class="form-label" for="input-beneficiary-category">
+                    <span>Your relationship / IRS beneficiary category</span>
+                    <button type="button" class="tooltip-btn" data-tooltip="Under T.D. 10001 (26 CFR § 1.401(a)(9)-4), only Non-Eligible Designated Beneficiaries (NEDBs) are forced into the 10-year depletion rule without a stretch exception.">Info</button>
+                  </label>
+                  <select id="input-beneficiary-category" class="form-control" aria-describedby="help-beneficiary-category">
+                    <option value="non_eligible_designated_beneficiary" selected>Non-spouse adult child / other individual (NEDB — 10-yr rule)</option>
+                    <option value="surviving_spouse">Surviving spouse (rollover / spousal options)</option>
+                    <option value="minor_child_of_owner">Minor child of original owner (under age 21 — EDB)</option>
+                    <option value="disabled_or_chronically_ill">Disabled or chronically ill individual (EDB stretch)</option>
+                    <option value="not_more_than_10_years_younger">Older, same age, or ≤ 10 years younger than owner (EDB)</option>
+                    <option value="non_designated_beneficiary">Estate, charity, or non-qualifying trust</option>
+                    <option value="unknown">Not sure — need to verify beneficiary status</option>
+                  </select>
+                  <p class="form-help" id="help-beneficiary-category">Minor grandchildren are generally NEDBs (not eligible for the minor-child EDB exception).</p>
+                </div>
+
+                <details class="rbd-date-helper" id="age-gap-helper">
+                  <summary>Check exact 10-year age-gap rule using birth dates (optional)</summary>
+                  <div class="rbd-helper-body">
+                    <p class="form-help" style="margin-top:0;">Per 26 CFR § 1.401(a)(9)-4(e)(7), the 10-year gap uses <strong>exact birth dates</strong> (not calendar years alone).</p>
+                    <div class="form-row">
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label" for="input-gap-owner-dob">Owner birth date</label>
+                        <input type="date" id="input-gap-owner-dob" class="form-control tabular-nums">
+                      </div>
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label" for="input-gap-ben-dob">Your birth date</label>
+                        <input type="date" id="input-gap-ben-dob" class="form-control tabular-nums">
+                      </div>
+                    </div>
+                    <p class="rbd-classification-note" id="age-gap-classification-note" role="status" hidden></p>
+                  </div>
+                </details>
+              </fieldset>
+
+              <!-- STEP 3: RELEVANT DATES & OWNER RBD STATUS -->
+              <fieldset class="setup-step" data-step="3" id="setup-step-3" hidden>
+                <legend class="setup-step-legend">Step 3 of 5 · Dates &amp; owner Required Beginning Date</legend>
+                <p class="why-matters"><strong>Why this matters:</strong> The owner’s death year sets the Dec 31 Year-10 deadline (death year + 10) and whether SECURE Act rules apply. Whether death occurred on/after their April 1 RBD controls annual RMDs in Years 1–9.</p>
+
+                <div class="form-group">
+                  <span class="form-label" id="lbl-death-timing">When did the original IRA owner pass away?</span>
+                  <div class="seg-pill-group" role="radiogroup" aria-labelledby="lbl-death-timing">
+                    <label class="seg-pill active">
+                      <input type="radio" name="death_timing" id="death-timing-known" value="known_2020_plus" checked>
+                      <span>2020 or later</span>
+                    </label>
+                    <label class="seg-pill">
+                      <input type="radio" name="death_timing" id="death-timing-before" value="before_2020">
+                      <span>2019 or earlier</span>
+                    </label>
+                    <label class="seg-pill">
+                      <input type="radio" name="death_timing" id="death-timing-unknown" value="unknown">
+                      <span>Not sure</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="form-row" id="death-year-row">
+                  <div class="form-group" style="margin-bottom:var(--space-3);">
+                    <label class="form-label" for="input-death-year">Owner death year</label>
+                    <input type="number" id="input-death-year" class="form-control tabular-nums" value="2025" min="2020" max="2027" step="1" inputmode="numeric" aria-describedby="help-death-year">
+                    <p class="form-help" id="help-death-year">Dec 31 Year-10 deadline = death year + 10.</p>
+                    <p class="limit-warning" id="death-year-warning" role="alert" hidden></p>
+                  </div>
+                  <div class="form-group" style="margin-bottom:var(--space-3);">
+                    <label class="form-label" for="input-age">Your age (Year 1)</label>
+                    <input type="number" id="input-age" class="form-control tabular-nums" value="45" min="0" max="120" inputmode="numeric">
+                    <p class="form-help">Used for Pub 590-B Table I factor.</p>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0;">
                   <span class="form-label" id="lbl-rbd-status">
                     <span>Did the owner die on or after their RBD?</span>
                     <button type="button" class="tooltip-btn" data-tooltip="The Required Beginning Date (RBD) is April 1 following the calendar year the owner reached their birth-cohort RMD age: 70½ (born before July 1, 1949), 72 (July 1, 1949–1950), 73 (1951–1959), or 75 (1960+). Death on or after RBD requires annual Table I RMDs in Years 1–9.">RBD rule</button>
                   </span>
-                  <div class="radio-tile-group" role="radiogroup" aria-labelledby="lbl-rbd-status">
+                  <div class="radio-tile-group cols-3" role="radiogroup" aria-labelledby="lbl-rbd-status">
                     <label class="radio-tile">
                       <input type="radio" name="rbd_status" id="rbd-before" value="before">
-                      <strong>No (before RBD)</strong>
-                      <span class="form-help">No Years 1–9 RMDs</span>
+                      <strong>No (before)</strong>
+                      <span class="form-help">No Y1–9 RMDs</span>
                     </label>
                     <label class="radio-tile active">
                       <input type="radio" name="rbd_status" id="rbd-after" value="after" checked>
-                      <strong>Yes (on/after RBD)</strong>
-                      <span class="form-help">Annual Table I RMDs</span>
+                      <strong>Yes (on/after)</strong>
+                      <span class="form-help">Annual RMDs</span>
+                    </label>
+                    <label class="radio-tile">
+                      <input type="radio" name="rbd_status" id="rbd-unknown" value="unknown">
+                      <strong>Not sure</strong>
+                      <span class="form-help">Compare both</span>
                     </label>
                   </div>
-                  <p class="yod-rmd-note" id="yod-rmd-note"><strong>Year-of-death RMD note:</strong> If the owner died on or after their RBD without completing that calendar year's RMD, that final RMD must be taken separately (using the owner's Table III factor) in addition to Years 1–10 payouts.</p>
+                  <p class="yod-rmd-note" id="yod-rmd-note"><strong>Year-of-death RMD note:</strong> If the owner died on or after their RBD without completing that calendar year’s RMD, that final RMD must be taken separately (using the owner’s Table III factor) in addition to Years 1–10 payouts.</p>
 
                   <details class="rbd-date-helper" id="rbd-date-helper">
                     <summary>Determine RBD from owner birth &amp; death dates</summary>
@@ -382,29 +471,45 @@
                           <input type="date" id="input-owner-death-date" class="form-control tabular-nums">
                         </div>
                       </div>
-                      <p class="rbd-classification-note" id="rbd-date-classification-note" hidden></p>
+                      <p class="rbd-classification-note" id="rbd-date-classification-note" role="status" hidden></p>
                     </div>
                   </details>
                 </div>
-
-                <div class="form-row">
-                  <div class="form-group" style="margin-bottom:0;">
-                    <label class="form-label" for="input-death-year">Owner death year</label>
-                    <input type="number" id="input-death-year" class="form-control tabular-nums" value="2025" min="2020" max="2027" step="1" inputmode="numeric" aria-describedby="help-death-year">
-                    <p class="form-help" id="help-death-year">Dec 31 Year-10 deadline = death year + 10.</p>
-                    <p class="limit-warning" id="death-year-warning" role="alert" hidden></p>
-                  </div>
-                  <div class="form-group" style="margin-bottom:0;">
-                    <label class="form-label" for="input-age">Your age (Yr 1)</label>
-                    <input type="number" id="input-age" class="form-control tabular-nums" value="45" min="0" max="120" inputmode="numeric">
-                    <p class="form-help">Used for Pub 590-B Table I factor.</p>
-                  </div>
-                </div>
               </fieldset>
 
-              <!-- GROUP 3: INCOME & TAXES -->
-              <fieldset class="form-section">
-                <legend class="form-section-title">Income &amp; taxes</legend>
+              <!-- STEP 4: USER-SUPPLIED ASSUMPTIONS -->
+              <fieldset class="setup-step" data-step="4" id="setup-step-4" hidden>
+                <legend class="setup-step-legend">Step 4 of 5 · Balance, tax &amp; growth assumptions</legend>
+                <p class="why-matters"><strong>Why this matters:</strong> Projected taxes, estimated net proceeds, and investment growth assumptions are tracked separately so you can see how both market return and tax brackets drive the outcome.</p>
+
+                <!-- Quick presets + independent Reset -->
+                <div class="preset-bar">
+                  <span class="preset-label">Example scenarios</span>
+                  <div class="preset-buttons">
+                    <button type="button" class="btn-preset" data-balance="100000" data-income="75000">$100k</button>
+                    <button type="button" class="btn-preset active" data-balance="250000" data-income="95000">$250k</button>
+                    <button type="button" class="btn-preset" data-balance="500000" data-income="140000">$500k</button>
+                    <button type="button" class="btn-preset" data-balance="1000000" data-income="220000">$1M</button>
+                    <button type="button" class="btn-preset-reset" id="btn-reset-defaults" title="Reset all inputs to defaults">Reset</button>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="input-balance">
+                    <span>Inherited IRA balance</span>
+                    <button type="button" class="tooltip-btn" data-tooltip="Current fair market value of the inherited Traditional IRA (up to $50M). Accepts plain or formatted numbers.">Info</button>
+                  </label>
+                  <div class="input-with-prefix">
+                    <span class="input-prefix" aria-hidden="true">$</span>
+                    <input type="number" id="input-balance" class="form-control tabular-nums" value="250000" min="0" max="50000000" step="5000" inputmode="decimal" aria-describedby="help-balance">
+                  </div>
+                  <div class="range-slider-wrap">
+                    <input type="range" id="slider-balance" class="form-range" value="250000" min="10000" max="2000000" step="5000" aria-label="Account balance slider">
+                    <div class="range-labels"><span>$10k</span><span>$1M</span><span>$2M+</span></div>
+                  </div>
+                  <p class="form-help" id="help-balance">Starting balance before future investment growth.</p>
+                </div>
+
                 <div class="form-group">
                   <label class="form-label" for="input-income">
                     <span>Annual non-IRA income</span>
@@ -449,7 +554,7 @@
                   </div>
                 </div>
 
-                <div class="form-group" style="margin-bottom:0;">
+                <div class="form-group">
                   <label class="form-label" for="input-state">State income tax</label>
                   <select id="input-state" class="form-control"><optgroup label="Quick tiers"><option value="NONE">No state tax — 0% (TX, FL, WA, NV…)</option><option value="LOW">Low average — 3.5%</option><option value="MED" selected>U.S. average — 5.5%</option><option value="HIGH">High average — 9.0%</option><option value="CUSTOM">Custom rate (%)…</option></optgroup><optgroup label="0% or IRA-exempt states (0%)"><option value="AK">Alaska — 0%</option><option value="FL">Florida — 0%</option><option value="NH">New Hampshire — 0%</option><option value="NV">Nevada — 0%</option><option value="SD">South Dakota — 0%</option><option value="TN">Tennessee — 0%</option><option value="TX">Texas — 0%</option><option value="WA">Washington — 0%</option><option value="WY">Wyoming — 0%</option><option value="IL">Illinois — 0% (IRA distributions exempt (Pub 120))</option><option value="MS">Mississippi — 0% (Qualified IRA payouts exempt)</option><option value="PA">Pennsylvania — 0% (Death payouts exempt* (PIT))</option></optgroup><optgroup label="States taxing IRA distributions"><option value="AL">Alabama — 5%</option><option value="AR">Arkansas — 3.9%</option><option value="AZ">Arizona — 2.5%</option><option value="CA">California — 9.3%</option><option value="CO">Colorado — 4.4%</option><option value="CT">Connecticut — 5.5%</option><option value="DC">District of Columbia — 8.5%</option><option value="DE">Delaware — 6.6%</option><option value="GA">Georgia — 5.19%</option><option value="HI">Hawaii — 8.25%</option><option value="IA">Iowa — 3.8%</option><option value="ID">Idaho — 5.3%</option><option value="IN">Indiana — 2.95%</option><option value="KS">Kansas — 5.58%</option><option value="KY">Kentucky — 3.5%</option><option value="LA">Louisiana — 3%</option><option value="MA">Massachusetts — 5%</option><option value="MD">Maryland — 4.75%</option><option value="ME">Maine — 6.75%</option><option value="MI">Michigan — 4.25%</option><option value="MN">Minnesota — 6.8%</option><option value="MO">Missouri — 4.7%</option><option value="MT">Montana — 5.9%</option><option value="NC">North Carolina — 3.99%</option><option value="ND">North Dakota — 1.95%</option><option value="NE">Nebraska — 4.55%</option><option value="NJ">New Jersey — 6.37%</option><option value="NM">New Mexico — 4.9%</option><option value="NY">New York — 6.85%</option><option value="OH">Ohio — 2.75%</option><option value="OK">Oklahoma — 4.75%</option><option value="OR">Oregon — 8.75%</option><option value="RI">Rhode Island — 4.75%</option><option value="SC">South Carolina — 6.2%</option><option value="UT">Utah — 4.5%</option><option value="VA">Virginia — 5.75%</option><option value="VT">Vermont — 6.6%</option><option value="WI">Wisconsin — 5.3%</option><option value="WV">West Virginia — 4.82%</option></optgroup></select>
                   <div id="custom-state-wrap" style="margin-top:0.5rem;" hidden>
@@ -457,53 +562,72 @@
                     <input type="number" id="input-custom-state" class="form-control tabular-nums" value="5.0" min="0" max="20" step="0.1" inputmode="decimal">
                   </div>
                 </div>
+
+                <details class="advanced-drawer" id="advanced-assumptions" open>
+                  <summary class="advanced-drawer-summary">
+                    <div class="advanced-summary-top">
+                      <span>Growth &amp; time-value assumptions</span>
+                      <svg class="advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </div>
+                    <span class="advanced-summary-chips" id="advanced-summary-chips">6.0% return · 5.5% state · 2.5% inc. growth</span>
+                  </summary>
+                  <div class="advanced-drawer-body">
+                    <div class="form-group">
+                      <label class="form-label" for="input-growth">Expected annual return (%)</label>
+                      <input type="number" id="input-growth" class="form-control tabular-nums" value="6.0" min="-30" max="20" step="0.5">
+                      <div class="range-slider-wrap">
+                        <input type="range" id="slider-growth" class="form-range" value="6.0" min="-10" max="12" step="0.5" aria-label="Expected return slider">
+                        <div class="range-labels"><span>-10% bear</span><span>6% balanced</span><span>12% equity</span></div>
+                      </div>
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label" for="input-income-growth">Annual income growth (%/yr)</label>
+                      <input type="number" id="input-income-growth" class="form-control tabular-nums" value="2.5" min="0" max="15" step="0.5" inputmode="decimal">
+                    </div>
+
+                    <label class="time-adj-toggle" for="input-show-time-adjusted">
+                      <input type="checkbox" id="input-show-time-adjusted">
+                      <span>Show optional present-value &amp; after-tax reinvestment comparison</span>
+                    </label>
+                    <div class="form-row" id="time-adjusted-inputs" style="margin-top:0.6rem;" hidden>
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label" for="input-discount-rate">PV discount (%)</label>
+                        <input type="number" id="input-discount-rate" class="form-control tabular-nums" value="3.0" min="0" max="20" step="0.5" inputmode="decimal">
+                      </div>
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label" for="input-reinvest-drag">Reinv. tax drag (%)</label>
+                        <input type="number" id="input-reinvest-drag" class="form-control tabular-nums" value="15.0" min="0" max="37" step="1" inputmode="decimal">
+                      </div>
+                    </div>
+                  </div>
+                </details>
               </fieldset>
 
-              <!-- GROUP 4: COLLAPSIBLE INVESTMENT & TIME-VALUE ASSUMPTIONS -->
-              <details class="advanced-drawer" id="advanced-assumptions">
-                <summary class="advanced-drawer-summary">
-                  <div class="advanced-summary-top">
-                    <span>Investment &amp; time-value assumptions</span>
-                    <svg class="advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                  </div>
-                  <span class="advanced-summary-chips" id="advanced-summary-chips">6.0% return · 5.5% state · 2.5% inc. growth</span>
-                </summary>
-                <div class="advanced-drawer-body">
-                  <div class="form-group">
-                    <label class="form-label" for="input-growth">Expected annual return (%)</label>
-                    <input type="number" id="input-growth" class="form-control tabular-nums" value="6.0" min="-30" max="20" step="0.5">
-                    <div class="range-slider-wrap">
-                      <input type="range" id="slider-growth" class="form-range" value="6.0" min="-10" max="12" step="0.5" aria-label="Expected return slider">
-                      <div class="range-labels"><span>-10% bear</span><span>6% balanced</span><span>12% equity</span></div>
-                    </div>
-                  </div>
+              <!-- STEP 5: REVIEW & VALIDATION CHECKLIST -->
+              <fieldset class="setup-step" data-step="5" id="setup-step-5" hidden>
+                <legend class="setup-step-legend">Step 5 of 5 · Review &amp; validate scenario</legend>
+                <p class="why-matters"><strong>Why this matters:</strong> Confirm every classification below before relying on projected taxes or downloading a summary. Missing or unsupported facts are flagged instead of silently assumed.</p>
+                <ul class="setup-review-list" id="setup-review-checklist">
+      <li class="setup-review-item status-ok"><div><strong>1. Account &amp; tax year</strong><span>Inherited Traditional IRA (pre-tax) · 2026 IRS rules</span></div></li>
+      <li class="setup-review-item status-ok"><div><strong>2. Beneficiary category</strong><span>Non-eligible designated beneficiary (NEDB)</span></div></li>
+      <li class="setup-review-item status-ok"><div><strong>3. Dates &amp; owner RBD</strong><span>Owner died in 2025 (deadline Dec 31, 2035) · On or after RBD (annual Table I RMDs)</span></div></li>
+      <li class="setup-review-item status-ok"><div><strong>4. User assumptions</strong><span>$250,000 balance · $95,000 gross · 6.0% return · 5.5% state</span></div></li>
+  </ul>
+                <a href="#results-panel" class="btn btn-primary" id="btn-setup-apply" style="width:100%;margin-top:var(--space-3);">Jump to projections &darr;</a>
+              </fieldset>
 
-                  <div class="form-group">
-                    <label class="form-label" for="input-income-growth">Annual income growth (%/yr)</label>
-                    <input type="number" id="input-income-growth" class="form-control tabular-nums" value="2.5" min="0" max="15" step="0.5" inputmode="decimal">
-                  </div>
-
-                  <label class="time-adj-toggle" for="input-show-time-adjusted">
-                    <input type="checkbox" id="input-show-time-adjusted">
-                    <span>Show optional present-value &amp; after-tax reinvestment comparison</span>
-                  </label>
-                  <div class="form-row" id="time-adjusted-inputs" style="margin-top:0.6rem;" hidden>
-                    <div class="form-group" style="margin-bottom:0;">
-                      <label class="form-label" for="input-discount-rate">PV discount (%)</label>
-                      <input type="number" id="input-discount-rate" class="form-control tabular-nums" value="3.0" min="0" max="20" step="0.5" inputmode="decimal">
-                    </div>
-                    <div class="form-group" style="margin-bottom:0;">
-                      <label class="form-label" for="input-reinvest-drag">Reinv. tax drag (%)</label>
-                      <input type="number" id="input-reinvest-drag" class="form-control tabular-nums" value="15.0" min="0" max="37" step="1" inputmode="decimal">
-                    </div>
-                  </div>
-                </div>
-              </details>
+              <!-- Step Navigation Bar -->
+              <div class="setup-nav-bar" id="setup-nav-bar">
+                <button type="button" class="btn btn-outline btn-sm" id="btn-step-prev" disabled>&larr; Back</button>
+                <span class="setup-nav-status" id="setup-nav-status">Step 1 of 5</span>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-step-next">Next &rarr;</button>
+              </div>
 
               <!-- Compact non-obstructive mobile summary right below inputs -->
               <div class="mobile-inline-summary" id="mobile-inline-summary" aria-live="polite">
                 <span id="mobile-summary-text">Tax: $63,398 vs $115,953 · Net: $263,751 vs $309,018</span>
-                <a href="#results-panel" class="btn btn-outline btn-sm">See comparison &darr;</a>
+                <a href="#results-panel" class="btn btn-outline btn-sm">See results &darr;</a>
               </div>
 
             </form>
@@ -532,9 +656,60 @@
               </div>
             </div>
 
+            <!-- Uncertainty & Alternative Branches Card (never quietly chooses a tax rule) -->
+            <div class="uncertainty-card" id="inherited-uncertainty-card" role="region" aria-label="Uncertainty disclosure and alternative scenarios" aria-live="polite" hidden>
+              <div class="uncertainty-head">
+                <span class="uncertainty-badge" id="uncertainty-badge">Needs Verification</span>
+                <h3 id="uncertainty-title">Required scenario details are unknown</h3>
+              </div>
+              <p id="uncertainty-message"></p>
+              <ul class="uncertainty-list" id="uncertainty-reasons-list" hidden></ul>
+              <div class="uncertainty-verify-box" id="uncertainty-verify-box" hidden>
+                <strong>How to verify before relying on estimates:</strong>
+                <ul class="uncertainty-list" id="uncertainty-steps-list"></ul>
+              </div>
+              <div class="branch-compare-grid" id="uncertainty-branches-grid" hidden></div>
+              <div class="unsupported-actions" id="uncertainty-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-preview-conditional" hidden>Show conditional Traditional-NEDB illustration</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-exit-conditional" hidden>Hide conditional preview</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-jump-uncertain-step">Update setup answers</button>
+              </div>
+            </div>
+
             <div id="inherited-supported-results">
               <!-- Live Invalid Assumption Banner -->
               <div class="validation-banner" id="inherited-validation-banner" role="status" hidden></div>
+
+              <!-- Compact Assumptions Summary (Rule Scope / Tax / Growth cleanly separated) -->
+              <section class="assumptions-summary-card" id="compact-assumptions-summary" aria-label="Compact scenario assumptions summary">
+                <div class="assumptions-summary-head">
+                  <h3>Assumptions summary</h3>
+                  <button type="button" class="btn-mode-link" id="btn-edit-setup-summary">Edit setup</button>
+                </div>
+                <div class="assumptions-3col" id="assumptions-summary-grid">
+      <div class="assumption-col">
+        <strong>Rule scope (2026)</strong>
+        <span>Inherited Traditional IRA (pre-tax)</span>
+        <span>Non-eligible designated beneficiary (NEDB)</span>
+        <span>Death 2025 &rarr; Dec 31, 2035</span>
+        <span>On/after RBD (Table I RMDs)</span>
+      </div>
+      <div class="assumption-col">
+        <strong>Tax assumptions</strong>
+        <span>Married filing jointly · $32,200 std. ded.</span>
+        <span>Base income: $95,000 (2.5%/yr)</span>
+        <span>State rate: 5.50% flat</span>
+        <span>Frozen IRS Rev. Proc. 2025-32</span>
+      </div>
+      <div class="assumption-col">
+        <strong>Growth assumptions</strong>
+        <span>Start balance: $250,000</span>
+        <span>Assumed return: 6.0%/yr</span>
+        <span>Smoothed growth: $77,149</span>
+        <span>Alt. growth: $174,971</span>
+      </div>
+  </div>
+              </section>
 
               <!-- Block 1: Unified Hero Comparison Card -->
               <div class="hero-result-card">
@@ -565,17 +740,25 @@
                   </div>
                 </div>
 
-                <div class="hero-metrics-grid cols-2x2">
+                <!-- Clearly Separated: Projected Tax | Estimated Net Proceeds | Assumed Investment Growth -->
+                <div class="hero-metrics-grid cols-3-sep">
                   <div class="hero-metric is-primary">
-                    <div class="hero-metric-label">Cumulative 10-yr est. tax</div>
+                    <div class="hero-metric-label">Projected 10-yr tax</div>
                     <div id="hero-total-tax" class="hero-metric-value tabular-nums">$63,398 (19.4%)</div>
                     <div class="hero-metric-sub" id="hero-total-tax-sub">Alt: $115,953 (27.3%) · Diff: -$52,555</div>
                   </div>
                   <div class="hero-metric">
-                    <div class="hero-metric-label">Nominal net IRA distributions</div>
+                    <div class="hero-metric-label">Estimated net proceeds</div>
                     <div id="hero-net-total" class="hero-metric-value tabular-nums">$263,751</div>
                     <div class="hero-metric-sub" id="hero-net-sub">Alt: $309,018 · Diff: -$45,266 (uninvested)</div>
                   </div>
+                  <div class="hero-metric">
+                    <div class="hero-metric-label">Assumed investment growth</div>
+                    <div id="hero-total-growth" class="hero-metric-value tabular-nums">$77,149</div>
+                    <div class="hero-metric-sub" id="hero-growth-sub">Alt: $174,971 at 6.0%/yr (assumption)</div>
+                  </div>
+                </div>
+                <div class="hero-metrics-grid cols-2-sub">
                   <div class="hero-metric">
                     <div class="hero-metric-label">Year 1 withdrawal &amp; est. tax</div>
                     <div id="hero-y1-withdrawal" class="hero-metric-value tabular-nums">$44,147</div>
@@ -603,7 +786,7 @@
                   <p class="form-help" id="ta-assumptions-note" style="margin:0;"></p>
                 </div>
 
-                <p class="savings-basis tradeoff-banner" id="savings-basis"><strong>Tradeoff summary (2026 rules, unindexed):</strong> Compared to <strong>Defer to Year 10</strong>, Tax-bracket smoothing models $52,555 lower cumulative estimated tax ($63,398 vs. $115,953) and $45,266 lower nominal uninvested net payouts ($263,751 vs. $309,018). Lower total tax does not automatically mean higher nominal wealth when positive growth compounds longer inside the deferred account — enable the optional reinvestment view above to compare time-adjusted outcomes.</p>
+                <p class="savings-basis tradeoff-banner" id="savings-basis"><strong>Tradeoff summary (2026 rules, unindexed):</strong> Compared to <strong>Defer to Year 10</strong>, Tax-bracket smoothing models $52,555 lower cumulative estimated tax ($63,398 vs. $115,953), $45,266 lower nominal uninvested net payouts ($263,751 vs. $309,018), and $77,149 vs. $174,971 in assumed compounding growth at 6.0%/yr. Lower total tax does not automatically mean higher nominal wealth when positive growth compounds longer inside the deferred account.</p>
               </div>
 
               <!-- Block 2: Side-by-Side 2-Strategy Comparison Cards (Identical Assumptions) -->
@@ -821,6 +1004,122 @@
                 </div>
                 <div class="schedule-cards-container" id="schedule-cards-container" style="display:none;"></div>
               </div>
+
+              <!-- Transparent Year-by-Year Calculation Trace (linked to official IRS rules) -->
+              <details class="calc-trace-drawer" id="calc-trace-drawer">
+                <summary class="calc-trace-summary">
+                  <span>Transparent year-by-year calculation trace (linked to IRS rules)</span>
+                  <svg class="advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </summary>
+                <div class="calc-trace-body">
+                  <p class="form-help" id="calc-trace-intro" style="margin:0 0 0.65rem;">Step-by-step arithmetic rendered from the exact same immutable snapshot as the cards, chart, table, and CSV export.</p>
+                  <div class="table-scroll-container" tabindex="0" role="region" aria-label="Year-by-year calculation trace linked to IRS rules">
+                    <table class="schedule-table trace-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Year</th>
+                          <th scope="col">Start bal. + growth</th>
+                          <th scope="col">RMD floor &amp; IRS rule</th>
+                          <th scope="col">Taxable base (after std. ded.)</th>
+                          <th scope="col">Smoothed w/d &rarr; tax (fed + state)</th>
+                          <th scope="col">Net payout &amp; end bal.</th>
+                        </tr>
+                      </thead>
+                      <tbody id="calc-trace-tbody">
+      <tr>
+        <th scope="row"><strong>Yr 1 (2026)</strong><span class="trace-sub">Age 45</span></th>
+        <td class="tabular-nums">$250,000 + $15,000<span class="trace-sub">= $265,000 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums">$250,000 ÷ 41.0 = $6,098<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 41.0)</a></span></td>
+        <td class="tabular-nums">$62,800<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums">$44,147 &rarr; <strong>$8,340</strong><span class="trace-sub">Fed $5,912 + State $2,428 · 22% top</span></td>
+        <td class="tabular-nums">$35,807 net<span class="trace-sub">End bal.: $220,853</span></td>
+      </tr>
+  
+      <tr>
+        <th scope="row"><strong>Yr 2 (2027)</strong><span class="trace-sub">Age 46</span></th>
+        <td class="tabular-nums">$220,853 + $13,251<span class="trace-sub">= $234,104 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums">$220,853 ÷ 40.0 = $5,521<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 40.0)</a></span></td>
+        <td class="tabular-nums">$65,175<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums">$41,772 &rarr; <strong>$7,925</strong><span class="trace-sub">Fed $5,627 + State $2,297 · 22% top</span></td>
+        <td class="tabular-nums">$33,847 net<span class="trace-sub">End bal.: $192,332</span></td>
+      </tr>
+  
+      <tr>
+        <th scope="row"><strong>Yr 3 (2028)</strong><span class="trace-sub">Age 47</span></th>
+        <td class="tabular-nums">$192,332 + $11,540<span class="trace-sub">= $203,872 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums">$192,332 ÷ 39.0 = $4,932<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 39.0)</a></span></td>
+        <td class="tabular-nums">$67,609<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums">$39,338 &rarr; <strong>$7,499</strong><span class="trace-sub">Fed $5,335 + State $2,164 · 22% top</span></td>
+        <td class="tabular-nums">$31,839 net<span class="trace-sub">End bal.: $164,534</span></td>
+      </tr>
+  
+      <tr>
+        <th scope="row"><strong>Yr 4 (2029)</strong><span class="trace-sub">Age 48</span></th>
+        <td class="tabular-nums">$164,534 + $9,872<span class="trace-sub">= $174,406 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums">$164,534 ÷ 38.0 = $4,330<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 38.0)</a></span></td>
+        <td class="tabular-nums">$70,105<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums">$36,842 &rarr; <strong>$7,062</strong><span class="trace-sub">Fed $5,036 + State $2,026 · 22% top</span></td>
+        <td class="tabular-nums">$29,780 net<span class="trace-sub">End bal.: $137,564</span></td>
+      </tr>
+  
+      <tr>
+        <th scope="row"><strong>Yr 5 (2030)</strong><span class="trace-sub">Age 49</span></th>
+        <td class="tabular-nums">$137,564 + $8,254<span class="trace-sub">= $145,818 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums">$137,564 ÷ 37.0 = $3,718<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 37.0)</a></span></td>
+        <td class="tabular-nums">$72,662<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums">$34,285 &rarr; <strong>$6,615</strong><span class="trace-sub">Fed $4,729 + State $1,886 · 22% top</span></td>
+        <td class="tabular-nums">$27,670 net<span class="trace-sub">End bal.: $111,533</span></td>
+      </tr>
+  
+      <tr>
+        <th scope="row"><strong>Yr 6 (2031)</strong><span class="trace-sub">Age 50</span></th>
+        <td class="tabular-nums">$111,533 + $6,692<span class="trace-sub">= $118,225 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums">$111,533 ÷ 36.0 = $3,098<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 36.0)</a></span></td>
+        <td class="tabular-nums">$75,284<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums">$31,663 &rarr; <strong>$6,156</strong><span class="trace-sub">Fed $4,414 + State $1,741 · 22% top</span></td>
+        <td class="tabular-nums">$25,508 net<span class="trace-sub">End bal.: $86,561</span></td>
+      </tr>
+  
+      <tr>
+        <th scope="row"><strong>Yr 7 (2032)</strong><span class="trace-sub">Age 51</span></th>
+        <td class="tabular-nums">$86,561 + $5,194<span class="trace-sub">= $91,755 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums">$86,561 ÷ 35.0 = $2,473<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 35.0)</a></span></td>
+        <td class="tabular-nums">$77,971<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums">$28,976 &rarr; <strong>$5,686</strong><span class="trace-sub">Fed $4,092 + State $1,594 · 22% top</span></td>
+        <td class="tabular-nums">$23,291 net<span class="trace-sub">End bal.: $62,779</span></td>
+      </tr>
+  
+      <tr>
+        <th scope="row"><strong>Yr 8 (2033)</strong><span class="trace-sub">Age 52</span></th>
+        <td class="tabular-nums">$62,779 + $3,767<span class="trace-sub">= $66,546 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums">$62,779 ÷ 34.0 = $1,846<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 34.0)</a></span></td>
+        <td class="tabular-nums">$80,725<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums">$26,222 &rarr; <strong>$5,204</strong><span class="trace-sub">Fed $3,761 + State $1,442 · 22% top</span></td>
+        <td class="tabular-nums">$21,018 net<span class="trace-sub">End bal.: $40,324</span></td>
+      </tr>
+  
+      <tr>
+        <th scope="row"><strong>Yr 9 (2034)</strong><span class="trace-sub">Age 53</span></th>
+        <td class="tabular-nums">$40,324 + $2,419<span class="trace-sub">= $42,743 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums">$40,324 ÷ 33.0 = $1,222<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 33.0)</a></span></td>
+        <td class="tabular-nums">$83,548<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums">$23,399 &rarr; <strong>$4,709</strong><span class="trace-sub">Fed $3,423 + State $1,287 · 22% top</span></td>
+        <td class="tabular-nums">$18,689 net<span class="trace-sub">End bal.: $19,344</span></td>
+      </tr>
+  
+      <tr>
+        <th scope="row"><strong>Yr 10 (2035)</strong><span class="trace-sub">Age 54</span></th>
+        <td class="tabular-nums">$19,344 + $1,161<span class="trace-sub">= $20,505 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums">Full depletion required by Dec 31<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRC § 401(a)(9)(H) 10-yr deadline</a></span></td>
+        <td class="tabular-nums">$86,442<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums">$20,505 &rarr; <strong>$4,203</strong><span class="trace-sub">Fed $3,075 + State $1,128 · 22% top</span></td>
+        <td class="tabular-nums">$16,302 net<span class="trace-sub">End bal.: $0</span></td>
+      </tr>
+  </tbody>
+                    </table>
+                  </div>
+                </div>
+              </details>
 
               <!-- Block 5: Provenance, Modified Inputs, Official Sources & Unsupported Situations -->
               <div class="cs-card provenance-panel" style="margin-top:var(--space-4);" id="decade-takeaway">

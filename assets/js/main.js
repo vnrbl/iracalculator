@@ -40,10 +40,28 @@
       return media && media.matches ? 'dark' : 'light';
     }
 
+    let themeSwitchTimer = null;
+
     function paint(mode) {
       const theme = resolveTheme(mode);
+      const prevTheme = root.getAttribute('data-theme');
+      const changed = prevTheme && prevTheme !== theme;
+      if (changed) {
+        if (themeSwitchTimer) {
+          window.clearTimeout(themeSwitchTimer);
+          themeSwitchTimer = null;
+        }
+        root.classList.add('theme-switching');
+      }
       root.setAttribute('data-theme', theme);
       root.setAttribute('data-theme-mode', mode);
+      if (changed) {
+        void root.offsetWidth;
+        themeSwitchTimer = window.setTimeout(() => {
+          root.classList.remove('theme-switching');
+          themeSwitchTimer = null;
+        }, 60);
+      }
       if (metaTheme) metaTheme.setAttribute('content', THEME_COLOR[theme]);
 
       if (toggle) {
@@ -427,13 +445,23 @@
       const validate = () => {
         const raw = input.value.trim();
         const hasValue = raw !== '';
-        const num = Number(raw);
+        const cleaned = raw.replace(/[$\u00A0\u202F\s]/g, '');
+        const numStr = /^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(cleaned) ? cleaned.replace(/,/g, '') : cleaned;
+        const num = /^[-+]?(\d+(\.\d+)?|\.\d+)$/.test(numStr) ? Number(numStr) : NaN;
+        const dynamicMax = input.id === 'input-death-year' && input.getAttribute('max')
+          ? Number(input.getAttribute('max'))
+          : rule.max;
+        const effectiveMax = Number.isFinite(dynamicMax) ? dynamicMax : rule.max;
         let msg = '';
 
         if (!hasValue) msg = 'This field is required.';
         else if (!Number.isFinite(num)) msg = 'Enter a valid number.';
         else if (num < rule.min) msg = rule.minMsg;
-        else if (num > rule.max) msg = rule.maxMsg;
+        else if (num > effectiveMax) {
+          msg = input.id === 'input-death-year'
+            ? `Enter an owner death year between ${rule.min} and ${effectiveMax}.`
+            : rule.maxMsg;
+        }
 
         const valid = msg === '';
         input.classList.toggle('invalid', !valid);

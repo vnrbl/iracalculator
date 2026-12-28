@@ -19,17 +19,21 @@ import {
   FILING_STATUS_LABELS,
   DEFAULT_INHERITED_PARAMS,
   ALTERNATIVE_DEFINITIONS,
+  ACCOUNT_TYPES,
+  BENEFICIARY_CATEGORIES,
   getTaxYearConfig,
   parseFinite,
+  formatUsd,
+  formatSignedUsd,
+  formatPercent,
   determineOwnerRbdStatus,
-  validateInheritedAssumptions,
+  checkTenYearAgeGapEligibility,
+  evaluateInheritedScenarioContract,
+  buildContractCsv,
   validateRothVsTradAssumptions,
   validateRmdAssumptions,
   describeModifiedInputs,
   getIraLimit,
-  runInheritedSimulation,
-  buildScenarioComparison,
-  buildComparisonCsv,
   runRothVsTradSimulation,
   runRmdSimulation
 } from './tax-data.js';
@@ -37,43 +41,10 @@ import {
 (function () {
   'use strict';
 
-  const SCOPE_MAP = {
-    nedb_traditional: {
-      accountType: 'traditional_inherited',
-      beneficiaryClass: 'non_eligible_designated_beneficiary'
-    },
-    surviving_spouse: {
-      accountType: 'traditional_inherited',
-      beneficiaryClass: 'surviving_spouse',
-      title: 'Surviving spouse rules are outside this 10-year optimizer',
-      reason: 'Surviving spouses may treat an inherited Traditional IRA as their own, roll it over, delay distributions until the deceased spouse would have reached RBD, or recalculate RMDs using Table III/Table I.',
-      authority: 'Authority: IRC § 401(a)(9)(B)(iv); SECURE 2.0 Act § 327; IRS Publication 590-B.'
-    },
-    edb_stretch: {
-      accountType: 'traditional_inherited',
-      beneficiaryClass: 'eligible_designated_beneficiary',
-      title: 'Eligible Designated Beneficiary (EDB) stretch rules are not modeled',
-      reason: 'Minor children of the decedent, disabled or chronically ill individuals, and beneficiaries not more than 10 years younger than the owner generally qualify for lifetime stretch RMDs (minor children switch to the 10-year clock at age 21).',
-      authority: 'Authority: IRC § 401(a)(9)(E)(ii); 26 CFR § 1.401(a)(9)-4 (T.D. 10001).'
-    },
-    roth_inherited: {
-      accountType: 'roth_inherited',
-      beneficiaryClass: 'non_eligible_designated_beneficiary',
-      title: 'Inherited Roth IRAs follow tax-free 10-year rules',
-      reason: 'Qualified distributions from an inherited Roth IRA are generally federal income tax-free with no annual Years 1–9 RMDs (the owner is treated as having died before RBD). Because there is no ordinary-income tax bracket spike to smooth, this tax optimizer does not apply.',
-      authority: 'Authority: IRC § 408A(c)(4); 26 CFR § 1.401(a)(9)-5 (T.D. 10001).'
-    },
-    estate_trust_charity: {
-      accountType: 'traditional_inherited',
-      beneficiaryClass: 'non_designated_beneficiary',
-      title: 'Non-designated beneficiary rules are outside this optimizer',
-      reason: 'Estates, charities, and non-see-through trusts follow either the 5-year rule (pre-RBD death) or the decedent\'s remaining ghost-life expectancy (post-RBD death), not the individual 10-year NEDB schedule.',
-      authority: 'Authority: 26 CFR §§ 1.401(a)(9)-3 & -5 (T.D. 10001).'
-    }
-  };
-
   const INH_DEFAULTS = {
-    scope: 'nedb_traditional',
+    accountType: DEFAULT_INHERITED_PARAMS.accountType,
+    beneficiaryClass: DEFAULT_INHERITED_PARAMS.beneficiaryClass,
+    deathTiming: 'known_2020_plus',
     balance: DEFAULT_INHERITED_PARAMS.balance,
     income: DEFAULT_INHERITED_PARAMS.baseIncome,
     incomeType: DEFAULT_INHERITED_PARAMS.incomeType,
@@ -93,9 +64,14 @@ import {
   let activeTaxYear = TAX_YEAR;
   let selectedAlternativeKey = 1;
   let showTimeAdjusted = false;
+  let allowConditionalPreview = false;
+  let activeBranchKey = 'afterRbd';
+  let currentSetupStep = 1;
+  let setupMode = 'guided'; // 'guided' | 'all'
   let lastEditedLabel = null;
 
-  // Immutable state snapshots & memoization keys (prevents stale/redundant renders)
+  // Single immutable scenario/result contract + memoization keys
+  let activeContract = null;
   let lastInheritedKey = null;
   let lastInheritedResult = null;
   let lastComparison = null;
@@ -103,17 +79,10 @@ import {
   let lastRmdKey = null;
   let printReportHost = null;
 
-  // Formatters
-  function fmt(num) {
-    const val = Math.round(Number(num) || 0);
-    return (val < 0 ? '-$' : '$') + Math.abs(val).toLocaleString('en-US');
-  }
-
-  function fmtSigned(num) {
-    const val = Math.round(Number(num) || 0);
-    if (val === 0) return '$0';
-    return (val > 0 ? '+$' : '-$') + Math.abs(val).toLocaleString('en-US');
-  }
+  // Formatters delegating to locale-aware Intl helpers in tax-data.js
+  const fmt = (num) => formatUsd(num, 'en-US');
+  const fmtSigned = (num) => formatSignedUsd(num, 'en-US');
+  const fmtPct = (num, digits = 1) => formatPercent(num, digits, 'en-US');
 
   function fmtCompact(num) {
     const abs = Math.abs(num);
@@ -121,10 +90,6 @@ import {
     if (abs >= 1000000) return `${sign}$${(abs / 1000000).toFixed(1)}M`;
     if (abs >= 1000) return `${sign}$${Math.round(abs / 1000)}k`;
     return `${sign}$${Math.round(abs)}`;
-  }
-
-  function fmtPct(num, digits = 1) {
-    return `${Number(num).toFixed(digits)}%`;
   }
 
   function escapeHtml(str) {
@@ -158,6 +123,7 @@ import {
     const cfg = getTaxYearConfig(activeTaxYear);
     const sel = document.getElementById('select-tax-year');
     if (sel && String(sel.value) !== String(cfg.taxYear)) sel.value = String(cfg.taxYear);
+    setRadioGroup('setup_tax_year', String(cfg.taxYear));
     setText('tax-year-citation', `${cfg.bracketsSource.split(' (')[0]} · ${cfg.limitsSource.split(' (')[0]}`);
 
     const dy = document.getElementById('input-death-year');
@@ -202,31 +168,43 @@ import {
   }
 
   function syncYearOfDeathNote() {
-    const rbdAfter = document.getElementById('rbd-after');
+    const rbdBefore = document.getElementById('rbd-before');
     const note = document.getElementById('yod-rmd-note');
-    if (note && rbdAfter) note.hidden = !rbdAfter.checked;
+    if (note && rbdBefore) note.hidden = Boolean(rbdBefore.checked);
+  }
+
+  function syncDeathTimingUi() {
+    const known = document.getElementById('death-timing-known');
+    const row = document.getElementById('death-year-row');
+    if (row && known) row.hidden = !known.checked;
   }
 
   // -----------------------------------------------------------------
-  // READ RAW INPUTS (preserves raw strings for strict validation)
+  // READ RAW INPUTS (preserves raw strings for strict contract validation)
   // -----------------------------------------------------------------
   function readRawInheritedParams() {
-    const scopeKey = getElValue('input-beneficiary-scope', INH_DEFAULTS.scope);
-    const scopeInfo = SCOPE_MAP[scopeKey] || SCOPE_MAP.nedb_traditional;
+    const accountRadio = document.querySelector('input[name="account_type"]:checked');
+    const deathTimingRadio = document.querySelector('input[name="death_timing"]:checked');
     const statusRadio = document.querySelector('input[name="filing_status"]:checked');
     const incomeTypeRadio = document.querySelector('input[name="income_type"]:checked');
-    const rbdAfter = document.getElementById('rbd-after');
+    const rbdRadio = document.querySelector('input[name="rbd_status"]:checked');
 
     return {
       taxYear: activeTaxYear,
-      scopeKey,
-      accountType: scopeInfo.accountType,
-      beneficiaryClass: scopeInfo.beneficiaryClass,
+      alternativeKey: selectedAlternativeKey,
+      includeTimeAdjusted: showTimeAdjusted,
+      allowConditionalPreview,
+      activeBranchKey,
+      accountType: accountRadio ? accountRadio.value : INH_DEFAULTS.accountType,
+      beneficiaryClass: getElValue('input-beneficiary-category', INH_DEFAULTS.beneficiaryClass),
+      deathTiming: deathTimingRadio ? deathTimingRadio.value : INH_DEFAULTS.deathTiming,
+      ownerBirthDate: getElValue('input-gap-owner-dob', '') || getElValue('input-owner-birth-date', ''),
+      beneficiaryBirthDate: getElValue('input-gap-ben-dob', ''),
       balance: getElValue('input-balance', INH_DEFAULTS.balance),
       baseIncome: getElValue('input-income', INH_DEFAULTS.income),
       incomeType: incomeTypeRadio ? incomeTypeRadio.value : INH_DEFAULTS.incomeType,
       filingStatus: statusRadio ? statusRadio.value : INH_DEFAULTS.status,
-      diedAfterRBD: rbdAfter ? rbdAfter.checked : true,
+      rbdStatus: rbdRadio ? rbdRadio.value : INH_DEFAULTS.rbdStatus,
       ownerDeathYear: getElValue('input-death-year', INH_DEFAULTS.deathYear),
       annualGrowthRate: getElValue('input-growth', INH_DEFAULTS.growth),
       stateRateKey: getElValue('input-state', INH_DEFAULTS.state),
@@ -341,6 +319,11 @@ import {
     if (raw === null || raw === undefined || raw === '') return;
     const el = document.getElementById(id);
     if (el) el.value = raw;
+  }
+
+  function clearVal(id) {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
   }
 
   function setInputAndSlider(inputId, sliderId, raw) {
@@ -588,102 +571,350 @@ import {
   }
 
   // -----------------------------------------------------------------
-  // RENDER 1: INHERITED IRA (SYNCHRONOUS FROM SINGLE FROZEN SNAPSHOT)
+  // EXACT 10-YEAR AGE-GAP CHECKER (26 CFR § 1.401(a)(9)-4(e)(7))
+  // -----------------------------------------------------------------
+  function updateAgeGapHelper() {
+    const ownerDob = getElValue('input-gap-owner-dob', '');
+    const benDob = getElValue('input-gap-ben-dob', '');
+    const noteEl = document.getElementById('age-gap-classification-note');
+    if (!noteEl) return;
+
+    if (!ownerDob || !benDob) {
+      noteEl.hidden = true;
+      noteEl.textContent = '';
+      return;
+    }
+    const res = checkTenYearAgeGapEligibility({ ownerBirthDate: ownerDob, beneficiaryBirthDate: benDob });
+    noteEl.hidden = false;
+    noteEl.textContent = res.explanation;
+    lastEditedLabel = 'Exact birth-date 10-year age-gap check';
+    renderInherited(true);
+  }
+
+  // -----------------------------------------------------------------
+  // GUIDED 5-STEP SETUP NAVIGATION
+  // -----------------------------------------------------------------
+  function syncSetupSteps() {
+    const form = document.getElementById('calc-form');
+    if (!form) return;
+    form.setAttribute('data-setup-mode', setupMode);
+
+    const modeBtn = document.getElementById('btn-setup-mode-toggle');
+    if (modeBtn) {
+      const isAll = setupMode === 'all';
+      modeBtn.textContent = isAll ? 'Step-by-step' : 'Show all steps';
+      modeBtn.setAttribute('aria-pressed', isAll ? 'true' : 'false');
+    }
+
+    document.querySelectorAll('#calc-form .setup-step').forEach(fs => {
+      const stepNum = Number(fs.dataset.step);
+      const visible = setupMode === 'all' || stepNum === currentSetupStep;
+      fs.hidden = !visible;
+      fs.classList.toggle('active', stepNum === currentSetupStep);
+    });
+
+    document.querySelectorAll('#setup-stepper .setup-step-btn').forEach(btn => {
+      const stepNum = Number(btn.dataset.gotoStep);
+      const isCur = stepNum === currentSetupStep;
+      btn.classList.toggle('active', isCur);
+      if (isCur) btn.setAttribute('aria-current', 'step');
+      else btn.removeAttribute('aria-current');
+    });
+
+    const prevBtn = document.getElementById('btn-step-prev');
+    const nextBtn = document.getElementById('btn-step-next');
+    if (prevBtn) prevBtn.disabled = currentSetupStep <= 1;
+    if (nextBtn) {
+      nextBtn.disabled = currentSetupStep >= 5;
+      nextBtn.textContent = currentSetupStep === 4 ? 'Review →' : (currentSetupStep >= 5 ? 'Complete' : 'Next →');
+    }
+    setText('setup-nav-status', `Step ${currentSetupStep} of 5`);
+  }
+
+  function goToSetupStep(stepNum, focusLegend = false) {
+    const clamped = Math.max(1, Math.min(5, Number(stepNum) || 1));
+    currentSetupStep = clamped;
+    syncSetupSteps();
+    const live = document.getElementById('setup-step-live');
+    if (live) live.textContent = `Showing setup step ${clamped} of 5.`;
+    if (focusLegend) {
+      const targetBtn = document.querySelector(`#setup-stepper .setup-step-btn[data-goto-step="${clamped}"]`);
+      if (targetBtn) targetBtn.focus();
+    }
+  }
+
+  function renderSetupReviewChecklist(raw, contract) {
+    const list = document.getElementById('setup-review-checklist');
+    if (!list) return;
+
+    const ac = ACCOUNT_TYPES[raw.accountType] || ACCOUNT_TYPES.unknown;
+    const bc = BENEFICIARY_CATEGORIES[raw.beneficiaryClass] || BENEFICIARY_CATEGORIES.unknown;
+    const dtLabel = raw.deathTiming === 'before_2020'
+      ? '2019 or earlier (pre-SECURE Act)'
+      : (raw.deathTiming === 'unknown' ? 'Unknown death year' : `Owner died in ${raw.ownerDeathYear} (deadline Dec 31, ${Number(raw.ownerDeathYear) + 10})`);
+    const rbdLabel = raw.rbdStatus === 'unknown'
+      ? 'Unknown — comparing both before-RBD & on/after-RBD branches'
+      : (raw.rbdStatus === 'after' ? 'On or after RBD (annual Table I RMDs)' : 'Before RBD (no Years 1–9 RMDs)');
+
+    const items = [
+      {
+        step: 1,
+        title: '1. Account & tax year',
+        detail: `${ac.label} · ${raw.taxYear} IRS rules`,
+        tone: ac.supported ? 'ok' : (ac.uncertain ? 'warn' : 'error')
+      },
+      {
+        step: 2,
+        title: '2. Beneficiary category',
+        detail: bc.shortLabel || bc.label,
+        tone: (bc.supported && !(contract.ageGapCheck?.valid && contract.ageGapCheck?.isWithinTenYears))
+          ? 'ok'
+          : (bc.uncertain ? 'warn' : 'error')
+      },
+      {
+        step: 3,
+        title: '3. Dates & owner RBD',
+        detail: `${dtLabel} · ${rbdLabel}`,
+        tone: raw.deathTiming === 'before_2020' ? 'error' : ((raw.deathTiming === 'unknown' || raw.rbdStatus === 'unknown') ? 'warn' : 'ok')
+      },
+      {
+        step: 4,
+        title: '4. User assumptions',
+        detail: contract.hasProjections
+          ? `${fmt(contract.primaryResult.params.balance)} balance · ${fmt(contract.primaryResult.params.baseIncome)} ${contract.primaryResult.params.incomeType} · ${fmtPct(contract.primaryResult.params.annualGrowthRate)} return · ${fmtPct(contract.primaryResult.stateRate * 100, 1)} state`
+          : (contract.errors.length ? contract.errors.map(e => e.message).join(' ') : 'Paused until rule questions are resolved.'),
+        tone: contract.errors.length > 0 ? 'error' : (contract.hasProjections ? 'ok' : 'warn')
+      }
+    ];
+
+    list.innerHTML = items.map(it => `
+      <li class="setup-review-item status-${it.tone}">
+        <div>
+          <strong>${escapeHtml(it.title)}</strong>
+          <span>${escapeHtml(it.detail)}</span>
+        </div>
+        <button type="button" class="btn-mode-link" data-review-jump="${it.step}">Edit</button>
+      </li>
+    `).join('');
+
+    list.querySelectorAll('[data-review-jump]').forEach(btn => {
+      btn.addEventListener('click', () => goToSetupStep(Number(btn.dataset.reviewJump), true));
+    });
+
+    // Update stepper tone badges
+    items.forEach(it => {
+      const btn = document.querySelector(`#setup-stepper .setup-step-btn[data-goto-step="${it.step}"]`);
+      if (!btn) return;
+      btn.classList.toggle('is-complete', it.tone === 'ok');
+      btn.classList.toggle('is-warn', it.tone === 'warn');
+      btn.classList.toggle('is-error', it.tone === 'error');
+    });
+  }
+
+  function renderCompactAssumptionsSummary(contract) {
+    const grid = document.getElementById('assumptions-summary-grid');
+    if (!grid || !contract.hasProjections) return;
+    const rc = contract.assumptionsSummary.ruleClassification;
+    const tx = contract.assumptionsSummary.taxAssumptions;
+    const gr = contract.assumptionsSummary.growthAssumptions;
+
+    grid.innerHTML = `
+      <div class="assumption-col">
+        <strong>Rule scope (${rc.taxYear})</strong>
+        <span>${escapeHtml(rc.accountLabel)}</span>
+        <span>${escapeHtml(rc.beneficiaryLabel)}</span>
+        <span>Death ${rc.ownerDeathYear} &rarr; Dec 31, ${rc.finalDeadlineDate.slice(0, 4)}</span>
+        <span>${rc.effectiveDiedAfterRBD ? 'On/after RBD (Table I RMDs)' : 'Before RBD (no Y1–9 RMDs)'}</span>
+      </div>
+      <div class="assumption-col">
+        <strong>Tax assumptions</strong>
+        <span>${escapeHtml(tx.filingStatusLabel)} · ${tx.incomeType === 'gross' ? `${fmt(tx.stdDeduction)} std. ded.` : 'Taxable base'}</span>
+        <span>Base income: ${fmt(tx.baseIncome)} (${fmtPct(tx.incomeGrowthRate)}/yr)</span>
+        <span>State rate: ${fmtPct(tx.stateRatePct, tx.stateRatePct === 0 ? 0 : 2)} flat</span>
+        <span>Frozen ${escapeHtml(rc.bracketsSource)}</span>
+      </div>
+      <div class="assumption-col">
+        <strong>Growth assumptions</strong>
+        <span>Start balance: ${fmt(gr.startingBalance)}</span>
+        <span>Assumed return: ${fmtPct(gr.annualGrowthRate)}/yr</span>
+        <span>Smoothed growth: ${fmt(gr.optTotalGrowth)}</span>
+        <span>Alt. growth: ${fmt(gr.altTotalGrowth)}</span>
+      </div>
+    `;
+  }
+
+  function renderCalculationTrace(contract) {
+    const tbody = document.getElementById('calc-trace-tbody');
+    if (!tbody || !contract.hasProjections) return;
+    tbody.innerHTML = contract.calculationTrace.map(row => `
+      <tr>
+        <th scope="row"><strong>Yr ${row.year} (${row.calendarYear})</strong><span class="trace-sub">Age ${row.age}</span></th>
+        <td class="tabular-nums">${fmt(row.startingBalance)} + ${fmt(row.growth)}<span class="trace-sub">= ${fmt(row.balanceBefore)} pre-w/d (${fmtPct(row.growthRatePct)})</span></td>
+        <td class="tabular-nums">${escapeHtml(row.rmdFormula)}<span class="trace-sub"><a href="${row.rmdUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.rmdCitation)}</a></span></td>
+        <td class="tabular-nums">${fmt(row.taxableBase)}<span class="trace-sub"><a href="${row.bracketsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.stdDedCitation)}</a></span></td>
+        <td class="tabular-nums">${fmt(row.optWithdrawal)} &rarr; <strong>${fmt(row.optTotalTax)}</strong><span class="trace-sub">Fed ${fmt(row.optFederalTax)} + State ${fmt(row.optStateTax)} · ${row.optTopBracket}% top</span></td>
+        <td class="tabular-nums">${fmt(row.optNetDistribution)} net<span class="trace-sub">End bal.: ${fmt(row.optEndingBalance)}</span></td>
+      </tr>
+    `).join('');
+  }
+
+  function renderUncertaintyCard(contract) {
+    const card = document.getElementById('inherited-uncertainty-card');
+    if (!card) return;
+    const u = contract.uncertainty;
+    if (!u || !u.hasUncertainty) {
+      card.hidden = true;
+      return;
+    }
+
+    card.hidden = false;
+    const badge = document.getElementById('uncertainty-badge');
+    const title = document.getElementById('uncertainty-title');
+    const msg = document.getElementById('uncertainty-message');
+    const reasonsList = document.getElementById('uncertainty-reasons-list');
+    const verifyBox = document.getElementById('uncertainty-verify-box');
+    const stepsList = document.getElementById('uncertainty-steps-list');
+    const branchGrid = document.getElementById('uncertainty-branches-grid');
+    const btnPreview = document.getElementById('btn-preview-conditional');
+    const btnExitPreview = document.getElementById('btn-exit-conditional');
+
+    if (badge) {
+      badge.textContent = contract.status === 'uncertain_dual_branch'
+        ? 'Two Valid Scenarios'
+        : (contract.status === 'uncertain_conditional' ? 'Conditional Preview' : 'Needs Verification');
+    }
+    if (title) {
+      title.textContent = contract.status === 'uncertain_dual_branch'
+        ? 'RBD status unknown — comparing both valid IRS branches'
+        : (contract.status === 'uncertain_conditional'
+          ? 'Conditional Traditional-NEDB preview (verify before acting)'
+          : contract.reasonTitle || 'Required scenario details are unknown');
+    }
+    if (msg) msg.textContent = contract.reasonMessage;
+
+    if (reasonsList) {
+      reasonsList.hidden = !u.blockingReasons.length;
+      reasonsList.innerHTML = u.blockingReasons.map(r => `<li>${escapeHtml(r)}</li>`).join('');
+    }
+    if (verifyBox && stepsList) {
+      verifyBox.hidden = !u.verificationSteps.length;
+      stepsList.innerHTML = u.verificationSteps.map(s => `<li>${escapeHtml(s)}</li>`).join('');
+    }
+    if (btnPreview) btnPreview.hidden = !(contract.status === 'uncertain_blocked');
+    if (btnExitPreview) btnExitPreview.hidden = !(contract.status === 'uncertain_conditional');
+
+    if (branchGrid) {
+      if (u.dualRbdBranches && contract.branches) {
+        branchGrid.hidden = false;
+        const bBefore = contract.branches.beforeRbd;
+        const bAfter = contract.branches.afterRbd;
+        branchGrid.innerHTML = [bBefore, bAfter].map(br => {
+          const isAct = contract.activeBranchKey === br.key;
+          const t = br.comparison.totals;
+          const yr1Rmd = br.result.scenario1.schedule[0].minRMD;
+          return `
+            <button type="button" class="branch-card${isAct ? ' active' : ''}" data-select-branch="${br.key}" aria-pressed="${isAct ? 'true' : 'false'}">
+              <span class="branch-card-title">${escapeHtml(br.label)}${isAct ? ' · Active' : ''}</span>
+              <span class="branch-card-meta">Yr 1 min RMD: ${fmt(yr1Rmd)}</span>
+              <span class="branch-card-meta">Projected tax: ${fmt(t.optTotalTax)} (alt ${fmt(t.altTotalTax)})</span>
+              <span class="branch-card-meta">Est. net proceeds: ${fmt(t.optNetAfterTax)} (alt ${fmt(t.altNetAfterTax)})</span>
+            </button>
+          `;
+        }).join('');
+        branchGrid.querySelectorAll('[data-select-branch]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeBranchKey = btn.dataset.selectBranch === 'beforeRbd' ? 'beforeRbd' : 'afterRbd';
+            lastEditedLabel = `Active RBD branch (${activeBranchKey === 'beforeRbd' ? 'Before RBD' : 'On/after RBD'})`;
+            renderInherited(true);
+          });
+        });
+      } else {
+        branchGrid.hidden = true;
+        branchGrid.innerHTML = '';
+      }
+    }
+  }
+
+  // -----------------------------------------------------------------
+  // RENDER 1: INHERITED IRA (SINGLE IMMUTABLE `activeContract` SOURCE)
   // -----------------------------------------------------------------
   function renderInherited(force = false) {
     if (!document.getElementById('input-balance')) return;
     syncYearOfDeathNote();
+    syncDeathTimingUi();
     syncCustomStateVisibility();
 
     const raw = readRawInheritedParams();
-    const validation = validateInheritedAssumptions(raw);
-    const scopeInfo = SCOPE_MAP[raw.scopeKey] || SCOPE_MAP.nedb_traditional;
-    const cfg = getTaxYearConfig(activeTaxYear);
+    const memoKey = JSON.stringify(raw);
+    if (!force && memoKey === lastInheritedKey && activeContract) return;
+    lastInheritedKey = memoKey;
 
-    const dyError = validation.errors.find(e => e.field === 'ownerDeathYear');
+    const contract = evaluateInheritedScenarioContract(raw);
+    activeContract = contract;
+    const cfg = contract.taxYearConfig;
+
+    // Inline death-year warning
+    const dyError = contract.errors.find(e => e.field === 'ownerDeathYear');
     const dyWarn = document.getElementById('death-year-warning');
     if (dyWarn) {
       dyWarn.hidden = !dyError;
       if (dyError) dyWarn.textContent = dyError.message;
     }
 
+    renderSetupReviewChecklist(raw, contract);
+    renderUncertaintyCard(contract);
+
     const unsupportedCard = document.getElementById('inherited-unsupported-card');
     const supportedWrap = document.getElementById('inherited-supported-results');
+    const valBanner = document.getElementById('inherited-validation-banner');
 
-    if (!validation.supported) {
+    if (contract.status === 'unsupported') {
       if (unsupportedCard) {
         unsupportedCard.hidden = false;
-        const isDateScope = validation.scope.code === 'unsupported_pre_secure_act' || validation.scope.code === 'future_death_date';
-        setText(
-          'unsupported-scope-title',
-          isDateScope
-            ? `Owner death year is outside the SECURE Act 10-year window (2020–${cfg.maxSupportedDeathYear})`
-            : (scopeInfo.title || 'Scenario not supported by this 10-year optimizer')
-        );
-        setText('unsupported-scope-reason', validation.scope.reason || scopeInfo.reason || 'This scenario follows different IRS distribution rules.');
-        setText(
-          'unsupported-scope-authority',
-          isDateScope
-            ? 'Authority: Pre-SECURE Act IRC § 401(a)(9)(B)(iii) (2019 & earlier deaths) or tax years beyond selected IRS rule set.'
-            : (scopeInfo.authority || 'See our dated rule matrix in Methodology.')
-        );
+        setText('unsupported-scope-title', contract.reasonTitle);
+        setText('unsupported-scope-reason', contract.reasonMessage);
+        setText('unsupported-scope-authority', contract.authority);
       }
       if (supportedWrap) supportedWrap.hidden = true;
+      if (valBanner) valBanner.hidden = true;
       setExportsDisabled(true);
       setText('mobile-summary-text', 'Outside supported scope — see notice below');
-      lastInheritedKey = null;
       lastInheritedResult = null;
       lastComparison = null;
       return;
     }
 
     if (unsupportedCard) unsupportedCard.hidden = true;
-    if (supportedWrap) supportedWrap.hidden = false;
 
-    const valBanner = document.getElementById('inherited-validation-banner');
-    if (validation.errors.length > 0) {
-      if (valBanner) {
-        valBanner.hidden = false;
-        valBanner.textContent = `Check assumptions: ${validation.errors.map(e => e.message).join(' ')}`;
-      }
+    if (contract.status === 'uncertain_blocked') {
+      if (supportedWrap) supportedWrap.hidden = true;
+      if (valBanner) valBanner.hidden = true;
       setExportsDisabled(true);
-      setText('mobile-summary-text', 'Fix highlighted input error to update figures');
-      lastInheritedKey = null;
+      setText('mobile-summary-text', 'Additional facts needed — see verification card');
       lastInheritedResult = null;
       lastComparison = null;
       return;
     }
 
+    if (contract.status === 'invalid') {
+      if (supportedWrap) supportedWrap.hidden = true;
+      if (valBanner) {
+        valBanner.hidden = false;
+        valBanner.textContent = `Check assumptions: ${contract.errors.map(e => e.message).join(' ')}`;
+      }
+      setExportsDisabled(true);
+      setText('mobile-summary-text', 'Fix highlighted input error to update figures');
+      lastInheritedResult = null;
+      lastComparison = null;
+      return;
+    }
+
+    if (supportedWrap) supportedWrap.hidden = false;
     if (valBanner) { valBanner.hidden = true; valBanner.textContent = ''; }
     setExportsDisabled(false);
 
-    const memoKey = JSON.stringify([
-      raw.taxYear, raw.balance, raw.baseIncome, raw.incomeType, raw.filingStatus,
-      raw.diedAfterRBD, raw.ownerDeathYear, raw.annualGrowthRate, raw.stateRateKey,
-      raw.customStateRate, raw.beneficiaryAge, raw.incomeGrowthRate,
-      raw.discountRate, raw.reinvestTaxDragRate, selectedAlternativeKey, showTimeAdjusted
-    ]);
-    if (!force && memoKey === lastInheritedKey) return;
-    lastInheritedKey = memoKey;
-
-    const res = runInheritedSimulation({
-      taxYear: activeTaxYear,
-      balance: Number(raw.balance),
-      baseIncome: Number(raw.baseIncome),
-      incomeType: raw.incomeType,
-      filingStatus: raw.filingStatus,
-      diedAfterRBD: raw.diedAfterRBD,
-      ownerDeathYear: raw.ownerDeathYear,
-      annualGrowthRate: Number(raw.annualGrowthRate),
-      stateRateKey: raw.stateRateKey,
-      customStateRate: raw.stateRateKey === 'CUSTOM' ? Number(raw.customStateRate) : 0,
-      beneficiaryAge: Number(raw.beneficiaryAge),
-      incomeGrowthRate: Number(raw.incomeGrowthRate),
-      discountRate: Number(raw.discountRate),
-      reinvestTaxDragRate: Number(raw.reinvestTaxDragRate)
-    });
-
-    const comp = buildScenarioComparison(res, selectedAlternativeKey);
+    const res = contract.primaryResult;
+    const comp = contract.primaryComparison;
     lastInheritedResult = res;
     lastComparison = comp;
 
@@ -692,6 +923,7 @@ import {
     const altMeta = comp.alternativeMeta;
 
     updateAssumptionsSummaryChips(a, res.stateRate, cfg);
+    renderCompactAssumptionsSummary(contract);
 
     document.querySelectorAll('.btn-preset[data-balance]').forEach(btn => {
       const b = parseFloat(btn.dataset.balance);
@@ -705,12 +937,20 @@ import {
       btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     });
 
-    // Balanced 2×2 Tradeoff Scorecard (ALL written synchronously from frozen `comp`)
-    setText('hero-plan-badge', `Tax Year ${comp.taxYear} · Frozen-Bracket Illustration · Not Advice`);
+    const badgeSuffix = contract.status === 'uncertain_conditional'
+      ? ' · Conditional Preview'
+      : (contract.status === 'uncertain_dual_branch'
+        ? (contract.activeBranchKey === 'beforeRbd' ? ' · Branch: Before RBD' : ' · Branch: On/After RBD')
+        : '');
+
+    // Clearly Separated Scorecard: Projected Tax | Estimated Net Proceeds | Assumed Investment Growth
+    setText('hero-plan-badge', `Tax Year ${comp.taxYear}${badgeSuffix} · Frozen-Bracket Illustration · Not Advice`);
     setText('hero-total-tax', `${fmt(t.optTotalTax)} (${fmtPct(t.optEffectiveRate)})`);
     setText('hero-total-tax-sub', `Alt: ${fmt(t.altTotalTax)} (${fmtPct(t.altEffectiveRate)}) · Diff: ${fmtSigned(t.taxDiff)}`);
     setText('hero-net-total', fmt(t.optNetAfterTax));
     setText('hero-net-sub', `Alt: ${fmt(t.altNetAfterTax)} · Diff: ${fmtSigned(t.netAfterTaxDiff)} (uninvested)`);
+    setText('hero-total-growth', fmt(t.optTotalGrowth));
+    setText('hero-growth-sub', `Alt: ${fmt(t.altTotalGrowth)} at ${fmtPct(a.annualGrowthRate)}/yr (assumption)`);
     setText('hero-y1-withdrawal', fmt(comp.rows[0].optWithdrawal));
     setText('hero-y1-tax', `Alt: ${fmt(comp.rows[0].altWithdrawal)} · Est. tax: ${fmt(comp.rows[0].optTax)} vs. ${fmt(comp.rows[0].altTax)}`);
     setText('hero-y10-withdrawal', fmt(comp.rows[9].optWithdrawal));
@@ -732,7 +972,7 @@ import {
       }
     }
 
-    // Neutral Tradeoff Narrative (never equates lower tax with automatically higher wealth)
+    // Neutral Tradeoff Narrative
     if (a.balance === 0) {
       setText(
         'savings-basis',
@@ -747,7 +987,7 @@ import {
         : `${fmt(Math.abs(t.netAfterTaxDiff))} ${t.netAfterTaxDiff > 0 ? 'higher' : 'lower'} nominal uninvested net payouts (${fmt(t.optNetAfterTax)} vs. ${fmt(t.altNetAfterTax)})`;
       setHTML(
         'savings-basis',
-        `<strong>Tradeoff summary (${comp.taxYear} rules, unindexed):</strong> Compared to <strong>${escapeHtml(altMeta.shortName)}</strong>, Tax-bracket smoothing models ${taxClause} and ${netClause}. Lower total tax does not automatically mean higher nominal wealth when positive growth compounds longer inside the deferred account — enable the optional reinvestment view above to compare time-adjusted outcomes.`
+        `<strong>Tradeoff summary (${comp.taxYear} rules, unindexed):</strong> Compared to <strong>${escapeHtml(altMeta.shortName)}</strong>, Tax-bracket smoothing models ${taxClause}, ${netClause}, and ${fmt(t.optTotalGrowth)} vs. ${fmt(t.altTotalGrowth)} in assumed compounding growth at ${fmtPct(a.annualGrowthRate)}/yr. Lower total tax does not automatically mean higher nominal wealth when positive growth compounds longer inside the deferred account.`
       );
     }
 
@@ -850,6 +1090,7 @@ import {
       `).join('');
     }
 
+    renderCalculationTrace(contract);
     renderProvenancePanel(res, comp);
   }
 
@@ -907,13 +1148,14 @@ import {
   }
 
   function downloadComparisonCsv() {
-    if (!lastInheritedResult) return;
-    const csv = buildComparisonCsv(lastInheritedResult, selectedAlternativeKey, { includeTimeAdjusted: showTimeAdjusted });
+    if (!activeContract || !activeContract.hasProjections) return;
+    const csv = buildContractCsv(activeContract, { includeTimeAdjusted: showTimeAdjusted });
+    if (!csv) return;
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `inherited-ira-comparison-${lastInheritedResult.taxYear}.csv`;
+    link.download = `inherited-ira-comparison-${activeContract.taxYear}.csv`;
     link.style.display = 'none';
     document.body.appendChild(link);
     link.click();
@@ -1326,9 +1568,10 @@ import {
 
       <section class="pr-callout">
         <div class="pr-callout-main">
-          <div class="pr-label">Cumulative 10-yr est. tax (Smoothed vs. ${escapeHtml(altMeta.shortName)})</div>
+          <div class="pr-label">Projected 10-yr tax (Smoothed vs. ${escapeHtml(altMeta.shortName)})</div>
           <div class="pr-savings">${fmt(t.optTotalTax)} vs. ${fmt(t.altTotalTax)}</div>
-          <p class="pr-sub">Tax diff: <strong>${fmtSigned(t.taxDiff)}</strong> · Nominal net diff: <strong>${fmtSigned(t.netAfterTaxDiff)}</strong> (illustrative, not guaranteed).</p>
+          <p class="pr-sub">Tax diff: <strong>${fmtSigned(t.taxDiff)}</strong> · Estimated net diff: <strong>${fmtSigned(t.netAfterTaxDiff)}</strong> · Assumed growth: <strong>${fmt(t.optTotalGrowth)} vs. ${fmt(t.altTotalGrowth)}</strong> (illustrative, not guaranteed).</p>
+          ${activeContract?.uncertainty?.hasUncertainty ? `<p class="pr-sub"><strong>Uncertainty disclosure:</strong> ${escapeHtml(activeContract.reasonMessage)}</p>` : ''}
         </div>
         <div class="pr-kpi-row">
           <div class="pr-kpi">
@@ -1337,7 +1580,7 @@ import {
             Smoothed vs. ${escapeHtml(altMeta.shortName)}
           </div>
           <div class="pr-kpi">
-            <span class="pr-label">Nominal net payouts</span>
+            <span class="pr-label">Estimated net proceeds</span>
             <strong>${fmt(t.optNetAfterTax)} vs ${fmt(t.altNetAfterTax)}</strong>
             Uninvested IRA distributions
           </div>
@@ -1405,7 +1648,9 @@ import {
   }
 
   function applyInheritedPreset(data, label = null) {
-    if (data.scope !== undefined) setVal('input-beneficiary-scope', data.scope);
+    if (data.accountType !== undefined) setRadioGroup('account_type', data.accountType);
+    if (data.beneficiaryClass !== undefined) setVal('input-beneficiary-category', data.beneficiaryClass);
+    if (data.deathTiming !== undefined) setRadioGroup('death_timing', data.deathTiming);
     if (data.balance !== undefined) setInputAndSlider('input-balance', 'slider-balance', data.balance);
     if (data.income !== undefined) setInputAndSlider('input-income', 'slider-income', data.income);
     if (data.growth !== undefined) setInputAndSlider('input-growth', 'slider-growth', data.growth);
@@ -1471,7 +1716,7 @@ import {
     syncSlider('input-growth', 'slider-growth', 'Expected annual return', renderInherited);
 
     const fieldLabels = {
-      'input-beneficiary-scope': 'Account & beneficiary scenario',
+      'input-beneficiary-category': 'Beneficiary relationship / category',
       'input-state': 'State income tax',
       'input-custom-state': 'Custom state tax rate',
       'input-death-year': 'Owner year of death',
@@ -1484,9 +1729,70 @@ import {
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+        if (id === 'input-beneficiary-category') allowConditionalPreview = false;
         lastEditedLabel = label;
         renderInherited();
       });
+    });
+
+    // Guided 5-step stepper wiring
+    syncSetupSteps();
+    const stepBtns = Array.from(document.querySelectorAll('#setup-stepper .setup-step-btn'));
+    stepBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => goToSetupStep(Number(btn.dataset.gotoStep), false));
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const next = e.key === 'ArrowRight'
+            ? stepBtns[(idx + 1) % stepBtns.length]
+            : stepBtns[(idx - 1 + stepBtns.length) % stepBtns.length];
+          next.focus();
+          goToSetupStep(Number(next.dataset.gotoStep), false);
+        }
+      });
+    });
+    const modeToggle = document.getElementById('btn-setup-mode-toggle');
+    if (modeToggle) {
+      modeToggle.addEventListener('click', () => {
+        setupMode = setupMode === 'guided' ? 'all' : 'guided';
+        syncSetupSteps();
+      });
+    }
+    const prevStepBtn = document.getElementById('btn-step-prev');
+    const nextStepBtn = document.getElementById('btn-step-next');
+    if (prevStepBtn) prevStepBtn.addEventListener('click', () => goToSetupStep(currentSetupStep - 1, true));
+    if (nextStepBtn) nextStepBtn.addEventListener('click', () => goToSetupStep(currentSetupStep + 1, true));
+
+    const editSummaryBtn = document.getElementById('btn-edit-setup-summary');
+    if (editSummaryBtn) editSummaryBtn.addEventListener('click', () => {
+      goToSetupStep(1, true);
+      document.getElementById('inh-input-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    const jumpUncertainBtn = document.getElementById('btn-jump-uncertain-step');
+    if (jumpUncertainBtn) jumpUncertainBtn.addEventListener('click', () => {
+      const raw = readRawInheritedParams();
+      const target = raw.accountType === 'unknown' ? 1 : (raw.beneficiaryClass === 'unknown' ? 2 : 3);
+      goToSetupStep(target, true);
+    });
+
+    const previewCondBtn = document.getElementById('btn-preview-conditional');
+    const exitCondBtn = document.getElementById('btn-exit-conditional');
+    if (previewCondBtn) previewCondBtn.addEventListener('click', () => {
+      allowConditionalPreview = true;
+      lastEditedLabel = 'Conditional preview enabled (verify facts)';
+      renderInherited(true);
+    });
+    if (exitCondBtn) exitCondBtn.addEventListener('click', () => {
+      allowConditionalPreview = false;
+      lastEditedLabel = 'Conditional preview hidden';
+      renderInherited(true);
+    });
+
+    // Optional exact DOB 10-year age-gap checker
+    ['input-gap-owner-dob', 'input-gap-ben-dob'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', updateAgeGapHelper);
     });
 
     // Optional time-adjusted checkbox
@@ -1513,10 +1819,22 @@ import {
           const tile = r.closest('.radio-tile, .seg-pill');
           if (tile) tile.classList.toggle('active', r.checked);
         });
-        lastEditedLabel = radio.name === 'filing_status'
-          ? 'Filing status'
-          : (radio.name === 'income_type' ? 'Income basis' : 'Owner RBD status');
-        renderInherited();
+        if (radio.name === 'setup_tax_year') {
+          activeTaxYear = Number(radio.value) === 2027 ? 2027 : 2026;
+          syncTaxYearUi();
+          lastEditedLabel = `Tax rule year (${activeTaxYear} IRS rules)`;
+        } else if (radio.name === 'account_type') {
+          allowConditionalPreview = false;
+          lastEditedLabel = 'Inherited account type';
+        } else if (radio.name === 'death_timing') {
+          allowConditionalPreview = false;
+          lastEditedLabel = 'Owner death timing';
+        } else {
+          lastEditedLabel = radio.name === 'filing_status'
+            ? 'Filing status'
+            : (radio.name === 'income_type' ? 'Income basis' : 'Owner RBD status');
+        }
+        renderInherited(true);
       });
     });
 
@@ -1538,12 +1856,15 @@ import {
         syncTaxYearUi();
         selectedAlternativeKey = 1;
         showTimeAdjusted = false;
+        allowConditionalPreview = false;
+        activeBranchKey = 'afterRbd';
         if (taToggle) taToggle.checked = false;
         if (taInputs) taInputs.hidden = true;
-        setVal('input-owner-birth-date', '');
-        setVal('input-owner-death-date', '');
-        const rbdNote = document.getElementById('rbd-date-classification-note');
-        if (rbdNote) { rbdNote.hidden = true; rbdNote.textContent = ''; }
+        ['input-owner-birth-date', 'input-owner-death-date', 'input-gap-owner-dob', 'input-gap-ben-dob'].forEach(clearVal);
+        ['rbd-date-classification-note', 'age-gap-classification-note'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) { el.hidden = true; el.textContent = ''; }
+        });
         document.querySelectorAll('.btn-preset[data-balance]').forEach(b => {
           b.classList.toggle('active', b.dataset.balance === '250000');
         });
@@ -1557,7 +1878,18 @@ import {
     const resetScopeBtn = document.getElementById('btn-reset-supported-scope');
     if (resetScopeBtn) {
       resetScopeBtn.addEventListener('click', () => {
-        setVal('input-beneficiary-scope', 'nedb_traditional');
+        allowConditionalPreview = false;
+        setRadioGroup('account_type', 'traditional_inherited');
+        setVal('input-beneficiary-category', 'non_eligible_designated_beneficiary');
+        setRadioGroup('death_timing', 'known_2020_plus');
+        clearVal('input-gap-owner-dob');
+        clearVal('input-gap-ben-dob');
+        clearVal('input-owner-birth-date');
+        clearVal('input-owner-death-date');
+        const agNote = document.getElementById('age-gap-classification-note');
+        if (agNote) { agNote.hidden = true; agNote.textContent = ''; }
+        const rbdNote = document.getElementById('rbd-date-classification-note');
+        if (rbdNote) { rbdNote.hidden = true; rbdNote.textContent = ''; }
         const cfg = getTaxYearConfig(activeTaxYear);
         const dy = document.getElementById('input-death-year');
         if (dy) {
@@ -1568,6 +1900,7 @@ import {
           }
         }
         lastEditedLabel = 'Account & beneficiary scenario';
+        goToSetupStep(1, false);
         renderInherited(true);
       });
     }

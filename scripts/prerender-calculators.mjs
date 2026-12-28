@@ -16,8 +16,7 @@ import {
   FILING_STATUS_LABELS,
   DEFAULT_INHERITED_PARAMS,
   getTaxYearConfig,
-  runInheritedSimulation,
-  buildScenarioComparison,
+  evaluateInheritedScenarioContract,
   runRothVsTradSimulation,
   runRmdSimulation
 } from '../assets/js/tax-data.js';
@@ -105,13 +104,59 @@ function buildStateSelectHtml() {
 }
 
 function buildInheritedDefaults() {
-  const res = runInheritedSimulation({ ...DEFAULT_INHERITED_PARAMS, taxYear: 2026 });
-  const comp = buildScenarioComparison(res, 1);
+  const contract = evaluateInheritedScenarioContract({ ...DEFAULT_INHERITED_PARAMS, taxYear: 2026 });
+  const res = contract.primaryResult;
+  const comp = contract.primaryComparison;
   const a = comp.sharedAssumptions;
   const t = comp.totals;
   const cfg = comp.taxYearConfig;
   const altMeta = comp.alternativeMeta;
+  const rc = contract.assumptionsSummary.ruleClassification;
+  const tx = contract.assumptionsSummary.taxAssumptions;
+  const gr = contract.assumptionsSummary.growthAssumptions;
   const statePct = fmtPct(res.stateRate * 100, res.stateRate === 0 ? 0 : 1);
+
+  const assumptionsGridHtml = `
+      <div class="assumption-col">
+        <strong>Rule scope (${rc.taxYear})</strong>
+        <span>${escapeHtml(rc.accountLabel)}</span>
+        <span>${escapeHtml(rc.beneficiaryLabel)}</span>
+        <span>Death ${rc.ownerDeathYear} &rarr; Dec 31, ${rc.finalDeadlineDate.slice(0, 4)}</span>
+        <span>${rc.effectiveDiedAfterRBD ? 'On/after RBD (Table I RMDs)' : 'Before RBD (no Y1–9 RMDs)'}</span>
+      </div>
+      <div class="assumption-col">
+        <strong>Tax assumptions</strong>
+        <span>${escapeHtml(tx.filingStatusLabel)} · ${tx.incomeType === 'gross' ? `${fmt(tx.stdDeduction)} std. ded.` : 'Taxable base'}</span>
+        <span>Base income: ${fmt(tx.baseIncome)} (${fmtPct(tx.incomeGrowthRate)}/yr)</span>
+        <span>State rate: ${fmtPct(tx.stateRatePct, tx.stateRatePct === 0 ? 0 : 2)} flat</span>
+        <span>Frozen ${escapeHtml(rc.bracketsSource)}</span>
+      </div>
+      <div class="assumption-col">
+        <strong>Growth assumptions</strong>
+        <span>Start balance: ${fmt(gr.startingBalance)}</span>
+        <span>Assumed return: ${fmtPct(gr.annualGrowthRate)}/yr</span>
+        <span>Smoothed growth: ${fmt(gr.optTotalGrowth)}</span>
+        <span>Alt. growth: ${fmt(gr.altTotalGrowth)}</span>
+      </div>
+  `;
+
+  const traceBodyHtml = contract.calculationTrace.map(row => `
+      <tr>
+        <th scope="row"><strong>Yr ${row.year} (${row.calendarYear})</strong><span class="trace-sub">Age ${row.age}</span></th>
+        <td class="tabular-nums">${fmt(row.startingBalance)} + ${fmt(row.growth)}<span class="trace-sub">= ${fmt(row.balanceBefore)} pre-w/d (${fmtPct(row.growthRatePct)})</span></td>
+        <td class="tabular-nums">${escapeHtml(row.rmdFormula)}<span class="trace-sub"><a href="${row.rmdUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.rmdCitation)}</a></span></td>
+        <td class="tabular-nums">${fmt(row.taxableBase)}<span class="trace-sub"><a href="${row.bracketsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.stdDedCitation)}</a></span></td>
+        <td class="tabular-nums">${fmt(row.optWithdrawal)} &rarr; <strong>${fmt(row.optTotalTax)}</strong><span class="trace-sub">Fed ${fmt(row.optFederalTax)} + State ${fmt(row.optStateTax)} · ${row.optTopBracket}% top</span></td>
+        <td class="tabular-nums">${fmt(row.optNetDistribution)} net<span class="trace-sub">End bal.: ${fmt(row.optEndingBalance)}</span></td>
+      </tr>
+  `).join('');
+
+  const reviewChecklistHtml = `
+      <li class="setup-review-item status-ok"><div><strong>1. Account &amp; tax year</strong><span>${escapeHtml(rc.accountLabel)} · ${rc.taxYear} IRS rules</span></div></li>
+      <li class="setup-review-item status-ok"><div><strong>2. Beneficiary category</strong><span>${escapeHtml(rc.beneficiaryLabel)}</span></div></li>
+      <li class="setup-review-item status-ok"><div><strong>3. Dates &amp; owner RBD</strong><span>Owner died in ${rc.ownerDeathYear} (deadline Dec 31, ${rc.finalDeadlineDate.slice(0, 4)}) · On or after RBD (annual Table I RMDs)</span></div></li>
+      <li class="setup-review-item status-ok"><div><strong>4. User assumptions</strong><span>${fmt(a.balance)} balance · ${fmt(a.baseIncome)} ${escapeHtml(a.incomeType)} · ${fmtPct(a.annualGrowthRate)} return · ${statePct} state</span></div></li>
+  `;
 
   const taxClause = Math.abs(t.taxDiff) < 1
     ? `virtually identical cumulative tax (${fmt(t.optTotalTax)})`
@@ -195,17 +240,22 @@ function buildInheritedDefaults() {
 
   return {
     'input-state': buildStateSelectHtml(),
+    'assumptions-summary-grid': assumptionsGridHtml,
+    'calc-trace-tbody': traceBodyHtml,
+    'setup-review-checklist': reviewChecklistHtml,
     'hero-plan-badge': `Tax Year ${comp.taxYear} · Frozen-Bracket Illustration · Not Advice`,
     'hero-total-tax': `${fmt(t.optTotalTax)} (${fmtPct(t.optEffectiveRate)})`,
     'hero-total-tax-sub': `Alt: ${fmt(t.altTotalTax)} (${fmtPct(t.altEffectiveRate)}) · Diff: ${fmtSigned(t.taxDiff)}`,
     'hero-net-total': fmt(t.optNetAfterTax),
     'hero-net-sub': `Alt: ${fmt(t.altNetAfterTax)} · Diff: ${fmtSigned(t.netAfterTaxDiff)} (uninvested)`,
+    'hero-total-growth': fmt(t.optTotalGrowth),
+    'hero-growth-sub': `Alt: ${fmt(t.altTotalGrowth)} at ${fmtPct(a.annualGrowthRate)}/yr (assumption)`,
     'hero-y1-withdrawal': fmt(comp.rows[0].optWithdrawal),
     'hero-y1-tax': `Alt: ${fmt(comp.rows[0].altWithdrawal)} · Est. tax: ${fmt(comp.rows[0].optTax)} vs. ${fmt(comp.rows[0].altTax)}`,
     'hero-y10-withdrawal': fmt(comp.rows[9].optWithdrawal),
     'hero-y10-tax': `Alt: ${fmt(comp.rows[9].altWithdrawal)} · Est. tax: ${fmt(t.optYear10Tax)} vs. ${fmt(t.altYear10Tax)}`,
     'mobile-summary-text': `Tax: ${fmt(t.optTotalTax)} vs ${fmt(t.altTotalTax)} · Net: ${fmt(t.optNetAfterTax)} vs ${fmt(t.altNetAfterTax)}`,
-    'savings-basis': `<strong>Tradeoff summary (${comp.taxYear} rules, unindexed):</strong> Compared to <strong>${escapeHtml(altMeta.shortName)}</strong>, Tax-bracket smoothing models ${taxClause} and ${netClause}. Lower total tax does not automatically mean higher nominal wealth when positive growth compounds longer inside the deferred account — enable the optional reinvestment view above to compare time-adjusted outcomes.`,
+    'savings-basis': `<strong>Tradeoff summary (${comp.taxYear} rules, unindexed):</strong> Compared to <strong>${escapeHtml(altMeta.shortName)}</strong>, Tax-bracket smoothing models ${taxClause}, ${netClause}, and ${fmt(t.optTotalGrowth)} vs. ${fmt(t.altTotalGrowth)} in assumed compounding growth at ${fmtPct(a.annualGrowthRate)}/yr. Lower total tax does not automatically mean higher nominal wealth when positive growth compounds longer inside the deferred account.`,
     'opt-total-withdrawn': fmt(t.optTotalWithdrawn),
     'opt-total-tax': `${fmt(t.optTotalTax)} (${fmtPct(t.optEffectiveRate)})`,
     'opt-year10-tax': fmt(t.optYear10Tax),

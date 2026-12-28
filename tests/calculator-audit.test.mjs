@@ -48,6 +48,13 @@ import {
   runInheritedSimulation,
   buildScenarioComparison,
   buildComparisonCsv,
+  buildContractCsv,
+  evaluateInheritedScenarioContract,
+  checkTenYearAgeGapEligibility,
+  parseLocaleNumber,
+  formatUsd,
+  formatSignedUsd,
+  formatPercent,
   sanitizeCsvCell,
   runRothVsTradSimulation,
   runRmdSimulation
@@ -1082,4 +1089,227 @@ test('Quoted percentages on methodology.html and states/index.html link inline t
     }
     assert.ok(pctBlocks > 0, `${rel} expected percentage-bearing elements to be audited`);
   }
+});
+
+// =========================================================================
+// 9. GUIDED SETUP, INDEPENDENT BOUNDARY FIXTURES, UNCERTAINTY & CONTRACT
+// =========================================================================
+test('Independent RBD cohort boundaries: 1949-06-30/07-01, 1950/1951, 1959/1960 & April 1', () => {
+  // 1949-06-30 -> age 70½ in 2019 -> RBD 2020-04-01
+  const b1 = determineOwnerRbdStatus({ ownerBirthDate: '1949-06-30', ownerDeathDate: '2020-03-31' });
+  assert.equal(b1.rmdAgeLabel, '70½');
+  assert.equal(b1.rbdDate, '2020-04-01');
+  assert.equal(b1.diedAfterRBD, false);
+
+  // 1949-07-01 -> age 72 in 2021 -> RBD 2022-04-01
+  const b2 = determineOwnerRbdStatus({ ownerBirthDate: '1949-07-01', ownerDeathDate: '2022-04-01' });
+  assert.equal(b2.rmdAgeLabel, '72');
+  assert.equal(b2.rbdDate, '2022-04-01');
+  assert.equal(b2.diedAfterRBD, true);
+
+  // 1950-12-31 -> age 72 in 2022 -> RBD 2023-04-01
+  const b3 = determineOwnerRbdStatus({ ownerBirthDate: '1950-12-31', ownerDeathDate: '2023-03-31' });
+  assert.equal(b3.rmdAgeLabel, '72');
+  assert.equal(b3.rbdDate, '2023-04-01');
+  assert.equal(b3.diedAfterRBD, false);
+
+  // 1951-01-01 -> age 73 in 2024 -> RBD 2025-04-01
+  const b4 = determineOwnerRbdStatus({ ownerBirthDate: '1951-01-01', ownerDeathDate: '2025-04-01' });
+  assert.equal(b4.rmdAgeLabel, '73');
+  assert.equal(b4.rbdDate, '2025-04-01');
+  assert.equal(b4.diedAfterRBD, true);
+
+  // 1951-05-15 -> age 73 in 2024 -> RBD 2025-04-01 exact April 1 boundary
+  assert.equal(determineOwnerRbdStatus({ ownerBirthDate: '1951-05-15', ownerDeathDate: '2025-03-31' }).diedAfterRBD, false);
+  assert.equal(determineOwnerRbdStatus({ ownerBirthDate: '1951-05-15', ownerDeathDate: '2025-04-01' }).diedAfterRBD, true);
+
+  // 1959-12-31 -> age 73 per Prop. Reg. § 1.401(a)(9)-2(b)(2)(v) -> RBD 2033-04-01
+  const b5 = determineOwnerRbdStatus({ ownerBirthDate: '1959-12-31', ownerDeathDate: '2026-10-01' });
+  assert.equal(b5.rmdAgeLabel, '73');
+  assert.equal(b5.rbdDate, '2033-04-01');
+  assert.equal(b5.diedAfterRBD, false);
+
+  // 1960-01-01 -> age 75 in 2035 -> RBD 2036-04-01
+  const b6 = determineOwnerRbdStatus({ ownerBirthDate: '1960-01-01', ownerDeathDate: '2026-10-01' });
+  assert.equal(b6.rmdAgeLabel, '75');
+  assert.equal(b6.rbdDate, '2036-04-01');
+  assert.equal(b6.diedAfterRBD, false);
+});
+
+test('Exact DOB 10-year age-gap rule (26 CFR § 1.401(a)(9)-4(e)(7)) & conflict guard', () => {
+  // Verbatim T.D. 10001 regulatory example: owner 1953-10-01 -> cutoff 1963-10-01
+  const edbExact = checkTenYearAgeGapEligibility({ ownerBirthDate: '1953-10-01', beneficiaryBirthDate: '1963-10-01' });
+  assert.equal(edbExact.valid, true);
+  assert.equal(edbExact.cutoffDate, '1963-10-01');
+  assert.equal(edbExact.isWithinTenYears, true);
+
+  const nedbNextDay = checkTenYearAgeGapEligibility({ ownerBirthDate: '1953-10-01', beneficiaryBirthDate: '1963-10-02' });
+  assert.equal(nedbNextDay.valid, true);
+  assert.equal(nedbNextDay.isWithinTenYears, false);
+
+  // Leap-day owner 1960-02-29 -> non-leap year 1970 maps cutoff to 1970-02-28
+  const leapIn = checkTenYearAgeGapEligibility({ ownerBirthDate: '1960-02-29', beneficiaryBirthDate: '1970-02-28' });
+  assert.equal(leapIn.cutoffDate, '1970-02-28');
+  assert.equal(leapIn.isWithinTenYears, true);
+
+  const leapOut = checkTenYearAgeGapEligibility({ ownerBirthDate: '1960-02-29', beneficiaryBirthDate: '1970-03-01' });
+  assert.equal(leapOut.isWithinTenYears, false);
+
+  // Impossible date rejected cleanly
+  assert.equal(checkTenYearAgeGapEligibility({ ownerBirthDate: '1953-02-30', beneficiaryBirthDate: '1965-01-01' }).valid, false);
+
+  // Selecting NEDB while supplying exact DOBs proving <= 10 years younger MUST flag unsupported conflict
+  const conflict = evaluateInheritedScenarioContract({
+    ...DEFAULT_INHERITED_PARAMS,
+    ownerBirthDate: '1953-10-01',
+    beneficiaryBirthDate: '1963-10-01'
+  });
+  assert.equal(conflict.status, 'unsupported');
+  assert.equal(conflict.hasProjections, false);
+  assert.equal(conflict.primaryResult, null);
+  assert.equal(conflict.primaryComparison, null);
+  assert.deepEqual(conflict.calculationTrace, []);
+  assert.equal(buildContractCsv(conflict), '');
+});
+
+test('Unsupported beneficiary/account/date scenarios return null projections & empty CSV', () => {
+  const unsupportedInputs = [
+    { beneficiaryClass: 'surviving_spouse' },
+    { beneficiaryClass: 'minor_child_of_owner' },
+    { beneficiaryClass: 'disabled_or_chronically_ill' },
+    { beneficiaryClass: 'not_more_than_10_years_younger' },
+    { beneficiaryClass: 'eligible_designated_beneficiary' },
+    { beneficiaryClass: 'non_designated_beneficiary' },
+    { accountType: 'roth_inherited' },
+    { deathTiming: 'before_2020' },
+    { ownerDeathYear: 2019 }
+  ];
+
+  for (const override of unsupportedInputs) {
+    const c = evaluateInheritedScenarioContract({ ...DEFAULT_INHERITED_PARAMS, ...override });
+    assert.equal(Object.isFrozen(c), true);
+    assert.equal(c.status, 'unsupported', `Expected unsupported for ${JSON.stringify(override)}`);
+    assert.equal(c.hasProjections, false);
+    assert.equal(c.primaryResult, null);
+    assert.equal(c.primaryComparison, null);
+    assert.deepEqual(c.calculationTrace, []);
+    assert.equal(buildContractCsv(c), '');
+  }
+});
+
+test('Uncertainty handling: blocked by default, conditional opt-in, and dual RBD branches', () => {
+  // Blocking uncertainty when account, beneficiary, or death timing is unknown
+  for (const override of [
+    { accountType: 'unknown' },
+    { beneficiaryClass: 'unknown' },
+    { deathTiming: 'unknown' }
+  ]) {
+    const blocked = evaluateInheritedScenarioContract({ ...DEFAULT_INHERITED_PARAMS, ...override });
+    assert.equal(blocked.status, 'uncertain_blocked');
+    assert.equal(blocked.hasProjections, false);
+    assert.equal(blocked.primaryResult, null);
+    assert.equal(blocked.uncertainty.hasUncertainty, true);
+    assert.ok(blocked.uncertainty.blockingReasons.length >= 1);
+    assert.ok(blocked.uncertainty.verificationSteps.length >= 1);
+    assert.equal(buildContractCsv(blocked), '');
+
+    // Explicit opt-in conditional preview labels uncertainty in both contract & CSV
+    const cond = evaluateInheritedScenarioContract({
+      ...DEFAULT_INHERITED_PARAMS,
+      ...override,
+      allowConditionalPreview: true
+    });
+    assert.equal(cond.status, 'uncertain_conditional');
+    assert.equal(cond.hasProjections, true);
+    assert.equal(cond.uncertainty.conditionalPreview, true);
+    const condCsv = buildContractCsv(cond);
+    assert.ok(condCsv.includes('uncertain_conditional'));
+    assert.ok(condCsv.includes('Conditional preview only'));
+  }
+
+  // Dual RBD branches when rbdStatus is unknown
+  const dualAfter = evaluateInheritedScenarioContract({
+    ...DEFAULT_INHERITED_PARAMS,
+    rbdStatus: 'unknown',
+    activeBranchKey: 'afterRbd'
+  });
+  assert.equal(dualAfter.status, 'uncertain_dual_branch');
+  assert.equal(dualAfter.activeBranchKey, 'afterRbd');
+  assert.equal(dualAfter.uncertainty.dualRbdBranches, true);
+  assert.ok(dualAfter.branches.beforeRbd.result.scenario1.schedule[0].minRMD === 0);
+  approxEq(dualAfter.branches.afterRbd.result.scenario1.schedule[0].minRMD, 250000 / 41.0, 1e-4);
+
+  const dualBefore = evaluateInheritedScenarioContract({
+    ...DEFAULT_INHERITED_PARAMS,
+    rbdStatus: 'unknown',
+    activeBranchKey: 'beforeRbd'
+  });
+  assert.equal(dualBefore.activeBranchKey, 'beforeRbd');
+  assert.equal(dualBefore.primaryComparison.rows[0].minRMD, 0);
+  assert.equal(buildContractCsv(dualBefore).includes('Before RBD (no Years 1-9 RMDs)'), true);
+  assert.equal(buildContractCsv(dualAfter).includes('On/after RBD (annual Table I RMDs)'), true);
+});
+
+test('Exact numerical agreement across contract, year-by-year trace, and CSV export', () => {
+  const cases = [
+    { ...DEFAULT_INHERITED_PARAMS, taxYear: 2026, rbdStatus: 'after' },
+    { ...DEFAULT_INHERITED_PARAMS, taxYear: 2027, rbdStatus: 'before' },
+    { ...DEFAULT_INHERITED_PARAMS, taxYear: 2026, balance: 0 },
+    { ...DEFAULT_INHERITED_PARAMS, taxYear: 2027, balance: 500000, stateRateKey: 'TX', rbdStatus: 'after' }
+  ];
+
+  for (const input of cases) {
+    const c = evaluateInheritedScenarioContract(input);
+    assert.equal(c.hasProjections, true);
+    assert.equal(Object.isFrozen(c), true);
+    assert.equal(Object.isFrozen(c.calculationTrace), true);
+    assert.equal(c.calculationTrace.length, 10);
+
+    const comp = c.primaryComparison;
+    for (let i = 0; i < 10; i++) {
+      const row = comp.rows[i];
+      const tr = c.calculationTrace[i];
+      assert.equal(tr.year, row.year);
+      assert.equal(tr.calendarYear, row.calendarYear);
+      approxEq(tr.startingBalance, row.optStartBalance, 1e-6);
+      approxEq(tr.growth, row.optGrowth, 1e-6);
+      approxEq(tr.optWithdrawal, row.optWithdrawal, 1e-6);
+      approxEq(tr.optTotalTax, row.optTax, 1e-6);
+      approxEq(tr.optNetDistribution, row.optNetDistribution, 1e-6);
+      approxEq(tr.optEndingBalance, row.optEndBalance, 1e-6);
+      assert.ok(tr.rmdUrl.startsWith('https://www.irs.gov/'));
+      assert.ok(tr.bracketsUrl.startsWith('https://www.irs.gov/'));
+    }
+
+    const csv = buildContractCsv(c);
+    assert.ok(csv.includes(`Tax Year,${input.taxYear}`));
+    assert.ok(csv.includes('Projected 10-Yr Tax (Smoothed / Alt)'));
+    assert.ok(csv.includes('Estimated Net Proceeds (Smoothed / Alt)'));
+    assert.ok(csv.includes('Assumed Investment Growth (Smoothed / Alt)'));
+    const expTax = roundCents(comp.totals.optTotalTax).toFixed(2);
+    const expAltTax = roundCents(comp.totals.altTotalTax).toFixed(2);
+    assert.ok(csv.includes(`${expTax} / ${expAltTax}`), `CSV missing exact tax pair ${expTax} / ${expAltTax}`);
+    const expGrowth = roundCents(comp.totals.optTotalGrowth).toFixed(2);
+    assert.ok(csv.includes(expGrowth), `CSV missing exact growth ${expGrowth}`);
+  }
+});
+
+test('Locale-aware number parsing and USD/percentage formatting', () => {
+  assert.equal(parseLocaleNumber('$250,000'), 250000);
+  assert.equal(parseLocaleNumber(' 1,234.50 '), 1234.5);
+  assert.equal(parseLocaleNumber('-5.5'), -5.5);
+  assert.equal(parseLocaleNumber('0'), 0);
+  assert.equal(Number.isNaN(parseLocaleNumber('250abc')), true);
+  assert.equal(Number.isNaN(parseLocaleNumber('12.3.4')), true);
+  assert.equal(Number.isNaN(parseLocaleNumber('')), true);
+  assert.equal(Number.isNaN(parseLocaleNumber('12,34')), true);
+
+  assert.equal(formatUsd(250000, 'en-US'), '$250,000');
+  assert.equal(formatUsd(-0, 'en-US'), '$0');
+  assert.equal(formatSignedUsd(52555, 'en-US'), '+$52,555');
+  assert.equal(formatSignedUsd(-52555, 'en-US'), '-$52,555');
+  assert.equal(formatSignedUsd(0, 'en-US'), '$0');
+  assert.equal(formatPercent(6.0, 1, 'en-US'), '6.0%');
+  assert.ok(formatUsd(250000, 'en-GB').includes('250,000'));
+  assert.ok(formatUsd(250000, 'de-DE').includes('250.000'));
 });
