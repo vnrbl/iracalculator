@@ -13,6 +13,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from '../worker.js';
 import {
+  DEVELOPER_CREDIT_CONFIG,
+  renderDeveloperCreditHtml,
+  injectDeveloperCreditIntoHtml
+} from '../assets/js/components/developer-credit.js';
+import {
   TAX_BRACKETS_2026,
   TAX_BRACKETS_2027,
   STANDARD_DEDUCTION_2026,
@@ -1312,4 +1317,59 @@ test('Locale-aware number parsing and USD/percentage formatting', () => {
   assert.equal(formatPercent(6.0, 1, 'en-US'), '6.0%');
   assert.ok(formatUsd(250000, 'en-GB').includes('250,000'));
   assert.ok(formatUsd(250000, 'de-DE').includes('250.000'));
+});
+
+// =========================================================================
+// 10. DEVELOPER CREDIT COMPONENT & SHARED FOOTER INTEGRATION
+// =========================================================================
+test('DeveloperCredit component renders exact accessible semantic markup without tracking or inline scripts', () => {
+  assert.equal(DEVELOPER_CREDIT_CONFIG.prefix, 'Built by');
+  assert.equal(DEVELOPER_CREDIT_CONFIG.name, 'Vnrbl0');
+  assert.equal(DEVELOPER_CREDIT_CONFIG.href, 'https://vnrblzero.monster/');
+
+  const html = renderDeveloperCreditHtml();
+  assert.ok(html.includes('data-component="developer-credit"'));
+  assert.ok(html.includes('href="https://vnrblzero.monster/"'));
+  assert.ok(html.includes('target="_blank"'));
+  assert.ok(html.includes('rel="noopener noreferrer"'));
+  assert.ok(html.includes('aria-label="Vnrbl0 (opens in a new tab)"'));
+  assert.ok(html.includes('aria-hidden="true"'));
+  assert.equal(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), 'Built by Vnrbl0');
+  assert.equal(/<script\b|\bon[a-z]+=/i.test(html), false);
+
+  const sameTabHtml = renderDeveloperCreditHtml({ newTab: false });
+  assert.equal(sameTabHtml.includes('target="_blank"'), false);
+  assert.equal(sameTabHtml.includes('rel="noopener noreferrer"'), false);
+  assert.equal(sameTabHtml.includes('<svg'), false);
+});
+
+test('injectDeveloperCreditIntoHtml preserves copyright/legal copy, is idempotent, skips non-footer views, and matches all 71 HTML routes', () => {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const rootDir = path.resolve(__dirname, '..');
+
+  // Immersive / non-footer markup stays untouched
+  const noFooter = '<html><body><main>Immersive view</main></body></html>';
+  assert.equal(injectDeveloperCreditIntoHtml(noFooter), noFooter);
+
+  // Every single HTML route transforms cleanly, preserves legal links & disclaimers, and is idempotent
+  const dirs = ['', 'guides', 'states', 'rmd-table'];
+  let totalRoutes = 0;
+  for (const relDir of dirs) {
+    const absDir = relDir ? path.join(rootDir, relDir) : rootDir;
+    for (const file of fs.readdirSync(absDir)) {
+      if (!file.endsWith('.html')) continue;
+      totalRoutes++;
+      const src = fs.readFileSync(path.join(absDir, file), 'utf8');
+      const once = injectDeveloperCreditIntoHtml(src);
+      const twice = injectDeveloperCreditIntoHtml(once);
+      assert.equal(twice, once, `${relDir}/${file} transform must be idempotent`);
+      assert.equal((once.match(/data-component="developer-credit"/g) || []).length, 1, `${relDir}/${file} must contain exactly 1 credit`);
+      assert.ok(once.includes('class="footer-bottom-meta"'), `${relDir}/${file} missing .footer-bottom-meta wrapper`);
+      if (src.includes('class="footer-disclaimer"')) {
+        assert.ok(once.includes('class="footer-disclaimer"'), `${relDir}/${file} lost .footer-disclaimer`);
+      }
+      assert.ok(once.includes('All rights reserved.') || once.includes('Educational'), `${relDir}/${file} lost copyright text`);
+    }
+  }
+  assert.equal(totalRoutes, 71, `Expected 71 public HTML routes, found ${totalRoutes}`);
 });

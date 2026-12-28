@@ -2,8 +2,18 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve, join } from 'node:path';
 import { defineConfig } from 'vite';
+import { injectDeveloperCreditIntoHtml } from './assets/js/components/developer-credit.js';
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
+
+function developerCreditPlugin() {
+  return {
+    name: 'iracalculator-developer-credit',
+    transformIndexHtml(html) {
+      return injectDeveloperCreditIntoHtml(html);
+    }
+  };
+}
 
 function collectHtmlInputs() {
   const inputs = {};
@@ -21,6 +31,7 @@ function collectHtmlInputs() {
 }
 
 export default defineConfig({
+  plugins: [developerCreditPlugin()],
   build: {
     rollupOptions: {
       input: collectHtmlInputs()

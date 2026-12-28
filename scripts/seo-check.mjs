@@ -301,10 +301,37 @@ for (const citedRel of ['methodology.html', 'states/index.html']) {
   }
 }
 
+// 18. Verify every built page contains exactly one semantic DeveloperCredit attribution
+for (const file of htmlFiles) {
+  const rel = path.relative(distDir, file).replace(/\\/g, '/');
+  const html = fs.readFileSync(file, 'utf8');
+  const creditMatches = html.match(/data-component="developer-credit"/g) || [];
+  if (creditMatches.length !== 1) {
+    errors.push(`[${rel}] Expected exactly 1 data-component="developer-credit", found ${creditMatches.length}`);
+    continue;
+  }
+  const blockMatch = html.match(/<p\b[^>]*data-component="developer-credit"[^>]*>([\s\S]*?)<\/p>/i);
+  if (!blockMatch) {
+    errors.push(`[${rel}] Malformed developer-credit element`);
+    continue;
+  }
+  const block = blockMatch[1];
+  const text = block.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (text !== 'Built by Vnrbl0') {
+    errors.push(`[${rel}] Expected developer credit text "Built by Vnrbl0", got "${text}"`);
+  }
+  if (!/href="https:\/\/vnrblzero\.monster\/"/i.test(block)) {
+    errors.push(`[${rel}] Developer credit missing exact href="https://vnrblzero.monster/"`);
+  }
+  if (!/rel="noopener noreferrer"/i.test(block)) {
+    errors.push(`[${rel}] Developer credit missing rel="noopener noreferrer"`);
+  }
+}
+
 if (errors.length > 0) {
   console.error(`\nSEO CHECK FAILED (${errors.length} issue(s)):\n`);
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
 
-console.log(`\nSEO CHECK PASSED — ${htmlFiles.length} pages audited, 0 errors (17 checks: titles, meta, H1, exact self-canonicals, OG, JSON-LD, internal links, 0 orphans, 0 balance URL leaks, strict CSP, sitemap, robots/llms/og-preview, AI crawler access, direct 200 html_handling, inline percentage citations).`);
+console.log(`\nSEO CHECK PASSED — ${htmlFiles.length} pages audited, 0 errors (18 checks: titles, meta, H1, exact self-canonicals, OG, JSON-LD, internal links, 0 orphans, 0 balance URL leaks, strict CSP, sitemap, robots/llms/og-preview, AI crawler access, direct 200 html_handling, inline percentage citations, developer credit).`);

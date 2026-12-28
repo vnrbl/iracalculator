@@ -22,6 +22,10 @@
   --surface: #FFFFFF;
   --surface-sunken: #ECEAE2;
   --surface-ink: #10201A;
+  --footer-credit-muted: #98A69E;
+  --footer-credit-link: #D8E2DC;
+  --footer-credit-link-hover: #FFFFFF;
+  --footer-credit-accent: #6FD0AB;
 
   /* Ink — hardened WCAG AA/AAA contrast */
   --ink: #121A16;
@@ -150,6 +154,10 @@
   --surface: #151D19;
   --surface-sunken: #1C2621;
   --surface-ink: #070C0A;
+  --footer-credit-muted: #98A69E;
+  --footer-credit-link: #D8E2DC;
+  --footer-credit-link-hover: #FFFFFF;
+  --footer-credit-accent: #6FD0AB;
 
   --ink: #EDF1EC;
   --ink-2: #D4DDD6;
@@ -3343,6 +3351,107 @@ textarea.form-control {
   color: #FFFFFF;
 }
 
+.footer-bottom-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45rem 1.5rem;
+}
+
+.footer-bottom-meta > p {
+  margin: 0;
+}
+
+.developer-credit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.32rem;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--footer-credit-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.developer-credit-prefix {
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--footer-credit-muted);
+}
+
+.footer-bottom .developer-credit-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.2rem 0.1rem;
+  margin: -0.2rem -0.1rem;
+  color: var(--footer-credit-link);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  text-decoration: none;
+  border-radius: 3px;
+  transition: color var(--ease-fast);
+}
+
+.footer-bottom .developer-credit-link::after {
+  content: '';
+  position: absolute;
+  left: 0.1rem;
+  right: 0.1rem;
+  bottom: 0.1rem;
+  height: 1px;
+  background-color: var(--footer-credit-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  transition: transform var(--ease-fast), opacity var(--ease-fast);
+}
+
+.footer-bottom .developer-credit-link:hover,
+.footer-bottom .developer-credit-link:focus-visible {
+  color: var(--footer-credit-link-hover);
+}
+
+.footer-bottom .developer-credit-link:hover::after,
+.footer-bottom .developer-credit-link:focus-visible::after {
+  transform: scaleX(1);
+  opacity: 0.9;
+}
+
+.footer-bottom .developer-credit-link:focus-visible {
+  outline: 2px solid var(--footer-credit-accent);
+  outline-offset: 3px;
+}
+
+.developer-credit-icon {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  opacity: 0.68;
+  transition: opacity var(--ease-fast);
+}
+
+.footer-bottom .developer-credit-link:hover .developer-credit-icon,
+.footer-bottom .developer-credit-link:focus-visible .developer-credit-icon {
+  opacity: 1;
+}
+
+@media (max-width: 639px) {
+  .footer-bottom-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .footer-bottom .developer-credit-link {
+    padding: 0.4rem 0.15rem;
+    margin: -0.4rem -0.15rem;
+  }
+}
+
 /* --------------------------------------------------------------------------
    13. MOBILE STICKY RESULT BAR
    -------------------------------------------------------------------------- */
@@ -3544,6 +3653,11 @@ textarea.form-control {
   .fade-in-section {
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .footer-bottom .developer-credit-link::after {
+    transform: none;
+    transition: none;
   }
 }
 
