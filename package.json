@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node --test tests/calculator-audit.test.mjs",
+    "test": "node --test tests/calculator-audit.test.mjs tests/independent-regression.test.mjs",
     "pseo:generate": "node scripts/generate-pseo.mjs",
     "prerender": "node scripts/prerender-calculators.mjs",
     "sitemap:generate": "node scripts/generate-sitemap.mjs",

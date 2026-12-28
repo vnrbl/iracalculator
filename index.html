@@ -676,9 +676,10 @@
               </div>
             </div>
 
+            <!-- Live Invalid Assumption Banner (outside #inherited-supported-results so it stays visible when projections are hidden) -->
+            <div class="validation-banner" id="inherited-validation-banner" role="alert" hidden></div>
+
             <div id="inherited-supported-results">
-              <!-- Live Invalid Assumption Banner -->
-              <div class="validation-banner" id="inherited-validation-banner" role="status" hidden></div>
 
               <!-- Compact Assumptions Summary (Rule Scope / Tax / Growth cleanly separated) -->
               <section class="assumptions-summary-card" id="compact-assumptions-summary" aria-label="Compact scenario assumptions summary">
@@ -792,7 +793,7 @@
               <!-- Block 2: Side-by-Side 2-Strategy Comparison Cards (Identical Assumptions) -->
               <div class="results-block-head" style="margin-top:0;">
                 <h3>Side-by-side strategy summary</h3>
-                <span class="results-block-hint">Identical balance, growth, Tax Year 2026, income &amp; state assumptions</span>
+                <span class="results-block-hint" id="comparison-shared-hint">Identical balance, growth, Tax Year 2026, income & state assumptions</span>
               </div>
 
               <div class="comparison-grid cols-2">
@@ -849,9 +850,9 @@
                     <h4 id="schedule-active-label">Annual comparison — Bracket smoothing vs. Defer to Year 10</h4>
                     <span class="table-scroll-hint">Swipe horizontally on narrow screens or switch to Cards</span>
                   </div>
-                  <div class="view-toggle-group">
-                    <button type="button" class="btn-toggle active" id="btn-view-table">Table</button>
-                    <button type="button" class="btn-toggle" id="btn-view-cards">Cards</button>
+                  <div class="view-toggle-group" role="group" aria-label="Schedule display format">
+                    <button type="button" class="btn-toggle active" id="btn-view-table" aria-pressed="true">Table</button>
+                    <button type="button" class="btn-toggle" id="btn-view-cards" aria-pressed="false">Cards</button>
                   </div>
                 </div>
                 <div class="table-scroll-container" id="schedule-table-container" tabindex="0" role="region" aria-label="Inherited IRA side-by-side 10-year comparison table">

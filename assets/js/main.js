@@ -359,6 +359,7 @@
         id: 'input-death-year',
         min: 2020,
         max: 2026,
+        integer: true,
         minMsg: 'Pre-2020 deaths follow pre-SECURE Act lifetime-stretch rules (unsupported by this 10-year tool).',
         maxMsg: 'Enter an owner death year between 2020 and 2026.'
       },
@@ -373,6 +374,7 @@
         id: 'input-age',
         min: 0,
         max: 120,
+        integer: true,
         minMsg: 'Enter an age between 0 and 120.',
         maxMsg: 'Enter an age between 0 and 120.'
       },
@@ -382,6 +384,20 @@
         max: 15,
         minMsg: "Income growth can't be negative.",
         maxMsg: 'Enter income growth between 0% and 15%.'
+      },
+      {
+        id: 'input-discount-rate',
+        min: 0,
+        max: 20,
+        minMsg: "PV discount rate can't be negative.",
+        maxMsg: 'Enter a PV discount rate between 0% and 20%.'
+      },
+      {
+        id: 'input-reinvest-drag',
+        min: 0,
+        max: 37,
+        minMsg: "Reinvestment tax drag can't be negative.",
+        maxMsg: 'Enter a reinvestment tax drag between 0% and 37%.'
       },
       {
         id: 'input-custom-state',
@@ -405,6 +421,22 @@
         maxMsg: 'Enter a contribution up to $100,000.'
       },
       {
+        id: 'rvt-age',
+        min: 18,
+        max: 85,
+        integer: true,
+        minMsg: 'Enter a whole-number current age between 18 and 85.',
+        maxMsg: 'Enter a whole-number current age between 18 and 85.'
+      },
+      {
+        id: 'rvt-ret-age',
+        min: 19,
+        max: 95,
+        integer: true,
+        minMsg: 'Enter a whole-number distribution age between 19 and 95.',
+        maxMsg: 'Enter a whole-number distribution age between 19 and 95.'
+      },
+      {
         id: 'rmd-balance',
         min: 0,
         max: 50000000,
@@ -413,10 +445,11 @@
       },
       {
         id: 'rmd-age',
-        min: 72,
-        max: 105,
-        minMsg: 'Enter an age between 72 and 105.',
-        maxMsg: 'Enter an age between 72 and 105.'
+        min: 50,
+        max: 120,
+        integer: true,
+        minMsg: 'Enter a whole-number age between 50 and 120.',
+        maxMsg: 'Enter a whole-number age between 50 and 120.'
       }
     ];
 
@@ -456,6 +489,7 @@
 
         if (!hasValue) msg = 'This field is required.';
         else if (!Number.isFinite(num)) msg = 'Enter a valid number.';
+        else if (rule.integer && !Number.isInteger(num)) msg = 'Enter a whole number.';
         else if (num < rule.min) msg = rule.minMsg;
         else if (num > effectiveMax) {
           msg = input.id === 'input-death-year'

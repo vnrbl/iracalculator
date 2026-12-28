@@ -2377,6 +2377,21 @@ export function evaluateInheritedScenarioContract(rawInput = {}) {
   // 2. Check optional exact DOB 10-year age-gap conflict (never infer from age alone)
   const ownerDob = (rawInput.ownerBirthDate || '').trim();
   const benDob = (rawInput.beneficiaryBirthDate || '').trim();
+  const ownerDeathDate = (rawInput.ownerDeathDate || '').trim();
+
+  if (ownerDob && ownerDeathDate) {
+    const rbdDateCheck = determineOwnerRbdStatus({ ownerBirthDate: ownerDob, ownerDeathDate });
+    if (!rbdDateCheck.valid) {
+      return emptyBase(
+        'invalid',
+        'Check owner birth & death dates',
+        rbdDateCheck.message,
+        '',
+        [{ field: rbdDateCheck.code === 'death_before_birth' ? 'ownerDeathDate' : rbdDateCheck.code, code: rbdDateCheck.code, message: rbdDateCheck.message }]
+      );
+    }
+  }
+
   let ageGapCheck = null;
   if (ownerDob && benDob) {
     ageGapCheck = checkTenYearAgeGapEligibility({ ownerBirthDate: ownerDob, beneficiaryBirthDate: benDob });
@@ -2445,12 +2460,40 @@ export function evaluateInheritedScenarioContract(rawInput = {}) {
 
   const validation = validateInheritedAssumptions(numericChecks);
   if (!validation.valid) {
-    const status = !validation.supported ? 'unsupported' : 'invalid';
+    const scopeCode = validation.scope?.code;
+    const isPreSecure = scopeCode === 'unsupported_pre_secure_act';
+    const isFutureDeath = scopeCode === 'future_death_date';
+    const isInvalidDate = scopeCode === 'invalid_date';
+    if (isPreSecure) {
+      return emptyBase(
+        'unsupported',
+        'Pre-SECURE Act death (2019 or earlier)',
+        validation.scope.reason,
+        'Authority: Pre-SECURE Act IRC § 401(a)(9)(B)(iii).',
+        validation.errors
+      );
+    }
+    if (isFutureDeath) {
+      return emptyBase(
+        'unsupported',
+        `Death year exceeds selected Tax Year ${taxYear} rules`,
+        `${validation.scope.reason} Switch to 2027 IRS rules (Rev. Proc. 2026-35) if death occurred in 2027, or enter a year from 2020 to ${cfg.maxSupportedDeathYear}.`,
+        'Authority: IRS Rev. Proc. 2025-32 (2026) & Rev. Proc. 2026-35 (2027).',
+        validation.errors
+      );
+    }
+    const status = (!isInvalidDate && !validation.supported) ? 'unsupported' : 'invalid';
     return emptyBase(
       status,
-      !validation.supported ? `Owner death year is outside the SECURE Act 10-year window (2020–${cfg.maxSupportedDeathYear})` : 'Check highlighted input assumptions',
-      !validation.supported ? validation.scope.reason : validation.errors.map(e => e.message).join(' '),
-      !validation.supported ? 'Authority: Pre-SECURE Act IRC § 401(a)(9)(B)(iii) or tax years beyond selected IRS rule set.' : '',
+      status === 'unsupported'
+        ? `Owner death year is outside the SECURE Act 10-year window (2020–${cfg.maxSupportedDeathYear})`
+        : 'Check highlighted input assumptions',
+      status === 'unsupported'
+        ? validation.scope.reason
+        : validation.errors.map(e => e.message).join(' '),
+      status === 'unsupported'
+        ? 'Authority: IRS Rev. Proc. 2025-32 (2026) & Rev. Proc. 2026-35 (2027).'
+        : '',
       validation.errors
     );
   }

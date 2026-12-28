@@ -127,7 +127,12 @@ import {
     setText('tax-year-citation', `${cfg.bracketsSource.split(' (')[0]} · ${cfg.limitsSource.split(' (')[0]}`);
 
     const dy = document.getElementById('input-death-year');
-    if (dy) dy.setAttribute('max', String(cfg.maxSupportedDeathYear));
+    if (dy) {
+      dy.setAttribute('max', String(cfg.maxSupportedDeathYear));
+      if (dy.value.trim() !== '' || dy.classList.contains('invalid')) {
+        dy.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
   }
 
   // -----------------------------------------------------------------
@@ -199,6 +204,7 @@ import {
       beneficiaryClass: getElValue('input-beneficiary-category', INH_DEFAULTS.beneficiaryClass),
       deathTiming: deathTimingRadio ? deathTimingRadio.value : INH_DEFAULTS.deathTiming,
       ownerBirthDate: getElValue('input-gap-owner-dob', '') || getElValue('input-owner-birth-date', ''),
+      ownerDeathDate: getElValue('input-owner-death-date', ''),
       beneficiaryBirthDate: getElValue('input-gap-ben-dob', ''),
       balance: getElValue('input-balance', INH_DEFAULTS.balance),
       baseIncome: getElValue('input-income', INH_DEFAULTS.income),
@@ -354,12 +360,18 @@ import {
   function updateRbdDateHelper() {
     const birthVal = getElValue('input-owner-birth-date', '');
     const deathVal = getElValue('input-owner-death-date', '');
+    const gapOwnerEl = document.getElementById('input-gap-owner-dob');
+    if (gapOwnerEl && birthVal && gapOwnerEl.value !== birthVal) {
+      gapOwnerEl.value = birthVal;
+    }
     const noteEl = document.getElementById('rbd-date-classification-note');
     if (!noteEl) return;
 
     if (!birthVal || !deathVal) {
       noteEl.hidden = true;
       noteEl.textContent = '';
+      lastEditedLabel = 'Owner birth & death dates (RBD classifier)';
+      renderInherited(true);
       return;
     }
 
@@ -367,6 +379,8 @@ import {
     noteEl.hidden = false;
     if (!rbd.valid) {
       noteEl.textContent = rbd.message;
+      lastEditedLabel = 'Owner birth & death dates (RBD classifier)';
+      renderInherited(true);
       return;
     }
 
@@ -576,12 +590,18 @@ import {
   function updateAgeGapHelper() {
     const ownerDob = getElValue('input-gap-owner-dob', '');
     const benDob = getElValue('input-gap-ben-dob', '');
+    const rbdOwnerEl = document.getElementById('input-owner-birth-date');
+    if (rbdOwnerEl && ownerDob && rbdOwnerEl.value !== ownerDob) {
+      rbdOwnerEl.value = ownerDob;
+    }
     const noteEl = document.getElementById('age-gap-classification-note');
     if (!noteEl) return;
 
     if (!ownerDob || !benDob) {
       noteEl.hidden = true;
       noteEl.textContent = '';
+      lastEditedLabel = 'Exact birth-date 10-year age-gap check';
+      renderInherited(true);
       return;
     }
     const res = checkTenYearAgeGapEligibility({ ownerBirthDate: ownerDob, beneficiaryBirthDate: benDob });
@@ -748,9 +768,9 @@ import {
     if (!tbody || !contract.hasProjections) return;
     tbody.innerHTML = contract.calculationTrace.map(row => `
       <tr>
-        <th scope="row"><strong>Yr ${row.year} (${row.calendarYear})</strong><span class="trace-sub">Age ${row.age}</span></th>
+        <th scope="row"><strong>Yr ${row.year} (${row.calendarYear})</strong><span class="trace-sub">Age ${row.age}${row.penaltyReliefYear ? ' · IRS 2021–24 relief' : ''}</span></th>
         <td class="tabular-nums">${fmt(row.startingBalance)} + ${fmt(row.growth)}<span class="trace-sub">= ${fmt(row.balanceBefore)} pre-w/d (${fmtPct(row.growthRatePct)})</span></td>
-        <td class="tabular-nums">${escapeHtml(row.rmdFormula)}<span class="trace-sub"><a href="${row.rmdUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.rmdCitation)}</a></span></td>
+        <td class="tabular-nums">${escapeHtml(row.rmdFormula)}<span class="trace-sub"><a href="${row.rmdUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.rmdCitation)}</a>${row.penaltyReliefYear ? ' · <a href="https://www.irs.gov/forms-pubs/about-form-5329" target="_blank" rel="noopener noreferrer">Notices 2022-53/2023-54/2024-35</a>' : ''}</span></td>
         <td class="tabular-nums">${fmt(row.taxableBase)}<span class="trace-sub"><a href="${row.bracketsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.stdDedCitation)}</a></span></td>
         <td class="tabular-nums">${fmt(row.optWithdrawal)} &rarr; <strong>${fmt(row.optTotalTax)}</strong><span class="trace-sub">Fed ${fmt(row.optFederalTax)} + State ${fmt(row.optStateTax)} · ${row.optTopBracket}% top</span></td>
         <td class="tabular-nums">${fmt(row.optNetDistribution)} net<span class="trace-sub">End bal.: ${fmt(row.optEndingBalance)}</span></td>
@@ -877,6 +897,7 @@ import {
       }
       if (supportedWrap) supportedWrap.hidden = true;
       if (valBanner) valBanner.hidden = true;
+      if (printReportHost) printReportHost.innerHTML = '';
       setExportsDisabled(true);
       setText('mobile-summary-text', 'Outside supported scope — see notice below');
       lastInheritedResult = null;
@@ -889,6 +910,7 @@ import {
     if (contract.status === 'uncertain_blocked') {
       if (supportedWrap) supportedWrap.hidden = true;
       if (valBanner) valBanner.hidden = true;
+      if (printReportHost) printReportHost.innerHTML = '';
       setExportsDisabled(true);
       setText('mobile-summary-text', 'Additional facts needed — see verification card');
       lastInheritedResult = null;
@@ -902,6 +924,7 @@ import {
         valBanner.hidden = false;
         valBanner.textContent = `Check assumptions: ${contract.errors.map(e => e.message).join(' ')}`;
       }
+      if (printReportHost) printReportHost.innerHTML = '';
       setExportsDisabled(true);
       setText('mobile-summary-text', 'Fix highlighted input error to update figures');
       lastInheritedResult = null;
@@ -1011,9 +1034,14 @@ import {
         : `Both strategies share identical ${fmt(a.balance)} starting balance, ${fmtPct(a.annualGrowthRate)} return, ${comp.taxYear} brackets, income, and state rate. Timing shifts tax-deferred compounding, so gross payouts differ (${fmt(t.optTotalWithdrawn)} vs. ${fmt(t.altTotalWithdrawn)}).`
     );
 
-    // Chart
+    // Chart (always reset tooltip so rapid switches never leave stale figures)
     setText('chart-comparison-title', `Annual withdrawals: Bracket smoothing vs. ${altMeta.shortName}`);
     setText('chart-legend-alt', altMeta.shortName);
+    setText('comparison-shared-hint', `Identical balance, growth, Tax Year ${comp.taxYear}, income & state assumptions`);
+    const chartTooltip = document.getElementById('chart-interactive-tooltip');
+    if (chartTooltip) {
+      chartTooltip.innerHTML = '<span class="cit-prompt">Hover, tap, or use Tab / Arrow keys on a year bar to compare withdrawals, balances, and estimated taxes.</span>';
+    }
     const chartContainer = document.getElementById('chart-container');
     if (chartContainer) {
       chartContainer.innerHTML = renderComparisonChartSvg(comp);
@@ -1031,7 +1059,7 @@ import {
     if (tbody) {
       tbody.innerHTML = comp.rows.map(r => `
         <tr data-year="${r.year}">
-          <th scope="row"><strong>Yr ${r.year} (${r.calendarYear})</strong> <span class="sub-age">Age ${r.age}</span>${r.minRMD > 0 && r.year < 10 ? `<span class="rmd-tag" title="Mandatory IRS Table I minimum: ${fmt(r.minRMD)} (divisor ${r.rmdDivisor})">RMD</span>` : ''}</th>
+          <th scope="row"><strong>Yr ${r.year} (${r.calendarYear})</strong> <span class="sub-age">Age ${r.age}</span>${r.minRMD > 0 && r.year < 10 ? `<span class="rmd-tag" title="Mandatory IRS Table I minimum: ${fmt(r.minRMD)} (divisor ${r.rmdDivisor})">RMD</span>` : ''}${r.penaltyReliefYear ? '<span class="rmd-tag" title="Transitional excise penalty relief (IRS Notices 2022-53, 2023-54, 2024-35)">2021–24 relief</span>' : ''}</th>
           <td class="col-optimized tabular-nums">${fmt(r.optWithdrawal)}</td>
           <td class="tabular-nums">${fmt(r.altWithdrawal)}</td>
           <td class="tabular-nums">${fmt(r.optEndBalance)}</td>
@@ -1076,7 +1104,7 @@ import {
               <span class="myc-badge">Yr ${r.year} (${r.calendarYear})</span>
               <span class="myc-age">Age ${r.age}</span>
             </div>
-            ${r.year === 10 ? '<span class="myc-tag-bomb">Final year</span>' : (r.minRMD > 0 ? `<span class="myc-tag-rmd">Min RMD ${fmt(r.minRMD)}</span>` : '')}
+            ${r.year === 10 ? '<span class="myc-tag-bomb">Final year</span>' : (r.minRMD > 0 ? `<span class="myc-tag-rmd">Min RMD ${fmt(r.minRMD)}${r.penaltyReliefYear ? ' · IRS 2021–24 relief' : ''}</span>` : '')}
           </div>
           <div class="myc-grid">
             <div class="myc-stat"><span class="myc-stat-label">Smoothed w/d</span><span class="myc-stat-value text-emerald tabular-nums">${fmt(r.optWithdrawal)}</span></div>
@@ -1346,6 +1374,10 @@ import {
         : 'With identical modeled rates, both accounts produce nearly equal after-tax proceeds.';
     setText('rvt-winner-desc', `${winnerDesc} Source: ${cfg.limitsSource}. Illustrative — not guaranteed.`);
 
+    const rvtTooltip = document.getElementById('rvt-chart-tooltip');
+    if (rvtTooltip) {
+      rvtTooltip.innerHTML = '<span class="cit-prompt">Hover, tap, or tab to a milestone marker to inspect Roth vs. Traditional balances.</span>';
+    }
     const chartEl = document.getElementById('rvt-chart-container');
     if (chartEl) {
       chartEl.innerHTML = renderRvtChartSvg(res.schedule);
@@ -1487,6 +1519,10 @@ import {
       `Prior Dec 31 balance ${fmt(res.params.priorBalance)} ÷ IRS Table III factor ${res.year1.divisor.toFixed(1)} (age ${res.year1.age}, birth year ${res.ownerBirthYear}). ${res.deadlineNote}`
     );
 
+    const rmdTooltip = document.getElementById('rmd-chart-tooltip');
+    if (rmdTooltip) {
+      rmdTooltip.innerHTML = '<span class="cit-prompt">Hover, tap, or tab to a year bar to inspect the required distribution and tax estimate.</span>';
+    }
     const chartEl = document.getElementById('rmd-chart-container');
     if (chartEl) {
       chartEl.innerHTML = renderRmdChartSvg(res.schedule);
@@ -1522,15 +1558,19 @@ import {
   }
 
   function buildPrintReport() {
-    const res = lastInheritedResult;
-    const comp = lastComparison;
-    if (!res || !comp) return;
+    const contract = activeContract;
+    const host = ensurePrintHost();
+    if (!contract || !contract.hasProjections || !contract.primaryResult || !contract.primaryComparison) {
+      host.innerHTML = '';
+      return;
+    }
+    const res = contract.primaryResult;
+    const comp = contract.primaryComparison;
 
     const a = comp.sharedAssumptions;
     const t = comp.totals;
     const cfg = comp.taxYearConfig;
     const altMeta = comp.alternativeMeta;
-    const host = ensurePrintHost();
     const generated = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
     const stateLabel = a.stateRateKey === 'CUSTOM'
       ? `Custom (${fmtPct(res.stateRate * 100, 1)})`
@@ -1933,17 +1973,17 @@ import {
       setViewMode(window.innerWidth <= 640 ? 'cards' : 'table');
     }
 
-    // Print & Local CSV exports
+    // Print & Local CSV exports (strictly driven by immutable activeContract)
     const printBtn = document.getElementById('btn-print-report');
     if (printBtn) {
       printBtn.addEventListener('click', () => {
-        if (!lastInheritedResult) return;
+        if (!activeContract || !activeContract.hasProjections) return;
         buildPrintReport();
         window.print();
       });
     }
     window.addEventListener('beforeprint', () => {
-      if (lastInheritedResult) buildPrintReport();
+      buildPrintReport();
     });
 
     const csvBtn = document.getElementById('btn-export-csv');

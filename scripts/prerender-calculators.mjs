@@ -142,9 +142,9 @@ function buildInheritedDefaults() {
 
   const traceBodyHtml = contract.calculationTrace.map(row => `
       <tr>
-        <th scope="row"><strong>Yr ${row.year} (${row.calendarYear})</strong><span class="trace-sub">Age ${row.age}</span></th>
+        <th scope="row"><strong>Yr ${row.year} (${row.calendarYear})</strong><span class="trace-sub">Age ${row.age}${row.penaltyReliefYear ? ' · IRS 2021–24 relief' : ''}</span></th>
         <td class="tabular-nums">${fmt(row.startingBalance)} + ${fmt(row.growth)}<span class="trace-sub">= ${fmt(row.balanceBefore)} pre-w/d (${fmtPct(row.growthRatePct)})</span></td>
-        <td class="tabular-nums">${escapeHtml(row.rmdFormula)}<span class="trace-sub"><a href="${row.rmdUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.rmdCitation)}</a></span></td>
+        <td class="tabular-nums">${escapeHtml(row.rmdFormula)}<span class="trace-sub"><a href="${row.rmdUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.rmdCitation)}</a>${row.penaltyReliefYear ? ' · <a href="https://www.irs.gov/forms-pubs/about-form-5329" target="_blank" rel="noopener noreferrer">Notices 2022-53/2023-54/2024-35</a>' : ''}</span></td>
         <td class="tabular-nums">${fmt(row.taxableBase)}<span class="trace-sub"><a href="${row.bracketsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.stdDedCitation)}</a></span></td>
         <td class="tabular-nums">${fmt(row.optWithdrawal)} &rarr; <strong>${fmt(row.optTotalTax)}</strong><span class="trace-sub">Fed ${fmt(row.optFederalTax)} + State ${fmt(row.optStateTax)} · ${row.optTopBracket}% top</span></td>
         <td class="tabular-nums">${fmt(row.optNetDistribution)} net<span class="trace-sub">End bal.: ${fmt(row.optEndingBalance)}</span></td>
@@ -167,7 +167,7 @@ function buildInheritedDefaults() {
 
   const tbody = comp.rows.map(r => `
         <tr data-year="${r.year}">
-          <th scope="row"><strong>Yr ${r.year} (${r.calendarYear})</strong> <span class="sub-age">Age ${r.age}</span>${r.minRMD > 0 && r.year < 10 ? `<span class="rmd-tag" title="Mandatory IRS Table I minimum: ${fmt(r.minRMD)} (divisor ${r.rmdDivisor})">RMD</span>` : ''}</th>
+          <th scope="row"><strong>Yr ${r.year} (${r.calendarYear})</strong> <span class="sub-age">Age ${r.age}</span>${r.minRMD > 0 && r.year < 10 ? `<span class="rmd-tag" title="Mandatory IRS Table I minimum: ${fmt(r.minRMD)} (divisor ${r.rmdDivisor})">RMD</span>` : ''}${r.penaltyReliefYear ? '<span class="rmd-tag" title="Transitional excise penalty relief (IRS Notices 2022-53, 2023-54, 2024-35)">2021–24 relief</span>' : ''}</th>
           <td class="col-optimized tabular-nums">${fmt(r.optWithdrawal)}</td>
           <td class="tabular-nums">${fmt(r.altWithdrawal)}</td>
           <td class="tabular-nums">${fmt(r.optEndBalance)}</td>
@@ -244,6 +244,7 @@ function buildInheritedDefaults() {
     'calc-trace-tbody': traceBodyHtml,
     'setup-review-checklist': reviewChecklistHtml,
     'hero-plan-badge': `Tax Year ${comp.taxYear} · Frozen-Bracket Illustration · Not Advice`,
+    'comparison-shared-hint': `Identical balance, growth, Tax Year ${comp.taxYear}, income & state assumptions`,
     'hero-total-tax': `${fmt(t.optTotalTax)} (${fmtPct(t.optEffectiveRate)})`,
     'hero-total-tax-sub': `Alt: ${fmt(t.altTotalTax)} (${fmtPct(t.altEffectiveRate)}) · Diff: ${fmtSigned(t.taxDiff)}`,
     'hero-net-total': fmt(t.optNetAfterTax),
