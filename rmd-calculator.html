@@ -181,7 +181,7 @@
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="rmd-birth-year">Birth year (cohort)</label>
-                  <input type="number" id="rmd-birth-year" class="form-control tabular-nums" value="1953" min="1905" max="1980" inputmode="numeric">
+                  <input type="number" id="rmd-birth-year" class="form-control tabular-nums" value="1953" min="1900" max="2027" inputmode="numeric">
                 </div>
               </div>
               <div class="form-row">
@@ -242,7 +242,7 @@
               <div class="schedule-table-wrap">
                 <div class="schedule-table-header"><h4>10-year RMD projection</h4></div>
                 <div class="table-scroll-container" tabindex="0" role="region" aria-label="10-year RMD projection table">
-                  <table class="schedule-table">
+                  <table class="schedule-table responsive-stack-table">
                     <caption class="visually-hidden">10-year Required Minimum Distribution projection using IRS Table III factors</caption>
                     <thead>
                       <tr>
@@ -257,96 +257,97 @@
                     <tbody id="rmd-schedule-tbody">
         <tr>
           <th scope="row"><strong>Age 73</strong> <span class="sub-age">(2026)</span></th>
-          <td class="tabular-nums">$500,000</td>
-          <td class="tabular-nums">26.5</td>
-          <td class="col-optimized tabular-nums">$18,868</td>
-          <td class="tabular-nums">$4,151</td>
-          <td class="tabular-nums">$506,132</td>
+          <td class="tabular-nums" data-label="Start balance">$500,000</td>
+          <td class="tabular-nums" data-label="IRS factor">26.5</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$18,868</td>
+          <td class="tabular-nums" data-label="Est. tax">$4,151</td>
+          <td class="tabular-nums" data-label="End balance">$506,132</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 74</strong> <span class="sub-age">(2027)</span></th>
-          <td class="tabular-nums">$506,132</td>
-          <td class="tabular-nums">25.5</td>
-          <td class="col-optimized tabular-nums">$19,848</td>
-          <td class="tabular-nums">$4,367</td>
-          <td class="tabular-nums">$511,590</td>
+          <td class="tabular-nums" data-label="Start balance">$506,132</td>
+          <td class="tabular-nums" data-label="IRS factor">25.5</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$19,848</td>
+          <td class="tabular-nums" data-label="Est. tax">$4,367</td>
+          <td class="tabular-nums" data-label="End balance">$511,590</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 75</strong> <span class="sub-age">(2028)</span></th>
-          <td class="tabular-nums">$511,590</td>
-          <td class="tabular-nums">24.6</td>
-          <td class="col-optimized tabular-nums">$20,796</td>
-          <td class="tabular-nums">$4,575</td>
-          <td class="tabular-nums">$516,374</td>
+          <td class="tabular-nums" data-label="Start balance">$511,590</td>
+          <td class="tabular-nums" data-label="IRS factor">24.6</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$20,796</td>
+          <td class="tabular-nums" data-label="Est. tax">$4,575</td>
+          <td class="tabular-nums" data-label="End balance">$516,374</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 76</strong> <span class="sub-age">(2029)</span></th>
-          <td class="tabular-nums">$516,374</td>
-          <td class="tabular-nums">23.7</td>
-          <td class="col-optimized tabular-nums">$21,788</td>
-          <td class="tabular-nums">$4,793</td>
-          <td class="tabular-nums">$520,404</td>
+          <td class="tabular-nums" data-label="Start balance">$516,374</td>
+          <td class="tabular-nums" data-label="IRS factor">23.7</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$21,788</td>
+          <td class="tabular-nums" data-label="Est. tax">$4,793</td>
+          <td class="tabular-nums" data-label="End balance">$520,404</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 77</strong> <span class="sub-age">(2030)</span></th>
-          <td class="tabular-nums">$520,404</td>
-          <td class="tabular-nums">22.9</td>
-          <td class="col-optimized tabular-nums">$22,725</td>
-          <td class="tabular-nums">$5,000</td>
-          <td class="tabular-nums">$523,699</td>
+          <td class="tabular-nums" data-label="Start balance">$520,404</td>
+          <td class="tabular-nums" data-label="IRS factor">22.9</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$22,725</td>
+          <td class="tabular-nums" data-label="Est. tax">$5,000</td>
+          <td class="tabular-nums" data-label="End balance">$523,699</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 78</strong> <span class="sub-age">(2031)</span></th>
-          <td class="tabular-nums">$523,699</td>
-          <td class="tabular-nums">22.0</td>
-          <td class="col-optimized tabular-nums">$23,805</td>
-          <td class="tabular-nums">$5,237</td>
-          <td class="tabular-nums">$526,080</td>
+          <td class="tabular-nums" data-label="Start balance">$523,699</td>
+          <td class="tabular-nums" data-label="IRS factor">22.0</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$23,805</td>
+          <td class="tabular-nums" data-label="Est. tax">$5,237</td>
+          <td class="tabular-nums" data-label="End balance">$526,080</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 79</strong> <span class="sub-age">(2032)</span></th>
-          <td class="tabular-nums">$526,080</td>
-          <td class="tabular-nums">21.1</td>
-          <td class="col-optimized tabular-nums">$24,933</td>
-          <td class="tabular-nums">$5,485</td>
-          <td class="tabular-nums">$527,451</td>
+          <td class="tabular-nums" data-label="Start balance">$526,080</td>
+          <td class="tabular-nums" data-label="IRS factor">21.1</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$24,933</td>
+          <td class="tabular-nums" data-label="Est. tax">$5,485</td>
+          <td class="tabular-nums" data-label="End balance">$527,451</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 80</strong> <span class="sub-age">(2033)</span></th>
-          <td class="tabular-nums">$527,451</td>
-          <td class="tabular-nums">20.2</td>
-          <td class="col-optimized tabular-nums">$26,111</td>
-          <td class="tabular-nums">$5,745</td>
-          <td class="tabular-nums">$527,712</td>
+          <td class="tabular-nums" data-label="Start balance">$527,451</td>
+          <td class="tabular-nums" data-label="IRS factor">20.2</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$26,111</td>
+          <td class="tabular-nums" data-label="Est. tax">$5,745</td>
+          <td class="tabular-nums" data-label="End balance">$527,712</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 81</strong> <span class="sub-age">(2034)</span></th>
-          <td class="tabular-nums">$527,712</td>
-          <td class="tabular-nums">19.4</td>
-          <td class="col-optimized tabular-nums">$27,202</td>
-          <td class="tabular-nums">$5,984</td>
-          <td class="tabular-nums">$526,896</td>
+          <td class="tabular-nums" data-label="Start balance">$527,712</td>
+          <td class="tabular-nums" data-label="IRS factor">19.4</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$27,202</td>
+          <td class="tabular-nums" data-label="Est. tax">$5,984</td>
+          <td class="tabular-nums" data-label="End balance">$526,896</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 82</strong> <span class="sub-age">(2035)</span></th>
-          <td class="tabular-nums">$526,896</td>
-          <td class="tabular-nums">18.5</td>
-          <td class="col-optimized tabular-nums">$28,481</td>
-          <td class="tabular-nums">$6,266</td>
-          <td class="tabular-nums">$524,760</td>
+          <td class="tabular-nums" data-label="Start balance">$526,896</td>
+          <td class="tabular-nums" data-label="IRS factor">18.5</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$28,481</td>
+          <td class="tabular-nums" data-label="Est. tax">$6,266</td>
+          <td class="tabular-nums" data-label="End balance">$524,760</td>
         </tr>
       </tbody>
                   </table>
                 </div>
+                <p class="table-rounding-note" id="rmd-rounding-note">Rounding: Internal math retains unrounded precision; on-screen tables and KPIs round to whole dollars (summed columns may differ by ±$1–$3). CSV exports retain $0.01 precision.</p>
               </div>
             </div>
           </section>

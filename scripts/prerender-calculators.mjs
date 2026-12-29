@@ -143,11 +143,11 @@ function buildInheritedDefaults() {
   const traceBodyHtml = contract.calculationTrace.map(row => `
       <tr>
         <th scope="row"><strong>Yr ${row.year} (${row.calendarYear})</strong><span class="trace-sub">Age ${row.age}${row.penaltyReliefYear ? ' · IRS 2021–24 relief' : ''}</span></th>
-        <td class="tabular-nums">${fmt(row.startingBalance)} + ${fmt(row.growth)}<span class="trace-sub">= ${fmt(row.balanceBefore)} pre-w/d (${fmtPct(row.growthRatePct)})</span></td>
-        <td class="tabular-nums">${escapeHtml(row.rmdFormula)}<span class="trace-sub"><a href="${row.rmdUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.rmdCitation)}</a>${row.penaltyReliefYear ? ' · <a href="https://www.irs.gov/forms-pubs/about-form-5329" target="_blank" rel="noopener noreferrer">Notices 2022-53/2023-54/2024-35</a>' : ''}</span></td>
-        <td class="tabular-nums">${fmt(row.taxableBase)}<span class="trace-sub"><a href="${row.bracketsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.stdDedCitation)}</a></span></td>
-        <td class="tabular-nums">${fmt(row.optWithdrawal)} &rarr; <strong>${fmt(row.optTotalTax)}</strong><span class="trace-sub">Fed ${fmt(row.optFederalTax)} + State ${fmt(row.optStateTax)} · ${row.optTopBracket}% top</span></td>
-        <td class="tabular-nums">${fmt(row.optNetDistribution)} net<span class="trace-sub">End bal.: ${fmt(row.optEndingBalance)}</span></td>
+        <td class="tabular-nums" data-label="Start bal. + growth">${fmt(row.startingBalance)} + ${fmt(row.growth)}<span class="trace-sub">= ${fmt(row.balanceBefore)} pre-w/d (${fmtPct(row.growthRatePct)})</span></td>
+        <td class="tabular-nums" data-label="RMD floor &amp; IRS rule">${escapeHtml(row.rmdFormula)}<span class="trace-sub"><a href="${row.rmdUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.rmdCitation)}</a>${row.penaltyReliefYear ? ' · <a href="https://www.irs.gov/forms-pubs/about-form-5329" target="_blank" rel="noopener noreferrer">Notices 2022-53/2023-54/2024-35</a>' : ''}</span></td>
+        <td class="tabular-nums" data-label="Taxable base">${fmt(row.taxableBase)}<span class="trace-sub"><a href="${row.bracketsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.stdDedCitation)}</a></span></td>
+        <td class="tabular-nums" data-label="Smoothed w/d → tax">${fmt(row.optWithdrawal)} &rarr; <strong>${fmt(row.optTotalTax)}</strong><span class="trace-sub">Fed ${fmt(row.optFederalTax)} + State ${fmt(row.optStateTax)} · ${row.optTopBracket}% top</span></td>
+        <td class="tabular-nums" data-label="Net payout &amp; end bal.">${fmt(row.optNetDistribution)} net<span class="trace-sub">End bal.: ${fmt(row.optEndingBalance)}</span></td>
       </tr>
   `).join('');
 
@@ -307,10 +307,10 @@ function buildRvtDefaults() {
   const tbody = rows.map(r => `
         <tr>
           <th scope="row"><strong>Age ${r.age}</strong> <span class="sub-age">(Yr ${r.year})</span></th>
-          <td class="tabular-nums">${fmt(r.contribution)}</td>
-          <td class="tabular-nums">${fmt(r.grossBalance)}</td>
-          <td class="col-optimized tabular-nums">${fmt(r.rothAfterTax)}</td>
-          <td class="tabular-nums">${fmt(r.tradAfterTaxWithSideFund)}</td>
+          <td class="tabular-nums" data-label="Contribution">${fmt(r.contribution)}</td>
+          <td class="tabular-nums" data-label="Gross IRA">${fmt(r.grossBalance)}</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">${fmt(r.rothAfterTax)}</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">${fmt(r.tradAfterTaxWithSideFund)}</td>
         </tr>
       `).join('');
 
@@ -341,11 +341,11 @@ function buildRmdDefaults() {
   const tbody = res.schedule.map(row => `
         <tr>
           <th scope="row"><strong>Age ${row.age}</strong> <span class="sub-age">(${row.calendarYear})</span></th>
-          <td class="tabular-nums">${fmt(row.startingBalance)}</td>
-          <td class="tabular-nums">${row.divisor.toFixed(1)}</td>
-          <td class="col-optimized tabular-nums">${fmt(row.rmd)}</td>
-          <td class="tabular-nums">${fmt(row.tax)}</td>
-          <td class="tabular-nums">${fmt(row.endingBalance)}</td>
+          <td class="tabular-nums" data-label="Start balance">${fmt(row.startingBalance)}</td>
+          <td class="tabular-nums" data-label="IRS factor">${row.divisor.toFixed(1)}</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">${fmt(row.rmd)}</td>
+          <td class="tabular-nums" data-label="Est. tax">${fmt(row.tax)}</td>
+          <td class="tabular-nums" data-label="End balance">${fmt(row.endingBalance)}</td>
         </tr>
       `).join('');
 

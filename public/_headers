@@ -10,6 +10,18 @@
   Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=(), usb=()
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self' mailto:
 
+# Always revalidate HTML entry documents so browsers never reference stale hashed bundles
+/
+  Cache-Control: public, max-age=0, must-revalidate
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+/guides/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+/states/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+/rmd-table/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
 # Cache Vite-hashed static assets for 1 year
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

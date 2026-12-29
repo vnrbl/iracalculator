@@ -13,10 +13,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_INHERITED_PARAMS,
+  SCENARIO_SCHEMAS,
+  ROUNDING_DISCLOSURE,
   calculateFederalTax,
   determineOwnerRbdStatus,
   checkTenYearAgeGapEligibility,
   evaluateInheritedScenarioContract,
+  evaluateRothVsTradContract,
+  evaluateRmdContract,
   buildContractCsv,
   roundCents
 } from '../assets/js/tax-data.js';
@@ -330,4 +334,201 @@ test('Fixture 6: Positive-growth tradeoff integrity, rapid switching isolation &
   assert.ok(Math.abs(traceTaxSum - def.primaryComparison.totals.optTotalTax) < 1e-6);
   assert.ok(Math.abs(traceNetSum - def.primaryComparison.totals.optNetAfterTax) < 1e-6);
   assert.ok(Math.abs(traceGrowthSum - def.primaryComparison.totals.optTotalGrowth) < 1e-6);
+});
+
+// =========================================================================
+// FIXTURE 7: Impossible Cross-Field Scenario Rejection & Shared Schema
+// =========================================================================
+test('Fixture 7: Impossible cross-field combinations rejected across all 3 calculators with shared schemas', () => {
+  assert.equal(Object.isFrozen(SCENARIO_SCHEMAS), true);
+  assert.equal(Object.isFrozen(ROUNDING_DISCLOSURE), true);
+  assert.ok(ROUNDING_DISCLOSURE.summaryText.includes('$0.01'));
+
+  // Inherited IRA impossible combinations
+  const inhImpossible = [
+    { ownerDeathYear: 2025, ownerDeathDate: '2024-06-15', ownerBirthDate: '1950-01-01', code: 'death_year_date_mismatch' },
+    { ownerDeathYear: 2025, ownerBirthDate: '2026-01-01', code: 'owner_birth_after_death' },
+    { ownerDeathYear: 2025, beneficiaryBirthDate: '2028-01-01', code: 'beneficiary_born_after_distribution_year' },
+    { ownerDeathYear: 2025, beneficiaryBirthDate: '1980-05-01', beneficiaryAge: 25, code: 'beneficiary_age_dob_mismatch' }
+  ];
+  for (const tc of inhImpossible) {
+    const c = evaluateInheritedScenarioContract({ ...DEFAULT_INHERITED_PARAMS, ...tc });
+    assert.equal(c.status, 'invalid', `Expected invalid for ${tc.code}`);
+    assert.equal(c.hasProjections, false);
+    assert.equal(c.primaryResult, null);
+    assert.equal(c.errors[0]?.code, tc.code);
+    assert.equal(buildContractCsv(c), '');
+    assert.equal(c.roundingDisclosure.summaryText, ROUNDING_DISCLOSURE.summaryText);
+  }
+
+  // Roth vs. Traditional impossible combinations & immutable contract
+  const rvtSingleSpouse = evaluateRothVsTradContract({
+    taxYear: 2026,
+    filingStatus: 'single',
+    coveredByWorkplacePlan: 'spouse_only',
+    currentBalance: 25000,
+    annualContribution: 7500,
+    currentAge: 35,
+    retirementAge: 65
+  });
+  assert.equal(Object.isFrozen(rvtSingleSpouse), true);
+  assert.equal(rvtSingleSpouse.status, 'invalid');
+  assert.equal(rvtSingleSpouse.hasProjections, false);
+  assert.equal(rvtSingleSpouse.result, null);
+  assert.ok(rvtSingleSpouse.errors.some(e => e.code === 'invalid_workplace_plan_combo'));
+
+  const rvtBadMagi = evaluateRothVsTradContract({
+    taxYear: 2026,
+    magi: -1000,
+    currentBalance: 25000,
+    annualContribution: 7500,
+    currentAge: 35,
+    retirementAge: 65
+  });
+  assert.equal(rvtBadMagi.status, 'invalid');
+  assert.ok(rvtBadMagi.errors.some(e => e.code === 'invalid_magi'));
+
+  const rvtTextMagi = evaluateRothVsTradContract({
+    taxYear: 2026,
+    magi: 'abc',
+    currentBalance: 25000,
+    annualContribution: 7500,
+    currentAge: 35,
+    retirementAge: 65
+  });
+  assert.equal(rvtTextMagi.status, 'invalid');
+  assert.ok(rvtTextMagi.errors.some(e => e.code === 'invalid_magi'));
+
+  // Owner RMD impossible birth-year vs age mismatch & malformed inputs
+  const rmdMismatch = evaluateRmdContract({
+    taxYear: 2026,
+    priorBalance: 500000,
+    currentAge: 90,
+    ownerBirthYear: 1950
+  });
+  assert.equal(Object.isFrozen(rmdMismatch), true);
+  assert.equal(rmdMismatch.status, 'invalid');
+  assert.equal(rmdMismatch.hasProjections, false);
+  assert.equal(rmdMismatch.result, null);
+  assert.equal(rmdMismatch.errors[0]?.code, 'age_birth_year_mismatch');
+
+  const rmdBadYear = evaluateRmdContract({
+    taxYear: 2026,
+    priorBalance: 500000,
+    currentAge: 73,
+    ownerBirthYear: 1953.5
+  });
+  assert.equal(rmdBadYear.status, 'invalid');
+  assert.equal(rmdBadYear.errors[0]?.code, 'invalid_birth_year');
+});
+
+// =========================================================================
+// FIXTURE 8: 2026 vs. 2027 Roth/Traditional MAGI Phase-Outs & RMD Cohorts
+// Independently verified from IRS Notice 2025-67 (2026) & Notice 2026-66 (2027).
+// =========================================================================
+test('Fixture 8: 2026 vs. 2027 MAGI phase-outs (incl. $200 floor) and Owner RMD Table III cohort boundaries', () => {
+  // 2026 Single Roth phase-out: $153,000 – $168,000
+  const r26Full = evaluateRothVsTradContract({ taxYear: 2026, filingStatus: 'single', magi: 153000, annualContribution: 7500, currentAge: 35, retirementAge: 65 });
+  assert.equal(r26Full.eligibility.roth.status, 'full');
+  assert.equal(r26Full.eligibility.roth.allowed, 7500);
+
+  const r26Floor = evaluateRothVsTradContract({ taxYear: 2026, filingStatus: 'single', magi: 167999, annualContribution: 7500, currentAge: 35, retirementAge: 65 });
+  assert.equal(r26Floor.eligibility.roth.status, 'partial');
+  assert.equal(r26Floor.eligibility.roth.allowed, 200); // statutory $200 minimum
+
+  const r26Zero = evaluateRothVsTradContract({ taxYear: 2026, filingStatus: 'single', magi: 168000, annualContribution: 7500, currentAge: 35, retirementAge: 65 });
+  assert.equal(r26Zero.eligibility.roth.status, 'none');
+  assert.equal(r26Zero.eligibility.roth.allowed, 0);
+
+  // 2027 Single Roth phase-out: $158,000 – $173,000 (so $155,000 is FULL in 2027, PARTIAL in 2026)
+  const r26Mid = evaluateRothVsTradContract({ taxYear: 2026, filingStatus: 'single', magi: 155000, annualContribution: 7500, currentAge: 35, retirementAge: 65 });
+  const r27Mid = evaluateRothVsTradContract({ taxYear: 2027, filingStatus: 'single', magi: 155000, annualContribution: 7500, currentAge: 35, retirementAge: 65 });
+  assert.equal(r26Mid.eligibility.roth.status, 'partial');
+  assert.equal(r27Mid.eligibility.roth.status, 'full');
+
+  // 2027 MFJ spouse_only Trad phase-out: $250,000 – $260,000
+  const r27Spouse = evaluateRothVsTradContract({
+    taxYear: 2027,
+    filingStatus: 'married',
+    coveredByWorkplacePlan: 'spouse_only',
+    magi: 255000,
+    annualContribution: 7500,
+    currentAge: 40,
+    retirementAge: 65
+  });
+  assert.equal(r27Spouse.status, 'supported');
+  assert.equal(r27Spouse.eligibility.traditionalDeductible.status, 'partial');
+  assert.equal(r27Spouse.eligibility.traditionalDeductible.allowed, 3750);
+
+  // Owner RMD cohort: birth year 1953 turning 73 in 2026 -> first RMD deadline April 1, 2027
+  const rmd73 = evaluateRmdContract({ taxYear: 2026, priorBalance: 530000, currentAge: 73, ownerBirthYear: 1953, annualReturn: 0, taxRate: 22 });
+  assert.equal(rmd73.status, 'supported');
+  assert.equal(rmd73.result.isFirstRmdYear, true);
+  assert.equal(rmd73.result.firstDistributionDeadline, 'April 1, 2027');
+  assert.equal(rmd73.result.year1.divisor, 26.5);
+  assert.equal(roundCents(rmd73.result.year1.rmd), 20000.00);
+  assert.equal(roundCents(rmd73.result.year1.tax), 4400.00);
+  assert.equal(roundCents(rmd73.result.year1.net), 15600.00);
+
+  // Owner born 1960 (RMD age 75): at age 66 in 2026, RMD is NOT yet required
+  const rmd1960 = evaluateRmdContract({ taxYear: 2026, priorBalance: 500000, currentAge: 66, ownerBirthYear: 1960 });
+  assert.equal(rmd1960.status, 'unsupported');
+  assert.equal(rmd1960.code, 'rmd_not_yet_required');
+});
+
+// =========================================================================
+// FIXTURE 9: Appropriate Monotonicity, Rounding Tolerances & 1,000-Run Perf
+// =========================================================================
+test('Fixture 9: Monotonicity (where mathematically valid), rounding tolerances, and performance benchmarks', () => {
+  // 1. Federal tax strictly non-decreasing with taxable income (2026 & 2027)
+  for (const year of [2026, 2027]) {
+    let prevTax = -1;
+    for (let inc = 0; inc <= 800000; inc += 25000) {
+      const t = calculateFederalTax(inc, 'married', year);
+      assert.ok(t >= prevTax, `${year} federal tax decreased at ${inc}`);
+      prevTax = t;
+    }
+  }
+
+  // 2. Zero-growth dominance: Smoothed Tax <= Equal <= Defer, Smoothed Net >= Equal >= Defer
+  const zWait = evaluateInheritedScenarioContract({ ...DEFAULT_INHERITED_PARAMS, annualGrowthRate: 0, alternativeKey: 1 });
+  const zEq = evaluateInheritedScenarioContract({ ...DEFAULT_INHERITED_PARAMS, annualGrowthRate: 0, alternativeKey: 2 });
+  assert.ok(zWait.primaryComparison.totals.optTotalTax <= zEq.primaryComparison.totals.altTotalTax + 0.01);
+  assert.ok(zEq.primaryComparison.totals.altTotalTax <= zWait.primaryComparison.totals.altTotalTax + 0.01);
+  assert.ok(zWait.primaryComparison.totals.optNetAfterTax >= zEq.primaryComparison.totals.altNetAfterTax - 0.01);
+
+  // 3. State tax monotonicity (0% < 5% < 9.3%)
+  const st0 = evaluateInheritedScenarioContract({ ...DEFAULT_INHERITED_PARAMS, stateRateKey: 'TX' }).primaryComparison.totals.optTotalTax;
+  const st5 = evaluateInheritedScenarioContract({ ...DEFAULT_INHERITED_PARAMS, stateRateKey: 'MA' }).primaryComparison.totals.optTotalTax;
+  const st93 = evaluateInheritedScenarioContract({ ...DEFAULT_INHERITED_PARAMS, stateRateKey: 'CA' }).primaryComparison.totals.optTotalTax;
+  assert.ok(st0 < st5 && st5 < st93);
+
+  // 4. RMD prior-balance monotonicity
+  const rm1 = evaluateRmdContract({ taxYear: 2026, priorBalance: 100000, currentAge: 75, ownerBirthYear: 1951 }).result.year1.rmd;
+  const rm2 = evaluateRmdContract({ taxYear: 2026, priorBalance: 250000, currentAge: 75, ownerBirthYear: 1951 }).result.year1.rmd;
+  const rm3 = evaluateRmdContract({ taxYear: 2026, priorBalance: 500000, currentAge: 75, ownerBirthYear: 1951 }).result.year1.rmd;
+  assert.ok(rm1 < rm2 && rm2 < rm3);
+
+  // 5. Display rounding tolerance (|round(x) - x| <= 0.50) & CSV cent tolerance (<= 0.005)
+  const def = evaluateInheritedScenarioContract(DEFAULT_INHERITED_PARAMS);
+  for (const r of def.calculationTrace) {
+    assert.ok(Math.abs(Math.round(r.optTotalTax) - r.optTotalTax) <= 0.5);
+    assert.ok(Math.abs(roundCents(r.optTotalTax) - r.optTotalTax) <= 0.005);
+  }
+
+  // 6. Performance benchmarks (1,000 contract evaluations each)
+  const t0 = performance.now();
+  for (let i = 0; i < 1000; i++) evaluateInheritedScenarioContract(DEFAULT_INHERITED_PARAMS);
+  const inhMs = performance.now() - t0;
+
+  const t1 = performance.now();
+  for (let i = 0; i < 1000; i++) evaluateRothVsTradContract({ taxYear: 2026, currentBalance: 25000, annualContribution: 7500, currentAge: 35, retirementAge: 65 });
+  const rvtMs = performance.now() - t1;
+
+  const t2 = performance.now();
+  for (let i = 0; i < 1000; i++) evaluateRmdContract({ taxYear: 2026, priorBalance: 500000, currentAge: 73, ownerBirthYear: 1953 });
+  const rmdMs = performance.now() - t2;
+
+  console.log(`PERF CONTRACTS (1,000 runs each): Inherited=${inhMs.toFixed(1)}ms (${(inhMs / 1000).toFixed(3)}ms/run), RothVsTrad=${rvtMs.toFixed(1)}ms (${(rvtMs / 1000).toFixed(3)}ms/run), RMD=${rmdMs.toFixed(1)}ms (${(rmdMs / 1000).toFixed(3)}ms/run)`);
+  assert.ok(inhMs < 5000 && rvtMs < 2000 && rmdMs < 2000);
 });

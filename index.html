@@ -1004,6 +1004,7 @@
                   </table>
                 </div>
                 <div class="schedule-cards-container" id="schedule-cards-container" style="display:none;"></div>
+                <p class="table-rounding-note" id="inh-rounding-note">Rounding: Internal math retains unrounded precision; on-screen tables and KPIs round to whole dollars (summed columns may differ by ±$1–$3). CSV exports retain $0.01 precision.</p>
               </div>
 
               <!-- Transparent Year-by-Year Calculation Trace (linked to official IRS rules) -->
@@ -1015,7 +1016,7 @@
                 <div class="calc-trace-body">
                   <p class="form-help" id="calc-trace-intro" style="margin:0 0 0.65rem;">Step-by-step arithmetic rendered from the exact same immutable snapshot as the cards, chart, table, and CSV export.</p>
                   <div class="table-scroll-container" tabindex="0" role="region" aria-label="Year-by-year calculation trace linked to IRS rules">
-                    <table class="schedule-table trace-table">
+                    <table class="schedule-table trace-table responsive-stack-table">
                       <thead>
                         <tr>
                           <th scope="col">Year</th>
@@ -1029,92 +1030,92 @@
                       <tbody id="calc-trace-tbody">
       <tr>
         <th scope="row"><strong>Yr 1 (2026)</strong><span class="trace-sub">Age 45</span></th>
-        <td class="tabular-nums">$250,000 + $15,000<span class="trace-sub">= $265,000 pre-w/d (6.0%)</span></td>
-        <td class="tabular-nums">$250,000 ÷ 41.0 = $6,098<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 41.0)</a></span></td>
-        <td class="tabular-nums">$62,800<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
-        <td class="tabular-nums">$44,147 &rarr; <strong>$8,340</strong><span class="trace-sub">Fed $5,912 + State $2,428 · 22% top</span></td>
-        <td class="tabular-nums">$35,807 net<span class="trace-sub">End bal.: $220,853</span></td>
+        <td class="tabular-nums" data-label="Start bal. + growth">$250,000 + $15,000<span class="trace-sub">= $265,000 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums" data-label="RMD floor &amp; IRS rule">$250,000 ÷ 41.0 = $6,098<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 41.0)</a></span></td>
+        <td class="tabular-nums" data-label="Taxable base">$62,800<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums" data-label="Smoothed w/d → tax">$44,147 &rarr; <strong>$8,340</strong><span class="trace-sub">Fed $5,912 + State $2,428 · 22% top</span></td>
+        <td class="tabular-nums" data-label="Net payout &amp; end bal.">$35,807 net<span class="trace-sub">End bal.: $220,853</span></td>
       </tr>
   
       <tr>
         <th scope="row"><strong>Yr 2 (2027)</strong><span class="trace-sub">Age 46</span></th>
-        <td class="tabular-nums">$220,853 + $13,251<span class="trace-sub">= $234,104 pre-w/d (6.0%)</span></td>
-        <td class="tabular-nums">$220,853 ÷ 40.0 = $5,521<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 40.0)</a></span></td>
-        <td class="tabular-nums">$65,175<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
-        <td class="tabular-nums">$41,772 &rarr; <strong>$7,925</strong><span class="trace-sub">Fed $5,627 + State $2,297 · 22% top</span></td>
-        <td class="tabular-nums">$33,847 net<span class="trace-sub">End bal.: $192,332</span></td>
+        <td class="tabular-nums" data-label="Start bal. + growth">$220,853 + $13,251<span class="trace-sub">= $234,104 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums" data-label="RMD floor &amp; IRS rule">$220,853 ÷ 40.0 = $5,521<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 40.0)</a></span></td>
+        <td class="tabular-nums" data-label="Taxable base">$65,175<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums" data-label="Smoothed w/d → tax">$41,772 &rarr; <strong>$7,925</strong><span class="trace-sub">Fed $5,627 + State $2,297 · 22% top</span></td>
+        <td class="tabular-nums" data-label="Net payout &amp; end bal.">$33,847 net<span class="trace-sub">End bal.: $192,332</span></td>
       </tr>
   
       <tr>
         <th scope="row"><strong>Yr 3 (2028)</strong><span class="trace-sub">Age 47</span></th>
-        <td class="tabular-nums">$192,332 + $11,540<span class="trace-sub">= $203,872 pre-w/d (6.0%)</span></td>
-        <td class="tabular-nums">$192,332 ÷ 39.0 = $4,932<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 39.0)</a></span></td>
-        <td class="tabular-nums">$67,609<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
-        <td class="tabular-nums">$39,338 &rarr; <strong>$7,499</strong><span class="trace-sub">Fed $5,335 + State $2,164 · 22% top</span></td>
-        <td class="tabular-nums">$31,839 net<span class="trace-sub">End bal.: $164,534</span></td>
+        <td class="tabular-nums" data-label="Start bal. + growth">$192,332 + $11,540<span class="trace-sub">= $203,872 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums" data-label="RMD floor &amp; IRS rule">$192,332 ÷ 39.0 = $4,932<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 39.0)</a></span></td>
+        <td class="tabular-nums" data-label="Taxable base">$67,609<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums" data-label="Smoothed w/d → tax">$39,338 &rarr; <strong>$7,499</strong><span class="trace-sub">Fed $5,335 + State $2,164 · 22% top</span></td>
+        <td class="tabular-nums" data-label="Net payout &amp; end bal.">$31,839 net<span class="trace-sub">End bal.: $164,534</span></td>
       </tr>
   
       <tr>
         <th scope="row"><strong>Yr 4 (2029)</strong><span class="trace-sub">Age 48</span></th>
-        <td class="tabular-nums">$164,534 + $9,872<span class="trace-sub">= $174,406 pre-w/d (6.0%)</span></td>
-        <td class="tabular-nums">$164,534 ÷ 38.0 = $4,330<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 38.0)</a></span></td>
-        <td class="tabular-nums">$70,105<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
-        <td class="tabular-nums">$36,842 &rarr; <strong>$7,062</strong><span class="trace-sub">Fed $5,036 + State $2,026 · 22% top</span></td>
-        <td class="tabular-nums">$29,780 net<span class="trace-sub">End bal.: $137,564</span></td>
+        <td class="tabular-nums" data-label="Start bal. + growth">$164,534 + $9,872<span class="trace-sub">= $174,406 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums" data-label="RMD floor &amp; IRS rule">$164,534 ÷ 38.0 = $4,330<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 38.0)</a></span></td>
+        <td class="tabular-nums" data-label="Taxable base">$70,105<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums" data-label="Smoothed w/d → tax">$36,842 &rarr; <strong>$7,062</strong><span class="trace-sub">Fed $5,036 + State $2,026 · 22% top</span></td>
+        <td class="tabular-nums" data-label="Net payout &amp; end bal.">$29,780 net<span class="trace-sub">End bal.: $137,564</span></td>
       </tr>
   
       <tr>
         <th scope="row"><strong>Yr 5 (2030)</strong><span class="trace-sub">Age 49</span></th>
-        <td class="tabular-nums">$137,564 + $8,254<span class="trace-sub">= $145,818 pre-w/d (6.0%)</span></td>
-        <td class="tabular-nums">$137,564 ÷ 37.0 = $3,718<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 37.0)</a></span></td>
-        <td class="tabular-nums">$72,662<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
-        <td class="tabular-nums">$34,285 &rarr; <strong>$6,615</strong><span class="trace-sub">Fed $4,729 + State $1,886 · 22% top</span></td>
-        <td class="tabular-nums">$27,670 net<span class="trace-sub">End bal.: $111,533</span></td>
+        <td class="tabular-nums" data-label="Start bal. + growth">$137,564 + $8,254<span class="trace-sub">= $145,818 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums" data-label="RMD floor &amp; IRS rule">$137,564 ÷ 37.0 = $3,718<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 37.0)</a></span></td>
+        <td class="tabular-nums" data-label="Taxable base">$72,662<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums" data-label="Smoothed w/d → tax">$34,285 &rarr; <strong>$6,615</strong><span class="trace-sub">Fed $4,729 + State $1,886 · 22% top</span></td>
+        <td class="tabular-nums" data-label="Net payout &amp; end bal.">$27,670 net<span class="trace-sub">End bal.: $111,533</span></td>
       </tr>
   
       <tr>
         <th scope="row"><strong>Yr 6 (2031)</strong><span class="trace-sub">Age 50</span></th>
-        <td class="tabular-nums">$111,533 + $6,692<span class="trace-sub">= $118,225 pre-w/d (6.0%)</span></td>
-        <td class="tabular-nums">$111,533 ÷ 36.0 = $3,098<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 36.0)</a></span></td>
-        <td class="tabular-nums">$75,284<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
-        <td class="tabular-nums">$31,663 &rarr; <strong>$6,156</strong><span class="trace-sub">Fed $4,414 + State $1,741 · 22% top</span></td>
-        <td class="tabular-nums">$25,508 net<span class="trace-sub">End bal.: $86,561</span></td>
+        <td class="tabular-nums" data-label="Start bal. + growth">$111,533 + $6,692<span class="trace-sub">= $118,225 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums" data-label="RMD floor &amp; IRS rule">$111,533 ÷ 36.0 = $3,098<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 36.0)</a></span></td>
+        <td class="tabular-nums" data-label="Taxable base">$75,284<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums" data-label="Smoothed w/d → tax">$31,663 &rarr; <strong>$6,156</strong><span class="trace-sub">Fed $4,414 + State $1,741 · 22% top</span></td>
+        <td class="tabular-nums" data-label="Net payout &amp; end bal.">$25,508 net<span class="trace-sub">End bal.: $86,561</span></td>
       </tr>
   
       <tr>
         <th scope="row"><strong>Yr 7 (2032)</strong><span class="trace-sub">Age 51</span></th>
-        <td class="tabular-nums">$86,561 + $5,194<span class="trace-sub">= $91,755 pre-w/d (6.0%)</span></td>
-        <td class="tabular-nums">$86,561 ÷ 35.0 = $2,473<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 35.0)</a></span></td>
-        <td class="tabular-nums">$77,971<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
-        <td class="tabular-nums">$28,976 &rarr; <strong>$5,686</strong><span class="trace-sub">Fed $4,092 + State $1,594 · 22% top</span></td>
-        <td class="tabular-nums">$23,291 net<span class="trace-sub">End bal.: $62,779</span></td>
+        <td class="tabular-nums" data-label="Start bal. + growth">$86,561 + $5,194<span class="trace-sub">= $91,755 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums" data-label="RMD floor &amp; IRS rule">$86,561 ÷ 35.0 = $2,473<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 35.0)</a></span></td>
+        <td class="tabular-nums" data-label="Taxable base">$77,971<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums" data-label="Smoothed w/d → tax">$28,976 &rarr; <strong>$5,686</strong><span class="trace-sub">Fed $4,092 + State $1,594 · 22% top</span></td>
+        <td class="tabular-nums" data-label="Net payout &amp; end bal.">$23,291 net<span class="trace-sub">End bal.: $62,779</span></td>
       </tr>
   
       <tr>
         <th scope="row"><strong>Yr 8 (2033)</strong><span class="trace-sub">Age 52</span></th>
-        <td class="tabular-nums">$62,779 + $3,767<span class="trace-sub">= $66,546 pre-w/d (6.0%)</span></td>
-        <td class="tabular-nums">$62,779 ÷ 34.0 = $1,846<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 34.0)</a></span></td>
-        <td class="tabular-nums">$80,725<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
-        <td class="tabular-nums">$26,222 &rarr; <strong>$5,204</strong><span class="trace-sub">Fed $3,761 + State $1,442 · 22% top</span></td>
-        <td class="tabular-nums">$21,018 net<span class="trace-sub">End bal.: $40,324</span></td>
+        <td class="tabular-nums" data-label="Start bal. + growth">$62,779 + $3,767<span class="trace-sub">= $66,546 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums" data-label="RMD floor &amp; IRS rule">$62,779 ÷ 34.0 = $1,846<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 34.0)</a></span></td>
+        <td class="tabular-nums" data-label="Taxable base">$80,725<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums" data-label="Smoothed w/d → tax">$26,222 &rarr; <strong>$5,204</strong><span class="trace-sub">Fed $3,761 + State $1,442 · 22% top</span></td>
+        <td class="tabular-nums" data-label="Net payout &amp; end bal.">$21,018 net<span class="trace-sub">End bal.: $40,324</span></td>
       </tr>
   
       <tr>
         <th scope="row"><strong>Yr 9 (2034)</strong><span class="trace-sub">Age 53</span></th>
-        <td class="tabular-nums">$40,324 + $2,419<span class="trace-sub">= $42,743 pre-w/d (6.0%)</span></td>
-        <td class="tabular-nums">$40,324 ÷ 33.0 = $1,222<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 33.0)</a></span></td>
-        <td class="tabular-nums">$83,548<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
-        <td class="tabular-nums">$23,399 &rarr; <strong>$4,709</strong><span class="trace-sub">Fed $3,423 + State $1,287 · 22% top</span></td>
-        <td class="tabular-nums">$18,689 net<span class="trace-sub">End bal.: $19,344</span></td>
+        <td class="tabular-nums" data-label="Start bal. + growth">$40,324 + $2,419<span class="trace-sub">= $42,743 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums" data-label="RMD floor &amp; IRS rule">$40,324 ÷ 33.0 = $1,222<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub 590-B Table I (divisor 33.0)</a></span></td>
+        <td class="tabular-nums" data-label="Taxable base">$83,548<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums" data-label="Smoothed w/d → tax">$23,399 &rarr; <strong>$4,709</strong><span class="trace-sub">Fed $3,423 + State $1,287 · 22% top</span></td>
+        <td class="tabular-nums" data-label="Net payout &amp; end bal.">$18,689 net<span class="trace-sub">End bal.: $19,344</span></td>
       </tr>
   
       <tr>
         <th scope="row"><strong>Yr 10 (2035)</strong><span class="trace-sub">Age 54</span></th>
-        <td class="tabular-nums">$19,344 + $1,161<span class="trace-sub">= $20,505 pre-w/d (6.0%)</span></td>
-        <td class="tabular-nums">Full depletion required by Dec 31<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRC § 401(a)(9)(H) 10-yr deadline</a></span></td>
-        <td class="tabular-nums">$86,442<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
-        <td class="tabular-nums">$20,505 &rarr; <strong>$4,203</strong><span class="trace-sub">Fed $3,075 + State $1,128 · 22% top</span></td>
-        <td class="tabular-nums">$16,302 net<span class="trace-sub">End bal.: $0</span></td>
+        <td class="tabular-nums" data-label="Start bal. + growth">$19,344 + $1,161<span class="trace-sub">= $20,505 pre-w/d (6.0%)</span></td>
+        <td class="tabular-nums" data-label="RMD floor &amp; IRS rule">Full depletion required by Dec 31<span class="trace-sub"><a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRC § 401(a)(9)(H) 10-yr deadline</a></span></td>
+        <td class="tabular-nums" data-label="Taxable base">$86,442<span class="trace-sub"><a href="https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" target="_blank" rel="noopener noreferrer">IRS Rev. Proc. 2025-32: -$32,200 std. ded.</a></span></td>
+        <td class="tabular-nums" data-label="Smoothed w/d → tax">$20,505 &rarr; <strong>$4,203</strong><span class="trace-sub">Fed $3,075 + State $1,128 · 22% top</span></td>
+        <td class="tabular-nums" data-label="Net payout &amp; end bal.">$16,302 net<span class="trace-sub">End bal.: $0</span></td>
       </tr>
   </tbody>
                     </table>
@@ -1198,17 +1199,17 @@
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label" for="rvt-age">Current age</label>
-                  <input type="number" id="rvt-age" class="form-control tabular-nums" value="35" min="18" max="80" inputmode="numeric">
+                  <input type="number" id="rvt-age" class="form-control tabular-nums" value="35" min="18" max="85" inputmode="numeric">
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="rvt-ret-age">Retirement age</label>
-                  <input type="number" id="rvt-ret-age" class="form-control tabular-nums" value="65" min="20" max="90" inputmode="numeric">
+                  <input type="number" id="rvt-ret-age" class="form-control tabular-nums" value="65" min="19" max="95" inputmode="numeric">
                 </div>
               </div>
 
               <div class="form-group">
                 <label class="form-label" for="rvt-return">Expected annual return (%)</label>
-                <input type="number" id="rvt-return" class="form-control tabular-nums" value="7.0" min="0" max="15" step="0.5" inputmode="decimal">
+                <input type="number" id="rvt-return" class="form-control tabular-nums" value="7.0" min="-30" max="20" step="0.5" inputmode="decimal">
               </div>
 
               <div class="form-row">
@@ -1316,7 +1317,7 @@
                   <h4>Milestone projection</h4>
                 </div>
                 <div class="table-scroll-container" tabindex="0" role="region" aria-label="Roth vs. Traditional milestone projection table">
-                  <table class="schedule-table">
+                  <table class="schedule-table responsive-stack-table">
                     <caption class="visually-hidden">Roth vs. Traditional IRA after-tax milestone balance comparison by age</caption>
                     <thead>
                       <tr>
@@ -1330,62 +1331,63 @@
                     <tbody id="rvt-schedule-tbody">
         <tr>
           <th scope="row"><strong>Age 36</strong> <span class="sub-age">(Yr 1)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$34,775</td>
-          <td class="col-optimized tabular-nums">$34,775</td>
-          <td class="tabular-nums">$29,965</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$34,775</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$34,775</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$29,965</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 40</strong> <span class="sub-age">(Yr 5)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$81,213</td>
-          <td class="col-optimized tabular-nums">$81,213</td>
-          <td class="tabular-nums">$77,081</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$81,213</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$81,213</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$77,081</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 45</strong> <span class="sub-age">(Yr 10)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$160,056</td>
-          <td class="col-optimized tabular-nums">$160,056</td>
-          <td class="tabular-nums">$156,528</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$160,056</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$160,056</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$156,528</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 50</strong> <span class="sub-age">(Yr 15)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$270,636</td>
-          <td class="col-optimized tabular-nums">$270,636</td>
-          <td class="tabular-nums">$267,346</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$270,636</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$270,636</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$267,346</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 55</strong> <span class="sub-age">(Yr 20)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$425,731</td>
-          <td class="col-optimized tabular-nums">$425,731</td>
-          <td class="tabular-nums">$422,163</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$425,731</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$425,731</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$422,163</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 60</strong> <span class="sub-age">(Yr 25)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$643,259</td>
-          <td class="col-optimized tabular-nums">$643,259</td>
-          <td class="tabular-nums">$638,689</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$643,259</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$643,259</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$638,689</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 65</strong> <span class="sub-age">(Yr 30)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$948,354</td>
-          <td class="col-optimized tabular-nums">$948,354</td>
-          <td class="tabular-nums">$941,768</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$948,354</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$948,354</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$941,768</td>
         </tr>
       </tbody>
                   </table>
                 </div>
+                <p class="table-rounding-note" id="rvt-rounding-note">Rounding: Internal math retains unrounded precision; on-screen tables and KPIs round to whole dollars (summed columns may differ by ±$1–$3). CSV exports retain $0.01 precision.</p>
               </div>
             </div>
           </section>
@@ -1426,7 +1428,7 @@
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="rmd-birth-year">Birth year (cohort)</label>
-                  <input type="number" id="rmd-birth-year" class="form-control tabular-nums" value="1953" min="1905" max="1980" inputmode="numeric">
+                  <input type="number" id="rmd-birth-year" class="form-control tabular-nums" value="1953" min="1900" max="2027" inputmode="numeric">
                 </div>
               </div>
 
@@ -1490,7 +1492,7 @@
                   <h4>10-year RMD projection</h4>
                 </div>
                 <div class="table-scroll-container" tabindex="0" role="region" aria-label="10-year RMD projection table">
-                  <table class="schedule-table">
+                  <table class="schedule-table responsive-stack-table">
                     <caption class="visually-hidden">10-year Required Minimum Distribution projection using IRS Table III factors</caption>
                     <thead>
                       <tr>
@@ -1505,96 +1507,97 @@
                     <tbody id="rmd-schedule-tbody">
         <tr>
           <th scope="row"><strong>Age 73</strong> <span class="sub-age">(2026)</span></th>
-          <td class="tabular-nums">$500,000</td>
-          <td class="tabular-nums">26.5</td>
-          <td class="col-optimized tabular-nums">$18,868</td>
-          <td class="tabular-nums">$4,151</td>
-          <td class="tabular-nums">$506,132</td>
+          <td class="tabular-nums" data-label="Start balance">$500,000</td>
+          <td class="tabular-nums" data-label="IRS factor">26.5</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$18,868</td>
+          <td class="tabular-nums" data-label="Est. tax">$4,151</td>
+          <td class="tabular-nums" data-label="End balance">$506,132</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 74</strong> <span class="sub-age">(2027)</span></th>
-          <td class="tabular-nums">$506,132</td>
-          <td class="tabular-nums">25.5</td>
-          <td class="col-optimized tabular-nums">$19,848</td>
-          <td class="tabular-nums">$4,367</td>
-          <td class="tabular-nums">$511,590</td>
+          <td class="tabular-nums" data-label="Start balance">$506,132</td>
+          <td class="tabular-nums" data-label="IRS factor">25.5</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$19,848</td>
+          <td class="tabular-nums" data-label="Est. tax">$4,367</td>
+          <td class="tabular-nums" data-label="End balance">$511,590</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 75</strong> <span class="sub-age">(2028)</span></th>
-          <td class="tabular-nums">$511,590</td>
-          <td class="tabular-nums">24.6</td>
-          <td class="col-optimized tabular-nums">$20,796</td>
-          <td class="tabular-nums">$4,575</td>
-          <td class="tabular-nums">$516,374</td>
+          <td class="tabular-nums" data-label="Start balance">$511,590</td>
+          <td class="tabular-nums" data-label="IRS factor">24.6</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$20,796</td>
+          <td class="tabular-nums" data-label="Est. tax">$4,575</td>
+          <td class="tabular-nums" data-label="End balance">$516,374</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 76</strong> <span class="sub-age">(2029)</span></th>
-          <td class="tabular-nums">$516,374</td>
-          <td class="tabular-nums">23.7</td>
-          <td class="col-optimized tabular-nums">$21,788</td>
-          <td class="tabular-nums">$4,793</td>
-          <td class="tabular-nums">$520,404</td>
+          <td class="tabular-nums" data-label="Start balance">$516,374</td>
+          <td class="tabular-nums" data-label="IRS factor">23.7</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$21,788</td>
+          <td class="tabular-nums" data-label="Est. tax">$4,793</td>
+          <td class="tabular-nums" data-label="End balance">$520,404</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 77</strong> <span class="sub-age">(2030)</span></th>
-          <td class="tabular-nums">$520,404</td>
-          <td class="tabular-nums">22.9</td>
-          <td class="col-optimized tabular-nums">$22,725</td>
-          <td class="tabular-nums">$5,000</td>
-          <td class="tabular-nums">$523,699</td>
+          <td class="tabular-nums" data-label="Start balance">$520,404</td>
+          <td class="tabular-nums" data-label="IRS factor">22.9</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$22,725</td>
+          <td class="tabular-nums" data-label="Est. tax">$5,000</td>
+          <td class="tabular-nums" data-label="End balance">$523,699</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 78</strong> <span class="sub-age">(2031)</span></th>
-          <td class="tabular-nums">$523,699</td>
-          <td class="tabular-nums">22.0</td>
-          <td class="col-optimized tabular-nums">$23,805</td>
-          <td class="tabular-nums">$5,237</td>
-          <td class="tabular-nums">$526,080</td>
+          <td class="tabular-nums" data-label="Start balance">$523,699</td>
+          <td class="tabular-nums" data-label="IRS factor">22.0</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$23,805</td>
+          <td class="tabular-nums" data-label="Est. tax">$5,237</td>
+          <td class="tabular-nums" data-label="End balance">$526,080</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 79</strong> <span class="sub-age">(2032)</span></th>
-          <td class="tabular-nums">$526,080</td>
-          <td class="tabular-nums">21.1</td>
-          <td class="col-optimized tabular-nums">$24,933</td>
-          <td class="tabular-nums">$5,485</td>
-          <td class="tabular-nums">$527,451</td>
+          <td class="tabular-nums" data-label="Start balance">$526,080</td>
+          <td class="tabular-nums" data-label="IRS factor">21.1</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$24,933</td>
+          <td class="tabular-nums" data-label="Est. tax">$5,485</td>
+          <td class="tabular-nums" data-label="End balance">$527,451</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 80</strong> <span class="sub-age">(2033)</span></th>
-          <td class="tabular-nums">$527,451</td>
-          <td class="tabular-nums">20.2</td>
-          <td class="col-optimized tabular-nums">$26,111</td>
-          <td class="tabular-nums">$5,745</td>
-          <td class="tabular-nums">$527,712</td>
+          <td class="tabular-nums" data-label="Start balance">$527,451</td>
+          <td class="tabular-nums" data-label="IRS factor">20.2</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$26,111</td>
+          <td class="tabular-nums" data-label="Est. tax">$5,745</td>
+          <td class="tabular-nums" data-label="End balance">$527,712</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 81</strong> <span class="sub-age">(2034)</span></th>
-          <td class="tabular-nums">$527,712</td>
-          <td class="tabular-nums">19.4</td>
-          <td class="col-optimized tabular-nums">$27,202</td>
-          <td class="tabular-nums">$5,984</td>
-          <td class="tabular-nums">$526,896</td>
+          <td class="tabular-nums" data-label="Start balance">$527,712</td>
+          <td class="tabular-nums" data-label="IRS factor">19.4</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$27,202</td>
+          <td class="tabular-nums" data-label="Est. tax">$5,984</td>
+          <td class="tabular-nums" data-label="End balance">$526,896</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 82</strong> <span class="sub-age">(2035)</span></th>
-          <td class="tabular-nums">$526,896</td>
-          <td class="tabular-nums">18.5</td>
-          <td class="col-optimized tabular-nums">$28,481</td>
-          <td class="tabular-nums">$6,266</td>
-          <td class="tabular-nums">$524,760</td>
+          <td class="tabular-nums" data-label="Start balance">$526,896</td>
+          <td class="tabular-nums" data-label="IRS factor">18.5</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">$28,481</td>
+          <td class="tabular-nums" data-label="Est. tax">$6,266</td>
+          <td class="tabular-nums" data-label="End balance">$524,760</td>
         </tr>
       </tbody>
                   </table>
                 </div>
+                <p class="table-rounding-note" id="rmd-rounding-note">Rounding: Internal math retains unrounded precision; on-screen tables and KPIs round to whole dollars (summed columns may differ by ±$1–$3). CSV exports retain $0.01 precision.</p>
               </div>
             </div>
           </section>

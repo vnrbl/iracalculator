@@ -29,13 +29,11 @@ import {
   determineOwnerRbdStatus,
   checkTenYearAgeGapEligibility,
   evaluateInheritedScenarioContract,
+  evaluateRothVsTradContract,
+  evaluateRmdContract,
   buildContractCsv,
-  validateRothVsTradAssumptions,
-  validateRmdAssumptions,
   describeModifiedInputs,
-  getIraLimit,
-  runRothVsTradSimulation,
-  runRmdSimulation
+  getIraLimit
 } from './tax-data.js';
 
 (function () {
@@ -70,8 +68,10 @@ import {
   let setupMode = 'guided'; // 'guided' | 'all'
   let lastEditedLabel = null;
 
-  // Single immutable scenario/result contract + memoization keys
+  // Single immutable scenario/result contracts + memoization keys
   let activeContract = null;
+  let activeRvtContract = null;
+  let activeRmdContract = null;
   let lastInheritedKey = null;
   let lastInheritedResult = null;
   let lastComparison = null;
@@ -131,6 +131,15 @@ import {
       dy.setAttribute('max', String(cfg.maxSupportedDeathYear));
       if (dy.value.trim() !== '' || dy.classList.contains('invalid')) {
         dy.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    const rmdAgeEl = document.getElementById('rmd-age');
+    const rmdBirthEl = document.getElementById('rmd-birth-year');
+    if (rmdAgeEl && rmdBirthEl) {
+      const ageNum = parseFinite(rmdAgeEl.value, NaN);
+      const birthNum = parseFinite(rmdBirthEl.value, NaN);
+      if (Number.isInteger(ageNum) && Number.isInteger(birthNum) && Math.abs((cfg.taxYear - birthNum) - ageNum) <= 1) {
+        rmdBirthEl.value = String(cfg.taxYear - ageNum);
       }
     }
   }
@@ -769,11 +778,11 @@ import {
     tbody.innerHTML = contract.calculationTrace.map(row => `
       <tr>
         <th scope="row"><strong>Yr ${row.year} (${row.calendarYear})</strong><span class="trace-sub">Age ${row.age}${row.penaltyReliefYear ? ' · IRS 2021–24 relief' : ''}</span></th>
-        <td class="tabular-nums">${fmt(row.startingBalance)} + ${fmt(row.growth)}<span class="trace-sub">= ${fmt(row.balanceBefore)} pre-w/d (${fmtPct(row.growthRatePct)})</span></td>
-        <td class="tabular-nums">${escapeHtml(row.rmdFormula)}<span class="trace-sub"><a href="${row.rmdUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.rmdCitation)}</a>${row.penaltyReliefYear ? ' · <a href="https://www.irs.gov/forms-pubs/about-form-5329" target="_blank" rel="noopener noreferrer">Notices 2022-53/2023-54/2024-35</a>' : ''}</span></td>
-        <td class="tabular-nums">${fmt(row.taxableBase)}<span class="trace-sub"><a href="${row.bracketsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.stdDedCitation)}</a></span></td>
-        <td class="tabular-nums">${fmt(row.optWithdrawal)} &rarr; <strong>${fmt(row.optTotalTax)}</strong><span class="trace-sub">Fed ${fmt(row.optFederalTax)} + State ${fmt(row.optStateTax)} · ${row.optTopBracket}% top</span></td>
-        <td class="tabular-nums">${fmt(row.optNetDistribution)} net<span class="trace-sub">End bal.: ${fmt(row.optEndingBalance)}</span></td>
+        <td class="tabular-nums" data-label="Start bal. + growth">${fmt(row.startingBalance)} + ${fmt(row.growth)}<span class="trace-sub">= ${fmt(row.balanceBefore)} pre-w/d (${fmtPct(row.growthRatePct)})</span></td>
+        <td class="tabular-nums" data-label="RMD floor &amp; IRS rule">${escapeHtml(row.rmdFormula)}<span class="trace-sub"><a href="${row.rmdUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.rmdCitation)}</a>${row.penaltyReliefYear ? ' · <a href="https://www.irs.gov/forms-pubs/about-form-5329" target="_blank" rel="noopener noreferrer">Notices 2022-53/2023-54/2024-35</a>' : ''}</span></td>
+        <td class="tabular-nums" data-label="Taxable base">${fmt(row.taxableBase)}<span class="trace-sub"><a href="${row.bracketsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.stdDedCitation)}</a></span></td>
+        <td class="tabular-nums" data-label="Smoothed w/d → tax">${fmt(row.optWithdrawal)} &rarr; <strong>${fmt(row.optTotalTax)}</strong><span class="trace-sub">Fed ${fmt(row.optFederalTax)} + State ${fmt(row.optStateTax)} · ${row.optTopBracket}% top</span></td>
+        <td class="tabular-nums" data-label="Net payout &amp; end bal.">${fmt(row.optNetDistribution)} net<span class="trace-sub">End bal.: ${fmt(row.optEndingBalance)}</span></td>
       </tr>
     `).join('');
   }
@@ -1119,6 +1128,7 @@ import {
     }
 
     renderCalculationTrace(contract);
+    setText('inh-rounding-note', contract.roundingDisclosure.summaryText);
     renderProvenancePanel(res, comp);
   }
 
@@ -1287,8 +1297,13 @@ import {
   function renderRothVsTrad(force = false) {
     if (!document.getElementById('rvt-balance')) return;
     const raw = readRawRvtParams();
-    const validation = validateRothVsTradAssumptions(raw);
-    const cfg = getTaxYearConfig(activeTaxYear);
+    const memoKey = JSON.stringify(raw);
+    if (!force && memoKey === lastRvtKey && activeRvtContract) return;
+    lastRvtKey = memoKey;
+
+    const contract = evaluateRothVsTradContract(raw);
+    activeRvtContract = contract;
+    const cfg = contract.taxYearConfig;
 
     const maxBtn = document.getElementById('btn-rvt-use-max');
     if (maxBtn) {
@@ -1301,14 +1316,13 @@ import {
     const unsupported = document.getElementById('rvt-unsupported-card');
     const supported = document.getElementById('rvt-supported-results');
 
-    if (!validation.valid) {
+    if (!contract.hasProjections) {
       if (unsupported) {
         unsupported.hidden = false;
-        setText('rvt-unsupported-title', 'Comparison paused — check contribution or horizon');
-        setText('rvt-unsupported-reason', validation.errors.map(e => e.message).join(' '));
+        setText('rvt-unsupported-title', 'Comparison paused — check inputs or eligibility');
+        setText('rvt-unsupported-reason', contract.errors.map(e => e.message).join(' '));
       }
       if (supported) supported.hidden = true;
-      lastRvtKey = null;
       return;
     }
 
@@ -1317,30 +1331,16 @@ import {
 
     const warnBanner = document.getElementById('rvt-warning-banner');
     if (warnBanner) {
-      if (validation.warnings.length > 0) {
+      if (contract.warnings.length > 0) {
         warnBanner.hidden = false;
-        warnBanner.textContent = validation.warnings.map(w => w.message).join(' ');
+        warnBanner.textContent = contract.warnings.map(w => w.message).join(' ');
       } else {
         warnBanner.hidden = true;
         warnBanner.textContent = '';
       }
     }
 
-    const memoKey = JSON.stringify(raw);
-    if (!force && memoKey === lastRvtKey) return;
-    lastRvtKey = memoKey;
-
-    const res = runRothVsTradSimulation({
-      taxYear: activeTaxYear,
-      currentBalance: Number(raw.currentBalance),
-      annualContribution: Number(raw.annualContribution),
-      currentAge: Number(raw.currentAge),
-      retirementAge: Number(raw.retirementAge),
-      annualReturn: Number(raw.annualReturn),
-      currentTaxRate: Number(raw.currentTaxRate),
-      retirementTaxRate: Number(raw.retirementTaxRate),
-      stateTaxRate: Number(raw.stateTaxRate)
-    });
+    const res = contract.result;
 
     const badgeText = res.winner === 'roth'
       ? `Higher projected balance: Roth IRA (${res.taxYear} rules)`
@@ -1392,13 +1392,14 @@ import {
       tbody.innerHTML = rows.map(r => `
         <tr>
           <th scope="row"><strong>Age ${r.age}</strong> <span class="sub-age">(Yr ${r.year})</span></th>
-          <td class="tabular-nums">${fmt(r.contribution)}</td>
-          <td class="tabular-nums">${fmt(r.grossBalance)}</td>
-          <td class="col-optimized tabular-nums">${fmt(r.rothAfterTax)}</td>
-          <td class="tabular-nums">${fmt(r.tradAfterTaxWithSideFund)}</td>
+          <td class="tabular-nums" data-label="Contribution">${fmt(r.contribution)}</td>
+          <td class="tabular-nums" data-label="Gross IRA">${fmt(r.grossBalance)}</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">${fmt(r.rothAfterTax)}</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">${fmt(r.tradAfterTaxWithSideFund)}</td>
         </tr>
       `).join('');
     }
+    setText('rvt-rounding-note', contract.roundingDisclosure.summaryText);
   }
 
   // -----------------------------------------------------------------
@@ -1469,44 +1470,37 @@ import {
   function renderRmd(force = false) {
     if (!document.getElementById('rmd-balance')) return;
     const raw = readRawRmdParams();
-    const validation = validateRmdAssumptions(raw);
+    const memoKey = JSON.stringify(raw);
+    if (!force && memoKey === lastRmdKey && activeRmdContract) return;
+    lastRmdKey = memoKey;
+
+    const contract = evaluateRmdContract(raw);
+    activeRmdContract = contract;
 
     const unsupported = document.getElementById('rmd-unsupported-card');
     const supported = document.getElementById('rmd-supported-results');
 
-    if (!validation.valid) {
+    if (!contract.hasProjections) {
       if (unsupported) {
         unsupported.hidden = false;
-        const title = validation.code === 'rmd_not_yet_required'
+        const title = contract.code === 'rmd_not_yet_required'
           ? 'Mandatory RMD has not started yet'
-          : validation.code === 'unsupported_table_ii_spouse'
+          : contract.code === 'unsupported_table_ii_spouse'
             ? 'Joint Life Table II (younger spouse) not modeled here'
-            : validation.code === 'unsupported_inherited_rmd'
+            : contract.code === 'unsupported_inherited_rmd'
               ? 'Use the Inherited IRA calculator for beneficiary RMDs'
               : 'Check RMD input values';
         setText('rmd-unsupported-title', title);
-        setText('rmd-unsupported-reason', validation.errors.map(e => e.message).join(' '));
+        setText('rmd-unsupported-reason', contract.errors.map(e => e.message).join(' '));
       }
       if (supported) supported.hidden = true;
-      lastRmdKey = null;
       return;
     }
 
     if (unsupported) unsupported.hidden = true;
     if (supported) supported.hidden = false;
 
-    const memoKey = JSON.stringify(raw);
-    if (!force && memoKey === lastRmdKey) return;
-    lastRmdKey = memoKey;
-
-    const res = runRmdSimulation({
-      taxYear: activeTaxYear,
-      priorBalance: Number(raw.priorBalance),
-      currentAge: Number(raw.currentAge),
-      ownerBirthYear: Number(raw.ownerBirthYear),
-      annualReturn: Number(raw.annualReturn),
-      taxRate: Number(raw.taxRate)
-    });
+    const res = contract.result;
 
     setText('rmd-year1-amount', fmt(res.year1.rmd));
     setText('rmd-deadline-sub', res.isFirstRmdYear ? `First RMD RBD: ${res.firstDistributionDeadline}` : `Annual deadline: ${res.firstDistributionDeadline}`);
@@ -1534,14 +1528,15 @@ import {
       tbody.innerHTML = res.schedule.map(row => `
         <tr>
           <th scope="row"><strong>Age ${row.age}</strong> <span class="sub-age">(${row.calendarYear})</span></th>
-          <td class="tabular-nums">${fmt(row.startingBalance)}</td>
-          <td class="tabular-nums">${row.divisor.toFixed(1)}</td>
-          <td class="col-optimized tabular-nums">${fmt(row.rmd)}</td>
-          <td class="tabular-nums">${fmt(row.tax)}</td>
-          <td class="tabular-nums">${fmt(row.endingBalance)}</td>
+          <td class="tabular-nums" data-label="Start balance">${fmt(row.startingBalance)}</td>
+          <td class="tabular-nums" data-label="IRS factor">${row.divisor.toFixed(1)}</td>
+          <td class="col-optimized tabular-nums" data-label="Required RMD">${fmt(row.rmd)}</td>
+          <td class="tabular-nums" data-label="Est. tax">${fmt(row.tax)}</td>
+          <td class="tabular-nums" data-label="End balance">${fmt(row.endingBalance)}</td>
         </tr>
       `).join('');
     }
+    setText('rmd-rounding-note', contract.roundingDisclosure.summaryText);
   }
 
   // -----------------------------------------------------------------
@@ -1971,6 +1966,12 @@ import {
       btnTable.addEventListener('click', () => setViewMode('table'));
       btnCards.addEventListener('click', () => setViewMode('cards'));
       setViewMode(window.innerWidth <= 640 ? 'cards' : 'table');
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(max-width: 640px)');
+        const onMq = (e) => setViewMode(e.matches ? 'cards' : 'table');
+        if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onMq);
+        else if (typeof mq.addListener === 'function') mq.addListener(onMq);
+      }
     }
 
     // Print & Local CSV exports (strictly driven by immutable activeContract)

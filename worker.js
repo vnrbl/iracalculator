@@ -102,10 +102,13 @@ export default {
     }
 
     if (assetRes.status === 200) {
+      const contentType = headers.get('Content-Type') || '';
       if (url.pathname.startsWith('/assets/')) {
         headers.set('Cache-Control', 'public, max-age=31536000, immutable');
       } else if (DAILY_CACHE_PATHS.has(url.pathname)) {
         headers.set('Cache-Control', 'public, max-age=86400');
+      } else if (url.pathname === '/' || url.pathname.endsWith('.html') || contentType.includes('text/html')) {
+        headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
       }
     }
 

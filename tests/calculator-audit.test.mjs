@@ -1022,7 +1022,7 @@ test('Worker html_handling none serves canonical URLs as 200 and 301-redirects a
     }
   };
 
-  // Direct 200 OK canonical URLs
+  // Direct 200 OK canonical URLs + Cache-Control must-revalidate for HTML
   for (const directUrl of [
     'https://iracalculator.online/',
     'https://iracalculator.online/about.html',
@@ -1034,7 +1034,20 @@ test('Worker html_handling none serves canonical URLs as 200 and 301-redirects a
     const res = await worker.fetch(new Request(directUrl), strictEnv);
     assert.equal(res.status, 200, `Expected direct 200 for ${directUrl}`);
     assert.equal(res.headers.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
+    assert.equal(res.headers.get('Cache-Control'), 'public, max-age=0, must-revalidate', `Expected HTML revalidate header on ${directUrl}`);
   }
+
+  // Hashed static assets retain 1-year immutable caching
+  const assetEnv = {
+    ASSETS: {
+      async fetch() {
+        return new Response('/*css*/', { status: 200, headers: { 'Content-Type': 'text/css' } });
+      }
+    }
+  };
+  const assetRes = await worker.fetch(new Request('https://iracalculator.online/assets/main-abc123.css'), assetEnv);
+  assert.equal(assetRes.status, 200);
+  assert.equal(assetRes.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
 
   // Single-hop 301 canonical redirects
   const redirects = [
@@ -1167,7 +1180,8 @@ test('Exact DOB 10-year age-gap rule (26 CFR § 1.401(a)(9)-4(e)(7)) & conflict 
   const conflict = evaluateInheritedScenarioContract({
     ...DEFAULT_INHERITED_PARAMS,
     ownerBirthDate: '1953-10-01',
-    beneficiaryBirthDate: '1963-10-01'
+    beneficiaryBirthDate: '1963-10-01',
+    beneficiaryAge: 62
   });
   assert.equal(conflict.status, 'unsupported');
   assert.equal(conflict.hasProjections, false);

@@ -1040,10 +1040,29 @@ export function validateRothVsTradAssumptions(rawParams = {}) {
   const cfg = getTaxYearConfig(taxYear);
   const errors = [];
   const warnings = [];
-  const parseStrict = (v) => {
-    if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return NaN;
-    return typeof v === 'number' ? v : Number(String(v).trim());
-  };
+  const parseStrict = (v) => parseLocaleNumber(v);
+
+  const filingStatus = rawParams.filingStatus || 'single';
+  const coveredByWorkplacePlan = rawParams.coveredByWorkplacePlan || 'none';
+  if (coveredByWorkplacePlan === 'spouse_only' && filingStatus !== 'married') {
+    errors.push({
+      field: 'coveredByWorkplacePlan',
+      code: 'invalid_workplace_plan_combo',
+      message: '"Only spouse is covered" applies only to Married filing jointly returns. Change filing status or workplace plan coverage.'
+    });
+  }
+
+  const rawMagi = rawParams.magi;
+  const hasMagiInput = rawMagi !== null && rawMagi !== undefined && String(rawMagi).trim() !== '';
+  let validatedMagi = null;
+  if (hasMagiInput) {
+    const parsedMagi = parseStrict(rawMagi);
+    if (!Number.isFinite(parsedMagi) || parsedMagi < 0 || parsedMagi > 10000000) {
+      errors.push({ field: 'magi', code: 'invalid_magi', message: 'Modified AGI must be between $0 and $10,000,000 (or leave blank to skip phase-out check).' });
+    } else {
+      validatedMagi = parsedMagi;
+    }
+  }
 
   const bal = parseStrict(rawParams.currentBalance ?? 25000);
   const age = parseStrict(rawParams.currentAge ?? 35);
@@ -1103,9 +1122,9 @@ export function validateRothVsTradAssumptions(rawParams = {}) {
   const eligibility = computeIraEligibility({
     taxYear,
     age: Number.isFinite(age) ? age : 35,
-    filingStatus: rawParams.filingStatus || 'single',
-    magi: rawParams.magi ?? null,
-    coveredByWorkplacePlan: rawParams.coveredByWorkplacePlan || 'none'
+    filingStatus,
+    magi: validatedMagi,
+    coveredByWorkplacePlan
   });
 
   if (eligibility.magi !== null) {
@@ -1241,17 +1260,14 @@ export function runRothVsTradSimulation(rawParams = {}) {
 export function validateRmdAssumptions(rawParams = {}) {
   const taxYear = validateTaxYear(rawParams.taxYear) ? Number(rawParams.taxYear) : TAX_YEAR;
   const errors = [];
-  const parseStrict = (v) => {
-    if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return NaN;
-    return typeof v === 'number' ? v : Number(String(v).trim());
-  };
+  const parseStrict = (v) => parseLocaleNumber(v);
 
   const bal = parseStrict(rawParams.priorBalance ?? 500000);
   const age = parseStrict(rawParams.currentAge ?? 73);
-  const birthYearRaw = rawParams.ownerBirthYear;
-  const birthYear = (birthYearRaw === undefined || birthYearRaw === null || String(birthYearRaw).trim() === '')
-    ? (Number.isInteger(age) ? taxYear - age : NaN)
-    : parseStrict(birthYearRaw);
+  const hasBirthYear = rawParams.ownerBirthYear !== undefined && rawParams.ownerBirthYear !== null && String(rawParams.ownerBirthYear).trim() !== '';
+  const birthYear = hasBirthYear
+    ? parseStrict(rawParams.ownerBirthYear)
+    : (Number.isInteger(age) ? taxYear - age : NaN);
   const annualReturn = parseStrict(rawParams.annualReturn ?? 5.0);
   const taxRate = parseStrict(rawParams.taxRate ?? 22);
   const beneficiaryRule = rawParams.beneficiaryRule || 'table_iii';
@@ -1295,8 +1311,17 @@ export function validateRmdAssumptions(rawParams = {}) {
   if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 55) {
     errors.push({ field: 'taxRate', code: 'invalid_tax_rate', message: 'Estimated combined tax rate must be between 0% and 55%.' });
   }
+  if (hasBirthYear && (!Number.isFinite(birthYear) || !Number.isInteger(birthYear) || birthYear < 1900 || birthYear > 2027)) {
+    errors.push({ field: 'ownerBirthYear', code: 'invalid_birth_year', message: 'Birth year must be a whole number between 1900 and 2027.' });
+  } else if (hasBirthYear && Number.isInteger(birthYear) && Number.isInteger(age) && Math.abs((taxYear - birthYear) - age) > 1) {
+    errors.push({
+      field: 'ownerBirthYear',
+      code: 'age_birth_year_mismatch',
+      message: `Birth year ${birthYear} implies age ${taxYear - birthYear - 1}–${taxYear - birthYear} in ${taxYear}, which does not match entered age ${age}.`
+    });
+  }
 
-  if (Number.isInteger(birthYear) && Number.isInteger(age)) {
+  if (errors.length === 0 && Number.isInteger(birthYear) && Number.isInteger(age)) {
     const cohort = getApplicableRmdAge(birthYear);
     if (cohort && age < Math.ceil(cohort.rmdAge)) {
       return deepFreeze({
@@ -1900,6 +1925,52 @@ export function buildComparisonCsv(simResult, alternativeKey = 1, options = {}) 
 export const CONTRACT_VERSION = '2.0.0';
 
 /**
+ * Shared typed scenario schema — single source of truth for validation bounds,
+ * integer enforcement, units, and UI input constraints across all 3 calculators.
+ */
+export const SCENARIO_SCHEMAS = deepFreeze({
+  inherited: {
+    balance: { type: 'number', unit: 'USD', min: 0, max: 50000000, integer: false },
+    baseIncome: { type: 'number', unit: 'USD', min: 0, max: 10000000, integer: false },
+    annualGrowthRate: { type: 'number', unit: '%', min: -30, max: 20, integer: false },
+    incomeGrowthRate: { type: 'number', unit: '%', min: 0, max: 15, integer: false },
+    discountRate: { type: 'number', unit: '%', min: 0, max: 20, integer: false },
+    reinvestTaxDragRate: { type: 'number', unit: '%', min: 0, max: 37, integer: false },
+    customStateRate: { type: 'number', unit: '%', min: 0, max: 20, integer: false },
+    beneficiaryAge: { type: 'integer', unit: 'years', min: 0, max: 120, integer: true },
+    ownerDeathYear: { type: 'integer', unit: 'calendar year', min: 2020, maxByTaxYear: true, integer: true }
+  },
+  rothVsTrad: {
+    currentBalance: { type: 'number', unit: 'USD', min: 0, max: 50000000, integer: false },
+    annualContribution: { type: 'number', unit: 'USD', min: 0, maxByAgeAndYear: true, integer: false },
+    currentAge: { type: 'integer', unit: 'years', min: 18, max: 85, integer: true },
+    retirementAge: { type: 'integer', unit: 'years', min: 19, max: 95, integer: true },
+    annualReturn: { type: 'number', unit: '%', min: -30, max: 20, integer: false },
+    currentTaxRate: { type: 'number', unit: '%', min: 0, max: 50, integer: false },
+    retirementTaxRate: { type: 'number', unit: '%', min: 0, max: 50, integer: false },
+    stateTaxRate: { type: 'number', unit: '%', min: 0, max: 20, integer: false },
+    magi: { type: 'number', unit: 'USD', min: 0, max: 10000000, integer: false, optional: true }
+  },
+  rmd: {
+    priorBalance: { type: 'number', unit: 'USD', min: 0, max: 50000000, integer: false },
+    currentAge: { type: 'integer', unit: 'years', min: 50, max: 120, integer: true },
+    ownerBirthYear: { type: 'integer', unit: 'calendar year', min: 1900, max: 2027, integer: true },
+    annualReturn: { type: 'number', unit: '%', min: -30, max: 20, integer: false },
+    taxRate: { type: 'number', unit: '%', min: 0, max: 55, integer: false }
+  }
+});
+
+/**
+ * Explicit rounding & precision disclosure rendered directly from every immutable contract.
+ */
+export const ROUNDING_DISCLOSURE = deepFreeze({
+  internalPrecision: 'IEEE-754 floating-point; cent-normalized via roundCents() (epsilon-protected, -0 normalized to $0)',
+  displayRounding: 'Whole dollars on screen (displayed row sums may differ by ±$1–$3 from unrounded totals)',
+  exportRounding: 'Rounded to nearest cent ($0.01) in CSV exports',
+  summaryText: 'Rounding: Internal math retains unrounded precision; on-screen tables and KPIs round to whole dollars (summed columns may differ by ±$1–$3). CSV exports retain $0.01 precision.'
+});
+
+/**
  * Verified authoritative IRS sources with effective years and canonical URLs.
  */
 export const VERIFIED_IRS_SOURCES = deepFreeze([
@@ -2344,6 +2415,7 @@ export function evaluateInheritedScenarioContract(rawInput = {}) {
       growthAssumptions: null,
       modifiedVsDefaults: []
     },
+    roundingDisclosure: ROUNDING_DISCLOSURE,
     sources,
     limitations
   });
@@ -2374,10 +2446,12 @@ export function evaluateInheritedScenarioContract(rawInput = {}) {
     );
   }
 
-  // 2. Check optional exact DOB 10-year age-gap conflict (never infer from age alone)
+  // 2. Check optional exact DOB 10-year age-gap conflict & cross-field impossible dates
   const ownerDob = (rawInput.ownerBirthDate || '').trim();
   const benDob = (rawInput.beneficiaryBirthDate || '').trim();
   const ownerDeathDate = (rawInput.ownerDeathDate || '').trim();
+  const parsedDeathYearNum = deathTiming === 'known_2020_plus' ? parseLocaleNumber(rawInput.ownerDeathYear) : NaN;
+  const parsedBenAgeNum = rawInput.beneficiaryAge !== undefined ? parseLocaleNumber(rawInput.beneficiaryAge) : NaN;
 
   if (ownerDob && ownerDeathDate) {
     const rbdDateCheck = determineOwnerRbdStatus({ ownerBirthDate: ownerDob, ownerDeathDate });
@@ -2389,6 +2463,33 @@ export function evaluateInheritedScenarioContract(rawInput = {}) {
         '',
         [{ field: rbdDateCheck.code === 'death_before_birth' ? 'ownerDeathDate' : rbdDateCheck.code, code: rbdDateCheck.code, message: rbdDateCheck.message }]
       );
+    }
+    if (Number.isInteger(parsedDeathYearNum) && rbdDateCheck.ownerDeathYear !== parsedDeathYearNum) {
+      const msg = `Owner death date (${ownerDeathDate}) does not match entered owner death year (${parsedDeathYearNum}).`;
+      return emptyBase('invalid', 'Owner death date and year do not match', msg, '', [{ field: 'ownerDeathYear', code: 'death_year_date_mismatch', message: msg }]);
+    }
+  } else if (ownerDob && Number.isInteger(parsedDeathYearNum)) {
+    const ownerDobParsed = parseIsoDate(ownerDob);
+    if (ownerDobParsed && ownerDobParsed.y > parsedDeathYearNum) {
+      const msg = `Owner birth date (${ownerDob}) cannot be after owner death year (${parsedDeathYearNum}).`;
+      return emptyBase('invalid', 'Owner birth date is after death year', msg, '', [{ field: 'ownerDeathYear', code: 'owner_birth_after_death', message: msg }]);
+    }
+  }
+
+  if (benDob && Number.isInteger(parsedDeathYearNum)) {
+    const benDobParsed = parseIsoDate(benDob);
+    if (benDobParsed) {
+      if (benDobParsed.y > parsedDeathYearNum + 1) {
+        const msg = `Beneficiary birth date (${benDob}) is after the first distribution year (${parsedDeathYearNum + 1}).`;
+        return emptyBase('invalid', 'Check beneficiary birth date', msg, '', [{ field: 'beneficiaryBirthDate', code: 'beneficiary_born_after_distribution_year', message: msg }]);
+      }
+      if (Number.isInteger(parsedBenAgeNum)) {
+        const expectedAge = (parsedDeathYearNum + 1) - benDobParsed.y;
+        if (Math.abs(parsedBenAgeNum - expectedAge) > 1) {
+          const msg = `Beneficiary birth date (${benDob}) implies age ${expectedAge - 1}–${expectedAge} in Year 1 (${parsedDeathYearNum + 1}), which conflicts with entered age ${parsedBenAgeNum}.`;
+          return emptyBase('invalid', 'Beneficiary age conflicts with birth date', msg, '', [{ field: 'beneficiaryAge', code: 'beneficiary_age_dob_mismatch', message: msg }]);
+        }
+      }
     }
   }
 
@@ -2619,6 +2720,146 @@ export function evaluateInheritedScenarioContract(rawInput = {}) {
       },
       modifiedVsDefaults
     },
+    roundingDisclosure: ROUNDING_DISCLOSURE,
+    sources,
+    limitations
+  });
+}
+
+/**
+ * Single immutable contract for Roth vs. Traditional IRA equal cash-flow comparison.
+ */
+export function evaluateRothVsTradContract(rawInput = {}) {
+  const taxYear = validateTaxYear(rawInput.taxYear) ? Number(rawInput.taxYear) : TAX_YEAR;
+  const cfg = getTaxYearConfig(taxYear);
+  const parsed = {
+    taxYear,
+    currentBalance: parseLocaleNumber(rawInput.currentBalance ?? 25000),
+    annualContribution: parseLocaleNumber(rawInput.annualContribution ?? cfg.iraLimits.base),
+    currentAge: parseLocaleNumber(rawInput.currentAge ?? 35),
+    retirementAge: parseLocaleNumber(rawInput.retirementAge ?? 65),
+    annualReturn: parseLocaleNumber(rawInput.annualReturn ?? 7.0),
+    currentTaxRate: parseLocaleNumber(rawInput.currentTaxRate ?? 22),
+    retirementTaxRate: parseLocaleNumber(rawInput.retirementTaxRate ?? 15),
+    stateTaxRate: parseLocaleNumber(rawInput.stateTaxRate ?? 5.0),
+    filingStatus: rawInput.filingStatus || 'single',
+    coveredByWorkplacePlan: rawInput.coveredByWorkplacePlan || 'none',
+    magi: rawInput.magi ?? ''
+  };
+  const validation = validateRothVsTradAssumptions(parsed);
+  const sources = VERIFIED_IRS_SOURCES.filter(s => taxYear === 2027
+    ? ['rev-proc-2026-35', 'notice-2026-66'].includes(s.id)
+    : ['rev-proc-2025-32', 'notice-2025-67'].includes(s.id));
+  const limitations = [
+    'Educational comparison only — not personalized tax, legal, or investment advice.',
+    'Assumes equal out-of-pocket cash flow with Traditional tax savings invested in a taxable side fund at 15% LTCG drag; excludes annual dividend drag, NIIT, and future statutory rate changes.',
+    'Projected balances are illustrative and not guaranteed.'
+  ];
+
+  if (!validation.valid) {
+    return deepFreeze({
+      contractVersion: CONTRACT_VERSION,
+      status: 'invalid',
+      hasProjections: false,
+      taxYear,
+      taxYearConfig: cfg,
+      errors: validation.errors,
+      warnings: validation.warnings,
+      eligibility: validation.eligibility,
+      result: null,
+      roundingDisclosure: ROUNDING_DISCLOSURE,
+      sources,
+      limitations
+    });
+  }
+
+  const result = runRothVsTradSimulation({
+    taxYear,
+    currentBalance: parsed.currentBalance,
+    annualContribution: parsed.annualContribution,
+    currentAge: parsed.currentAge,
+    retirementAge: parsed.retirementAge,
+    annualReturn: parsed.annualReturn,
+    currentTaxRate: parsed.currentTaxRate,
+    retirementTaxRate: parsed.retirementTaxRate,
+    stateTaxRate: parsed.stateTaxRate
+  });
+
+  return deepFreeze({
+    contractVersion: CONTRACT_VERSION,
+    status: 'supported',
+    hasProjections: true,
+    taxYear,
+    taxYearConfig: cfg,
+    errors: [],
+    warnings: validation.warnings,
+    eligibility: validation.eligibility,
+    result,
+    roundingDisclosure: ROUNDING_DISCLOSURE,
+    sources,
+    limitations
+  });
+}
+
+/**
+ * Single immutable contract for Owner RMD Calculator (IRS Pub 590-B Table III).
+ */
+export function evaluateRmdContract(rawInput = {}) {
+  const taxYear = validateTaxYear(rawInput.taxYear) ? Number(rawInput.taxYear) : TAX_YEAR;
+  const cfg = getTaxYearConfig(taxYear);
+  const parsed = {
+    taxYear,
+    beneficiaryRule: rawInput.beneficiaryRule || 'table_iii',
+    priorBalance: parseLocaleNumber(rawInput.priorBalance ?? 500000),
+    currentAge: parseLocaleNumber(rawInput.currentAge ?? 73),
+    ownerBirthYear: rawInput.ownerBirthYear,
+    annualReturn: parseLocaleNumber(rawInput.annualReturn ?? 5.0),
+    taxRate: parseLocaleNumber(rawInput.taxRate ?? 22)
+  };
+  const validation = validateRmdAssumptions(parsed);
+  const sources = VERIFIED_IRS_SOURCES.filter(s => ['pub-590b', 'td-10001', 'prop-reg-1959'].includes(s.id));
+  const limitations = [
+    'Educational estimate only — not personalized tax, legal, or investment advice.',
+    'Models Uniform Lifetime Table III only; excludes Table II (sole spouse >10 yrs younger), inherited IRA Table I, QCDs, and multiple-IRA aggregation nuances.'
+  ];
+
+  if (!validation.valid) {
+    const status = validation.supported === false ? 'unsupported' : 'invalid';
+    return deepFreeze({
+      contractVersion: CONTRACT_VERSION,
+      status,
+      hasProjections: false,
+      taxYear,
+      taxYearConfig: cfg,
+      code: validation.code,
+      errors: validation.errors,
+      result: null,
+      roundingDisclosure: ROUNDING_DISCLOSURE,
+      sources,
+      limitations
+    });
+  }
+
+  const hasBirthYear = rawInput.ownerBirthYear !== undefined && rawInput.ownerBirthYear !== null && String(rawInput.ownerBirthYear).trim() !== '';
+  const result = runRmdSimulation({
+    taxYear,
+    priorBalance: parsed.priorBalance,
+    currentAge: parsed.currentAge,
+    ownerBirthYear: hasBirthYear ? parseLocaleNumber(rawInput.ownerBirthYear) : taxYear - parsed.currentAge,
+    annualReturn: parsed.annualReturn,
+    taxRate: parsed.taxRate
+  });
+
+  return deepFreeze({
+    contractVersion: CONTRACT_VERSION,
+    status: 'supported',
+    hasProjections: true,
+    taxYear,
+    taxYearConfig: cfg,
+    code: 'ok',
+    errors: [],
+    result,
+    roundingDisclosure: ROUNDING_DISCLOSURE,
     sources,
     limitations
   });

@@ -177,16 +177,16 @@
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label" for="rvt-age">Current age</label>
-                  <input type="number" id="rvt-age" class="form-control tabular-nums" value="35" min="18" max="80" inputmode="numeric">
+                  <input type="number" id="rvt-age" class="form-control tabular-nums" value="35" min="18" max="85" inputmode="numeric">
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="rvt-ret-age">Retirement age</label>
-                  <input type="number" id="rvt-ret-age" class="form-control tabular-nums" value="65" min="20" max="90" inputmode="numeric">
+                  <input type="number" id="rvt-ret-age" class="form-control tabular-nums" value="65" min="19" max="95" inputmode="numeric">
                 </div>
               </div>
               <div class="form-group">
                 <label class="form-label" for="rvt-return">Expected annual return (%)</label>
-                <input type="number" id="rvt-return" class="form-control tabular-nums" value="7.0" min="0" max="15" step="0.5" inputmode="decimal">
+                <input type="number" id="rvt-return" class="form-control tabular-nums" value="7.0" min="-30" max="20" step="0.5" inputmode="decimal">
               </div>
               <div class="form-row">
                 <div class="form-group">
@@ -291,7 +291,7 @@
               <div class="schedule-table-wrap">
                 <div class="schedule-table-header"><h4>Milestone projection</h4></div>
                 <div class="table-scroll-container" tabindex="0" role="region" aria-label="Roth vs. Traditional milestone projection table">
-                  <table class="schedule-table">
+                  <table class="schedule-table responsive-stack-table">
                     <caption class="visually-hidden">Roth vs. Traditional IRA after-tax milestone balance comparison by age</caption>
                     <thead>
                       <tr>
@@ -305,62 +305,63 @@
                     <tbody id="rvt-schedule-tbody">
         <tr>
           <th scope="row"><strong>Age 36</strong> <span class="sub-age">(Yr 1)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$34,775</td>
-          <td class="col-optimized tabular-nums">$34,775</td>
-          <td class="tabular-nums">$29,965</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$34,775</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$34,775</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$29,965</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 40</strong> <span class="sub-age">(Yr 5)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$81,213</td>
-          <td class="col-optimized tabular-nums">$81,213</td>
-          <td class="tabular-nums">$77,081</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$81,213</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$81,213</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$77,081</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 45</strong> <span class="sub-age">(Yr 10)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$160,056</td>
-          <td class="col-optimized tabular-nums">$160,056</td>
-          <td class="tabular-nums">$156,528</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$160,056</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$160,056</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$156,528</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 50</strong> <span class="sub-age">(Yr 15)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$270,636</td>
-          <td class="col-optimized tabular-nums">$270,636</td>
-          <td class="tabular-nums">$267,346</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$270,636</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$270,636</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$267,346</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 55</strong> <span class="sub-age">(Yr 20)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$425,731</td>
-          <td class="col-optimized tabular-nums">$425,731</td>
-          <td class="tabular-nums">$422,163</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$425,731</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$425,731</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$422,163</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 60</strong> <span class="sub-age">(Yr 25)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$643,259</td>
-          <td class="col-optimized tabular-nums">$643,259</td>
-          <td class="tabular-nums">$638,689</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$643,259</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$643,259</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$638,689</td>
         </tr>
       
         <tr>
           <th scope="row"><strong>Age 65</strong> <span class="sub-age">(Yr 30)</span></th>
-          <td class="tabular-nums">$7,500</td>
-          <td class="tabular-nums">$948,354</td>
-          <td class="col-optimized tabular-nums">$948,354</td>
-          <td class="tabular-nums">$941,768</td>
+          <td class="tabular-nums" data-label="Contribution">$7,500</td>
+          <td class="tabular-nums" data-label="Gross IRA">$948,354</td>
+          <td class="col-optimized tabular-nums" data-label="Roth after-tax">$948,354</td>
+          <td class="tabular-nums" data-label="Trad. + side fund">$941,768</td>
         </tr>
       </tbody>
                   </table>
                 </div>
+                <p class="table-rounding-note" id="rvt-rounding-note">Rounding: Internal math retains unrounded precision; on-screen tables and KPIs round to whole dollars (summed columns may differ by ±$1–$3). CSV exports retain $0.01 precision.</p>
               </div>
             </div>
           </section>

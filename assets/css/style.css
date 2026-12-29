@@ -2594,6 +2594,89 @@ textarea.form-control {
   width: 100%;
 }
 
+.table-rounding-note {
+  margin: 0;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  background: var(--surface-sunken);
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 640px) {
+  .schedule-table.responsive-stack-table {
+    min-width: 0;
+    display: block;
+  }
+
+  .schedule-table.responsive-stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .schedule-table.responsive-stack-table tbody {
+    display: grid;
+    gap: 0.65rem;
+    padding: 0.65rem;
+  }
+
+  .schedule-table.responsive-stack-table tbody tr {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .schedule-table.responsive-stack-table tbody th[scope="row"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+    position: static;
+    box-shadow: none;
+    background: var(--surface-sunken);
+    border-bottom: 1px solid var(--line);
+    padding: 0.5rem 0.7rem;
+  }
+
+  .schedule-table.responsive-stack-table tbody td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.15rem 0.75rem;
+    text-align: right;
+    padding: 0.42rem 0.7rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .schedule-table.responsive-stack-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .schedule-table.responsive-stack-table tbody td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--ink-muted);
+    text-align: left;
+  }
+
+  .schedule-table.responsive-stack-table tbody td .trace-sub {
+    width: 100%;
+    text-align: right;
+  }
+}
+
 .schedule-table {
   width: 100%;
   border-collapse: separate;

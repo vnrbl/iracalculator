@@ -200,12 +200,15 @@
       }
     });
 
-    // Match CSS drawer breakpoint (820px)
+    // Match CSS drawer breakpoint (820px) and auto-close on resize to desktop
     if (siteNav) {
       siteNav.querySelectorAll('.nav-link, .nav-cta').forEach(link => {
         link.addEventListener('click', () => {
           if (window.innerWidth <= 820) closeMobileMenu();
         });
+      });
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 820 && siteNav.classList.contains('nav-open')) closeMobileMenu();
       });
     }
 
@@ -437,6 +440,42 @@
         maxMsg: 'Enter a whole-number distribution age between 19 and 95.'
       },
       {
+        id: 'rvt-return',
+        min: -30,
+        max: 20,
+        minMsg: 'Enter an expected annual return between -30% and 20%.',
+        maxMsg: 'Enter an expected annual return between -30% and 20%.'
+      },
+      {
+        id: 'rvt-cur-rate',
+        min: 0,
+        max: 50,
+        minMsg: 'Enter a federal tax rate between 0% and 50%.',
+        maxMsg: 'Enter a federal tax rate between 0% and 50%.'
+      },
+      {
+        id: 'rvt-ret-rate',
+        min: 0,
+        max: 50,
+        minMsg: 'Enter a federal tax rate between 0% and 50%.',
+        maxMsg: 'Enter a federal tax rate between 0% and 50%.'
+      },
+      {
+        id: 'rvt-state-rate',
+        min: 0,
+        max: 20,
+        minMsg: 'Enter a state tax rate between 0% and 20%.',
+        maxMsg: 'Enter a state tax rate between 0% and 20%.'
+      },
+      {
+        id: 'rvt-magi',
+        min: 0,
+        max: 10000000,
+        optional: true,
+        minMsg: "MAGI can't be negative.",
+        maxMsg: 'Enter a MAGI up to $10,000,000.'
+      },
+      {
         id: 'rmd-balance',
         min: 0,
         max: 50000000,
@@ -450,6 +489,28 @@
         integer: true,
         minMsg: 'Enter a whole-number age between 50 and 120.',
         maxMsg: 'Enter a whole-number age between 50 and 120.'
+      },
+      {
+        id: 'rmd-birth-year',
+        min: 1900,
+        max: 2027,
+        integer: true,
+        minMsg: 'Enter a whole-number birth year between 1900 and 2027.',
+        maxMsg: 'Enter a whole-number birth year between 1900 and 2027.'
+      },
+      {
+        id: 'rmd-return',
+        min: -30,
+        max: 20,
+        minMsg: 'Enter an expected return between -30% and 20%.',
+        maxMsg: 'Enter an expected return between -30% and 20%.'
+      },
+      {
+        id: 'rmd-tax-rate',
+        min: 0,
+        max: 55,
+        minMsg: 'Enter an estimated tax rate between 0% and 55%.',
+        maxMsg: 'Enter an estimated tax rate between 0% and 55%.'
       }
     ];
 
@@ -487,7 +548,8 @@
         const effectiveMax = Number.isFinite(dynamicMax) ? dynamicMax : rule.max;
         let msg = '';
 
-        if (!hasValue) msg = 'This field is required.';
+        if (!hasValue && !rule.optional) msg = 'This field is required.';
+        else if (!hasValue && rule.optional) msg = '';
         else if (!Number.isFinite(num)) msg = 'Enter a valid number.';
         else if (rule.integer && !Number.isInteger(num)) msg = 'Enter a whole number.';
         else if (num < rule.min) msg = rule.minMsg;
